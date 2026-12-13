@@ -9,6 +9,7 @@ import { Header } from '../../components/Header'
 import { AudioHint } from '../../components/AudioHint'
 import { BrandBadge } from '../../components/BrandBadge'
 import { Circle } from '../../components/Circle'
+import { NotifyButton } from '../../components/NotifyButton'
 import { IconBolt, IconCamera, IconHourglass, IconPhone } from '../../components/icons'
 import { spring } from '../../motion/variants'
 
@@ -58,6 +59,7 @@ export function RepairerHome() {
             {active > 0 && <span className="count-badge">{active}</span>}
           </Link>
         </div>
+        <NotifyButton />
       </main>
     </>
   )

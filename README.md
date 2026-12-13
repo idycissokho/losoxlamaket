@@ -38,4 +38,5 @@ Secrets à créer dans le dépôt GitHub (Settings → Secrets → Actions) :
 
 - `FIREBASE_SERVICE_ACCOUNT` : JSON d'un compte de service (console Firebase → Paramètres → Comptes de service).
 - `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_STORAGE_BUCKET`, `VITE_FIREBASE_MESSAGING_SENDER_ID`, `VITE_FIREBASE_APP_ID` : console Firebase → Paramètres du projet → Vos applications → Web.
+- `VITE_FIREBASE_VAPID_KEY` : console Firebase → Paramètres → Cloud Messaging → Certificats Web push (notifications).
 - `GEMINI_API_KEY` : à placer en secret Functions (`firebase functions:secrets:set GEMINI_API_KEY --project prod`).

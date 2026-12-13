@@ -1,6 +1,6 @@
 // Service worker PièceVite : coquille de l'appli + enregistrements wolof en cache
 // pour fonctionner avec une connexion faible (CLAUDE.md §6 bis).
-const VERSION = 'pv-v1'
+const VERSION = 'pv-v2'
 const SHELL = `${VERSION}-shell`
 const AUDIO = `${VERSION}-audio`
 
@@ -51,4 +51,46 @@ self.addEventListener('fetch', (e) => {
         .catch(() => caches.match('/')),
     )
   }
+})
+
+// ── Notifications push (FCM, messages « data ») ─────────────────────────
+self.addEventListener('push', (e) => {
+  if (!e.data) return
+  let payload = {}
+  try {
+    const json = e.data.json()
+    payload = json.data ?? json
+  } catch {
+    return
+  }
+  const vibrate = (() => {
+    try {
+      return JSON.parse(payload.vibrate || '[200,100,200]')
+    } catch {
+      return [200, 100, 200]
+    }
+  })()
+  e.waitUntil(
+    self.registration.showNotification(payload.title || 'PièceVite', {
+      body: payload.body || '',
+      icon: '/icons/icon-192.png',
+      badge: '/icons/icon-192.png',
+      tag: payload.tag,
+      renotify: true,
+      vibrate,
+      data: { url: payload.url || '/' },
+    }),
+  )
+})
+
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close()
+  const url = new URL(e.notification.data?.url || '/', self.location.origin).href
+  e.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((wins) => {
+      const win = wins.find((w) => w.url.startsWith(self.location.origin))
+      if (win) return win.focus().then((w) => w.navigate(url))
+      return self.clients.openWindow(url)
+    }),
+  )
 })
