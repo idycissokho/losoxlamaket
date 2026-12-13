@@ -262,3 +262,110 @@
   font-size: 17px;
   padding: 6px 14px;
 }
+
+/* Offres reçues */
+.offers {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.offer-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.offer-card {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px 12px;
+  align-items: center;
+}
+.offer-card.is-best {
+  border-color: var(--ok);
+}
+.offer-card.is-unavailable {
+  opacity: 0.7;
+}
+.offer-seller {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.offer-price {
+  font-size: 32px;
+  font-weight: 900;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.offer-price small,
+.amount small {
+  font-size: 18px;
+  color: var(--gold-deep);
+}
+.quality-badge {
+  font-weight: 800;
+  color: var(--ink-soft);
+}
+.quality-badge.is-original {
+  color: var(--gold-deep);
+}
+.offer-buttons {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+  align-items: center;
+}
+.accept-btn {
+  min-width: 96px;
+}
+.no-count {
+  font-weight: 900;
+  color: var(--no);
+}
+.offer-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: 999px;
+  padding: 6px 12px;
+  font-weight: 800;
+  border: 2px solid;
+}
+.offer-pill.is-no {
+  border-color: var(--no);
+  color: var(--no);
+}
+
+/* Code de livraison */
+.code-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  border-color: var(--gold);
+}
+.amount {
+  font-size: 34px;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}
+.section-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.section-head h2 {
+  flex: 1;
+  margin: 0;
+  font-size: 20px;
+}
+.place-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 900;
+  color: var(--gold-deep);
+}

@@ -1,67 +1,80 @@
-// Détail d'une demande : statut en direct, pièce jointe, annulation. Offres : phase 4.
-import { useEffect, useRef } from 'react'
-import { motion } from 'motion/react'
+// Détail d'une demande : statut en direct, offres reçues, choix d'une offre, code de livraison.
+import { useEffect, useRef, useState } from 'react'
+import { AnimatePresence, motion } from 'motion/react'
 import { useParams } from 'react-router'
+import { useSession } from '../../app/session'
 import { announce, type Segment } from '../../lib/audio'
+import { acceptOffer, useDeliveryCode, useOffers, type Offer } from '../../lib/offers'
 import { PART_LABELS } from '../../lib/parts'
 import { p } from '../../lib/phrases'
-import { CANCELLABLE, cancelRequest, useRequest, type RequestStatus } from '../../lib/requests'
+import { CANCELLABLE, cancelRequest, useRequest, type PartRequest, type RequestStatus } from '../../lib/requests'
 import { playSound } from '../../lib/sounds'
 import { AudioHint } from '../../components/AudioHint'
+import { DeliveryCode } from '../../components/DeliveryCode'
 import { Header } from '../../components/Header'
 import { PartIcon } from '../../components/PartIcon'
 import { StatusPill } from '../../components/StatusPill'
-import { IconClose, IconHourglass, IconSpeaker } from '../../components/icons'
+import { IconCheck, IconClose, IconHourglass, IconPlace, IconSeller, IconSpeaker } from '../../components/icons'
+import { cascade, listItem, spring } from '../../motion/variants'
 import './request.css'
 
 const STATUS_VOICE: Partial<Record<RequestStatus, Segment[]>> = {
-  offres_recues: [p('offres')],
   annulee: [p('annulee')],
   expiree: [p('expiree')],
 }
 
+const offerVoice = (o: Offer): Segment[] =>
+  o.available ? [{ name: o.sellerUid }, p('dispo'), { amount: o.price ?? 0 }] : [{ name: o.sellerUid }, p('indispo')]
+
 export function RequestDetail() {
   const { id } = useParams()
+  const { user } = useSession()
   const { request, loading } = useRequest(id)
+  const isOwner = !!request && request.repairerUid === user?.uid
+  const offers = useOffers(isOwner ? id : undefined)
+  const code = useDeliveryCode(id, isOwner && !!request?.courseId)
   const lastStatus = useRef<RequestStatus | null>(null)
+  const seenOffers = useRef<Set<string> | null>(null)
 
   // Changement de statut en direct : son + annonce wolof.
   useEffect(() => {
     if (!request) return
     const prev = lastStatus.current
     lastStatus.current = request.status
-    if (prev && prev !== request.status) {
-      const voice = STATUS_VOICE[request.status]
-      if (voice) void announce(voice, { alarm: request.status === 'offres_recues' ? 'offer' : 'error' })
-    }
+    const voice = STATUS_VOICE[request.status]
+    if (prev && prev !== request.status && voice) void announce(voice, { alarm: 'error' })
   }, [request])
 
-  if (loading) {
+  // Nouvelle offre : « Boutique Fall, am na ko, 15 000 » / « …, amul ko ».
+  useEffect(() => {
+    if (!seenOffers.current) {
+      if (offers.length || request) seenOffers.current = new Set(offers.map((o) => o.id))
+      return
+    }
+    const added = offers.filter((o) => !seenOffers.current!.has(o.id))
+    added.forEach((o) => seenOffers.current!.add(o.id))
+    if (added[0]) void announce(offerVoice(added[0]), { alarm: added[0].available ? 'offer' : 'error' })
+  }, [offers, request])
+
+  if (loading || !request) {
     return (
       <>
         <Header back="/demandes" />
         <main className="screen screen-center">
-          <div className="dots">
-            <span />
-            <span />
-            <span />
-          </div>
-        </main>
-      </>
-    )
-  }
-  if (!request) {
-    return (
-      <>
-        <Header back="/demandes" />
-        <main className="screen screen-center">
-          <IconClose size={56} className="no-text" />
+          {loading ? (
+            <div className="dots">
+              <span />
+              <span />
+              <span />
+            </div>
+          ) : (
+            <IconClose size={56} className="no-text" />
+          )}
         </main>
       </>
     )
   }
 
-  const waiting = request.status === 'envoyee'
   return (
     <>
       <Header back="/demandes" />
@@ -77,19 +90,9 @@ export function RequestDetail() {
           <StatusPill status={request.status} large />
         </div>
 
-        {waiting && (
-          <div className="card waiting-card">
-            <motion.span animate={{ rotate: [0, 180, 180, 360] }} transition={{ repeat: Infinity, duration: 2.4 }}>
-              <IconHourglass size={44} style={{ color: 'var(--wait)' }} />
-            </motion.span>
-            <div className="dots">
-              <span />
-              <span />
-              <span />
-            </div>
-            <AudioHint segments={[p('envoyee')]} auto={false} />
-          </div>
-        )}
+        {code && <CodeCard code={code} request={request} />}
+
+        {!request.courseId && <OffersSection request={request} offers={offers} />}
 
         {(request.photoUrl || request.voiceNoteUrl) && (
           <div className="attachments">
@@ -107,7 +110,7 @@ export function RequestDetail() {
           </div>
         )}
 
-        {CANCELLABLE.includes(request.status) && (
+        {isOwner && CANCELLABLE.includes(request.status) && (
           <motion.button
             type="button"
             className="btn btn-wide cancel-btn"
@@ -127,5 +130,142 @@ export function RequestDetail() {
         )}
       </main>
     </>
+  )
+}
+
+function OffersSection({ request, offers }: { request: PartRequest; offers: Offer[] }) {
+  const [accepting, setAccepting] = useState<string | null>(null)
+  const available = offers.filter((o) => o.available).sort((a, b) => (a.price ?? 0) - (b.price ?? 0))
+  const unavailable = offers.filter((o) => !o.available)
+
+  if (request.status === 'envoyee' && !available.length) {
+    return (
+      <div className="card waiting-card">
+        <motion.span animate={{ rotate: [0, 180, 180, 360] }} transition={{ repeat: Infinity, duration: 2.4 }}>
+          <IconHourglass size={44} style={{ color: 'var(--wait)' }} />
+        </motion.span>
+        <div className="dots">
+          <span />
+          <span />
+          <span />
+        </div>
+        {unavailable.length > 0 && <span className="no-count">✕ {unavailable.length}</span>}
+        <AudioHint segments={[p('envoyee')]} auto={false} />
+      </div>
+    )
+  }
+  if (!available.length && !unavailable.length) return null
+
+  const accept = async (o: Offer) => {
+    setAccepting(o.id)
+    try {
+      await acceptOffer(request.id, o.id)
+      void playSound('success')
+    } catch (e) {
+      console.error('[request] acceptation', e)
+      void announce([p('erreur')], { alarm: 'error' })
+      setAccepting(null)
+    }
+  }
+
+  return (
+    <section className="offers" aria-label="Offres">
+      <div className="section-head">
+        <IconSeller size={26} className="gold-text" />
+        <h2>Offres</h2>
+        <AudioHint segments={[p('choisir_offre')]} auto={false} />
+      </div>
+      <motion.ul className="offer-list" variants={cascade} initial="initial" animate="animate">
+        <AnimatePresence initial={false}>
+          {available.map((o, i) => (
+            <motion.li key={o.id} layout variants={listItem} exit="exit">
+              <div className={`card offer-card${i === 0 ? ' is-best' : ''}`}>
+                <div className="offer-seller">
+                  <b>{o.sellerName}</b>
+                  <span className="place-chip">
+                    <IconPlace size={18} /> {o.sellerPlace}
+                  </span>
+                </div>
+                <div className="offer-price">
+                  {o.price?.toLocaleString('fr-FR')} <small>F</small>
+                </div>
+                <span className={`quality-badge ${o.quality === 'original' ? 'is-original' : ''}`}>
+                  {o.quality === 'original' ? '★ Original' : '☆ Copie'}
+                </span>
+                <div className="offer-buttons">
+                  <AudioHint segments={offerVoice(o)} auto={false} />
+                  {o.voiceNoteUrl && (
+                    <button
+                      type="button"
+                      className="btn btn-icon"
+                      aria-label="Note du boutiquier"
+                      onClick={() => void new Audio(o.voiceNoteUrl!).play()}
+                    >
+                      🎙
+                    </button>
+                  )}
+                  <motion.button
+                    type="button"
+                    className="btn btn-primary accept-btn"
+                    whileTap={{ scale: 0.94 }}
+                    transition={spring}
+                    disabled={!!accepting || request.status !== 'offres_recues'}
+                    onClick={() => accept(o)}
+                  >
+                    {accepting === o.id ? (
+                      <span className="dots">
+                        <span />
+                        <span />
+                        <span />
+                      </span>
+                    ) : (
+                      <>
+                        <IconCheck size={26} /> OK
+                      </>
+                    )}
+                  </motion.button>
+                </div>
+              </div>
+            </motion.li>
+          ))}
+          {unavailable.map((o) => (
+            <motion.li key={o.id} layout variants={listItem} exit="exit">
+              <div className="card offer-card is-unavailable">
+                <div className="offer-seller">
+                  <b>{o.sellerName}</b>
+                  <span className="place-chip">
+                    <IconPlace size={18} /> {o.sellerPlace}
+                  </span>
+                </div>
+                <span className="offer-pill is-no">
+                  <IconClose size={18} /> Pas en stock
+                </span>
+              </div>
+            </motion.li>
+          ))}
+        </AnimatePresence>
+      </motion.ul>
+    </section>
+  )
+}
+
+/** Code à donner au coursier + montant à payer à la livraison (§11). */
+function CodeCard({ code, request }: { code: string; request: PartRequest }) {
+  const announced = useRef(false)
+  useEffect(() => {
+    if (announced.current) return
+    announced.current = true
+    void announce([p('accepte'), { digits: code }], { alarm: 'course' })
+  }, [code])
+  return (
+    <motion.div className="card code-card" initial={{ opacity: 0, scale: 0.92 }} animate={{ opacity: 1, scale: 1 }} transition={spring}>
+      <DeliveryCode code={code} />
+      {request.amountToCollect != null && (
+        <div className="amount">
+          {request.amountToCollect.toLocaleString('fr-FR')} <small>F</small>
+        </div>
+      )}
+      <AudioHint segments={[p('accepte'), { digits: code }]} auto={false} />
+    </motion.div>
   )
 }

@@ -1,0 +1,158 @@
+// Offres des boutiquiers (CLAUDE.md §5.1 Boutiquier / Réparateur, §10.2).
+import { useEffect, useState } from 'react'
+import { collection, doc, getDoc, onSnapshot, query, serverTimestamp, setDoc, where, type Timestamp } from 'firebase/firestore'
+import { httpsCallable } from 'firebase/functions'
+import { getDownloadURL, ref, uploadBytes } from 'firebase/storage'
+import { db, functions, storage } from './firebase'
+import type { Recording } from './recorder'
+import type { PartRequest } from './requests'
+
+export type Quality = 'original' | 'copie'
+
+export interface Offer {
+  id: string
+  sellerUid: string
+  sellerName: string
+  sellerPlace: string
+  available: boolean
+  price: number | null
+  quality: Quality | null
+  voiceNoteUrl: string | null
+  createdAt: Timestamp | null
+}
+
+export interface OfferInput {
+  requestId: string
+  seller: { uid: string; name: string; place: string }
+  available: boolean
+  price?: number
+  quality?: Quality
+  voice?: Recording | null
+}
+
+/** Une offre par boutiquier et par demande (id = uid) : répondre deux fois met à jour. */
+export async function sendOffer(o: OfferInput): Promise<void> {
+  const offerRef = doc(db, 'requests', o.requestId, 'offers', o.seller.uid)
+  let voiceNoteUrl: string | null = null
+  if (o.voice) {
+    const r = ref(storage, `offers/${o.seller.uid}/${o.requestId}`)
+    await uploadBytes(r, o.voice.blob, { contentType: o.voice.blob.type || 'audio/webm' })
+    voiceNoteUrl = await getDownloadURL(r)
+  }
+  const existing = await getDoc(offerRef).catch(() => null)
+  await setDoc(offerRef, {
+    sellerUid: o.seller.uid,
+    sellerName: o.seller.name,
+    sellerPlace: o.seller.place,
+    available: o.available,
+    price: o.available ? Math.round(o.price ?? 0) : null,
+    quality: o.available ? (o.quality ?? 'original') : null,
+    voiceNoteUrl,
+    createdAt: existing?.exists() ? existing.get('createdAt') : serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  })
+}
+
+export function useOffers(requestId: string | undefined): Offer[] {
+  const [state, setState] = useState<{ id?: string; offers: Offer[] }>({ offers: [] })
+  useEffect(() => {
+    if (!requestId) return
+    return onSnapshot(
+      collection(db, 'requests', requestId, 'offers'),
+      (snap) => setState({ id: requestId, offers: snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<Offer, 'id'>) })) }),
+      (err) => console.error('[offers] liste', err),
+    )
+  }, [requestId])
+  return state.id === requestId ? state.offers : []
+}
+
+const acceptFn = httpsCallable<{ requestId: string; offerId: string }, { courseId: string; amountToCollect: number }>(
+  functions,
+  'acceptOffer',
+)
+export async function acceptOffer(requestId: string, offerId: string) {
+  return (await acceptFn({ requestId, offerId })).data
+}
+
+/** Code de livraison à 4 chiffres, lisible seulement par le réparateur. */
+export function useDeliveryCode(requestId: string | undefined, enabled: boolean): string | null {
+  const [state, setState] = useState<{ id?: string; code: string | null }>({ code: null })
+  useEffect(() => {
+    if (!requestId || !enabled) return
+    return onSnapshot(
+      doc(db, 'requests', requestId, 'private', 'delivery'),
+      (snap) => setState({ id: requestId, code: (snap.get('code') as string | undefined) ?? null }),
+      (err) => console.error('[offers] code', err),
+    )
+  }, [requestId, enabled])
+  return state.id === requestId ? state.code : null
+}
+
+// ── Boutiquier ───────────────────────────────────────────────────────────
+
+const OPEN: PartRequest['status'][] = ['envoyee', 'offres_recues']
+
+/**
+ * Demandes ouvertes des marques vendues (+ « autre »). Une requête `==` par marque :
+ * c'est ce que les règles Firestore savent prouver (brandId in me().brands).
+ */
+export function useSellerInbox(brands: string[] | undefined): { requests: PartRequest[]; ready: boolean } {
+  const key = [...(brands ?? []), 'other'].sort().join(',')
+  const [state, setState] = useState<{ key: string; byBrand: Record<string, PartRequest[]> }>({ key: '', byBrand: {} })
+  useEffect(() => {
+    const ids = key.split(',').filter(Boolean)
+    const unsubs = ids.map((brandId) =>
+      onSnapshot(
+        query(collection(db, 'requests'), where('brandId', '==', brandId), where('status', 'in', OPEN)),
+        (snap) =>
+          setState((s) => ({
+            key,
+            byBrand: {
+              ...(s.key === key ? s.byBrand : {}),
+              [brandId]: snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<PartRequest, 'id'>) })),
+            },
+          })),
+        (err) => console.error('[seller] demandes', brandId, err),
+      ),
+    )
+    return () => unsubs.forEach((u) => u())
+  }, [key])
+  const lists = state.key === key ? state.byBrand : {}
+  const requests = Object.values(lists)
+    .flat()
+    .sort((a, b) => (b.createdAt?.toMillis() ?? Number.MAX_SAFE_INTEGER) - (a.createdAt?.toMillis() ?? Number.MAX_SAFE_INTEGER))
+  return { requests, ready: Object.keys(lists).length === key.split(',').length }
+}
+
+/** Mes offres acceptées : pièces à préparer pour le coursier. */
+export function useSellerAccepted(uid: string | undefined): PartRequest[] {
+  const [state, setState] = useState<{ uid?: string; list: PartRequest[] }>({ list: [] })
+  useEffect(() => {
+    if (!uid) return
+    return onSnapshot(
+      query(
+        collection(db, 'requests'),
+        where('acceptedSellerUid', '==', uid),
+        where('status', 'in', ['offre_acceptee', 'course_ouverte', 'course_prise']),
+      ),
+      (snap) => setState({ uid, list: snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<PartRequest, 'id'>) })) }),
+      (err) => console.error('[seller] acceptées', err),
+    )
+  }, [uid])
+  return state.uid === uid ? state.list : []
+}
+
+/** Ma réponse à une demande (pour afficher « déjà répondu »). */
+export function useMyOffer(requestId: string, uid: string | undefined): Offer | null | undefined {
+  const [state, setState] = useState<{ k?: string; offer: Offer | null }>({ offer: null })
+  const k = `${requestId}:${uid}`
+  useEffect(() => {
+    if (!uid) return
+    return onSnapshot(
+      doc(db, 'requests', requestId, 'offers', uid),
+      (snap) => setState({ k, offer: snap.exists() ? ({ id: snap.id, ...snap.data() } as Offer) : null }),
+      () => setState({ k, offer: null }),
+    )
+  }, [requestId, uid, k])
+  return state.k === k ? state.offer : undefined
+}
