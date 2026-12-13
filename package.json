@@ -1,0 +1,41 @@
+{
+  "name": "piecevite",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "lint": "oxlint",
+    "preview": "vite preview",
+    "check:voix": "node scripts/check-voix.ts",
+    "seed": "node scripts/seed-catalog.ts",
+    "icons": "node scripts/make-icons.ts",
+    "emulators": "firebase emulators:start --project demo-piecevite --import=.emulator-data --export-on-exit=.emulator-data",
+    "typecheck": "tsc -b",
+    "test:rules": "firebase emulators:exec --only auth,firestore --project demo-piecevite 'node --test tests/rules.test.ts'",
+    "test:rules:local": "node --test tests/rules.test.ts",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "ci": "npm run lint && npm run typecheck && npm run format:check && npm run build"
+  },
+  "dependencies": {
+    "firebase": "^13.5.0",
+    "motion": "^15.0.2",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router": "^8.5.4"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.6",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.0",
+    "firebase-admin": "^14.6.0",
+    "firebase-tools": "^15.39.0",
+    "oxlint": "^1.94.0",
+    "prettier": "^3.10.2",
+    "typescript": "~7.0.2",
+    "vite": "^8.4.0"
+  }
+}

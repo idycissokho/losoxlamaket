@@ -1,0 +1,44 @@
+rules_version = '2';
+// Phase 1 (socle) : profils et catalogue. Les demandes, offres et courses
+// arrivent en phases 3 à 5 ; tout le reste est fermé par défaut.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function me() { return get(/databases/$(database)/documents/users/$(request.auth.uid)).data; }
+    function isAdmin() { return signedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid)) && me().role == 'admin'; }
+
+    function validProfile(d) {
+      return d.keys().hasAll(['role', 'firstName', 'lastName', 'phone', 'place'])
+        && d.role in ['repairer', 'seller', 'courier']
+        && d.firstName is string && d.firstName.size() > 0 && d.firstName.size() <= 40
+        && d.lastName is string && d.lastName.size() <= 40
+        && d.place is string && d.place.size() > 0 && d.place.size() <= 6
+        && d.phone == request.auth.token.phone_number
+        && (!('brands' in d) || (d.brands is list && d.brands.size() <= 30));
+    }
+
+    match /users/{uid} {
+      // Les noms et places sont nécessaires aux annonces (« Demal ci Boutique Fall, bërëb 32 »).
+      allow read: if signedIn();
+      allow create: if signedIn() && request.auth.uid == uid
+        && validProfile(request.resource.data)
+        // Un coursier commence toujours « en attente » de validation.
+        && (request.resource.data.role != 'courier'
+            || (request.resource.data.courier.status == 'pending'
+                && request.resource.data.courier.available == false));
+      allow update: if signedIn() && request.auth.uid == uid
+        && validProfile(request.resource.data)
+        && request.resource.data.role == resource.data.role
+        && request.resource.data.get('courier', {}).get('status', null) == resource.data.get('courier', {}).get('status', null);
+      allow update: if isAdmin();
+      allow delete: if false;
+    }
+
+    match /brands/{id} { allow read: if true; allow write: if isAdmin(); }
+    match /models/{id} { allow read: if true; allow write: if isAdmin(); }
+    match /parts/{id}  { allow read: if true; allow write: if isAdmin(); }
+
+    match /{document=**} { allow read, write: if false; }
+  }
+}

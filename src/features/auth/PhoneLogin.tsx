@@ -1,0 +1,169 @@
+// Connexion comme WhatsApp : numéro (+221 prérempli) → code SMS à 6 chiffres.
+import { useEffect, useRef, useState } from 'react'
+import { AnimatePresence, motion } from 'motion/react'
+import { useNavigate } from 'react-router'
+import { RecaptchaVerifier, signInWithPhoneNumber, type ConfirmationResult } from 'firebase/auth'
+import { auth } from '../../lib/firebase'
+import { announce } from '../../lib/audio'
+import { p } from '../../lib/phrases'
+import { playSound } from '../../lib/sounds'
+import { NumPad } from '../../components/NumPad'
+import { AudioHint } from '../../components/AudioHint'
+import { Header } from '../../components/Header'
+import { IconPhone } from '../../components/icons'
+import { screen } from '../../motion/variants'
+import { formatPhone } from '../../lib/format'
+
+const PHONE_LEN = 9 // 7X XXX XX XX
+const CODE_LEN = 6
+
+export function PhoneLogin() {
+  const [step, setStep] = useState<'phone' | 'code'>('phone')
+  const [phone, setPhone] = useState('')
+  const [confirm, setConfirm] = useState<ConfirmationResult | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState(false)
+  const verifier = useRef<RecaptchaVerifier | null>(null)
+
+  useEffect(() => () => verifier.current?.clear(), [])
+
+  const sendCode = async () => {
+    setBusy(true)
+    setError(false)
+    try {
+      verifier.current ??= new RecaptchaVerifier(auth, 'recaptcha', { size: 'invisible' })
+      const res = await signInWithPhoneNumber(auth, `+221${phone}`, verifier.current)
+      setConfirm(res)
+      setStep('code')
+      void playSound('success')
+    } catch (e) {
+      console.error('[auth] envoi SMS', e)
+      setError(true)
+      void announce([p('erreur')], { alarm: 'error' })
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <>
+      <Header back="/" profile={false} />
+      <div id="recaptcha" />
+      <AnimatePresence mode="wait">
+        {step === 'phone' ? (
+          <motion.main key="phone" className="screen" variants={screen} initial="initial" animate="animate" exit="exit">
+            <div className="step-head">
+              <IconPhone size={40} className="gold-text" />
+              <h1 className="title">Numéro</h1>
+              <AudioHint segments={[p('numero')]} />
+            </div>
+            <div className={`phone-display${error ? ' shake' : ''}`} aria-live="polite">
+              <span className="phone-prefix">+221</span>
+              <span className="phone-digits">{formatPhone(phone) || <span className="placeholder">7X XXX XX XX</span>}</span>
+            </div>
+            <NumPad
+              value={phone}
+              onChange={setPhone}
+              maxLength={PHONE_LEN}
+              canSubmit={phone.length === PHONE_LEN && !busy}
+              onSubmit={sendCode}
+            />
+            {busy && (
+              <div className="dots" aria-label="Envoi">
+                <span />
+                <span />
+                <span />
+              </div>
+            )}
+          </motion.main>
+        ) : (
+          <CodeStep key="code" phone={phone} confirm={confirm!} onBack={() => setStep('phone')} />
+        )}
+      </AnimatePresence>
+    </>
+  )
+}
+
+function CodeStep({ phone, confirm, onBack }: { phone: string; confirm: ConfirmationResult; onBack: () => void }) {
+  const [code, setCode] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [wrong, setWrong] = useState(0)
+  const nav = useNavigate()
+
+  const verify = (value: string) => {
+    if (busy) return
+    setBusy(true)
+    confirm
+      .confirm(value)
+      .then(() => {
+        void playSound('success')
+        nav('/', { replace: true })
+      })
+      .catch(() => {
+        setWrong((n) => n + 1)
+        setCode('')
+        void announce([p('code_sms_ko')], { alarm: 'error' })
+      })
+      .finally(() => setBusy(false))
+  }
+
+  const onCode = (value: string) => {
+    setCode(value)
+    if (value.length === CODE_LEN) verify(value)
+  }
+
+  const onCodeRef = useRef(onCode)
+  useEffect(() => {
+    onCodeRef.current = onCode
+  })
+
+  // Lecture automatique du SMS (Android / Chrome, WebOTP).
+  useEffect(() => {
+    if (!('OTPCredential' in window)) return
+    const ac = new AbortController()
+    navigator.credentials
+      .get({ otp: { transport: ['sms'] }, signal: ac.signal } as CredentialRequestOptions)
+      .then((c) => {
+        const otp = (c as unknown as { code?: string } | null)?.code
+        if (otp) onCodeRef.current(otp.slice(0, CODE_LEN))
+      })
+      .catch(() => {})
+    return () => ac.abort()
+  }, [])
+
+  return (
+    <motion.main className="screen" variants={screen} initial="initial" animate="animate" exit="exit">
+      <div className="step-head">
+        <span className="sms-icon" aria-hidden="true">
+          SMS
+        </span>
+        <h1 className="title">Code</h1>
+        <AudioHint segments={[p('code_sms')]} />
+      </div>
+      <button type="button" className="btn phone-recall" onClick={onBack}>
+        +221 {formatPhone(phone)}
+      </button>
+      <div key={wrong} className={`code-cells${wrong ? ' shake' : ''}`} aria-label="Code reçu">
+        {Array.from({ length: CODE_LEN }, (_, i) => (
+          <motion.span
+            key={i}
+            className={`code-cell${i === code.length ? ' is-current' : ''}`}
+            initial={{ opacity: 0, scale: 0.6 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ delay: i * 0.05, duration: 0.2 }}
+          >
+            {code[i] ?? ''}
+          </motion.span>
+        ))}
+      </div>
+      <NumPad value={code} onChange={onCode} maxLength={CODE_LEN} />
+      {busy && (
+        <div className="dots" aria-label="Vérification">
+          <span />
+          <span />
+          <span />
+        </div>
+      )}
+    </motion.main>
+  )
+}

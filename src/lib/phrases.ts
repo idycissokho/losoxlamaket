@@ -1,0 +1,87 @@
+// Phrases de l'application : clé → texte wolof (voix) + français (sous-titre).
+// CLAUDE.md §6 bis : chaque clé doit avoir son enregistrement humain dans
+// public/audio/wo/{clé}.webm (vérifié par `npm run check:voix`).
+//
+// ⚠️ Les textes wolof ci-dessous sont des BROUILLONS. Les faire valider par un
+// locuteur du marché, puis passer `validated: true`, AVANT l'enregistrement.
+// Ce fichier ne doit rien importer : il est lu tel quel par scripts/check-voix.ts.
+
+export interface Phrase {
+  wo: string
+  fr: string
+  validated: boolean
+}
+
+export const PHRASES = {
+  // ── Annonces fixes (§6 bis) ──────────────────────────────────────────
+  envoyee: { wo: 'Sa laaj bi yónnee nañu ko', fr: 'Demande envoyée', validated: false },
+  nouvelle: { wo: 'Laaj bu bees', fr: 'Nouvelle demande', validated: false },
+  bereb: { wo: 'bërëb', fr: 'place', validated: false },
+  dispo: { wo: 'am na ko', fr: 'disponible', validated: false },
+  indispo: { wo: 'amul ko', fr: 'pas en stock', validated: false },
+  accepte: { wo: 'Nangu nga. Sa kood mooy', fr: 'Offre acceptée. Votre code', validated: false },
+  prepare: { wo: 'Waajal pees bi', fr: 'Préparez la pièce', validated: false },
+  course: { wo: 'Am na yóbbu bu bees', fr: 'Nouvelle course', validated: false },
+  demci: { wo: 'Demal ci', fr: 'Allez chez', validated: false },
+  yobbu: { wo: 'Yóbbu ko ci', fr: 'Apportez à', validated: false },
+  vient: { wo: 'Ki koy yóbbu ngi ñëw', fr: 'Le coursier arrive', validated: false },
+  codeok: { wo: 'Kood bi baax na. Jëlal', fr: 'Code bon. Encaissez', validated: false },
+  codeko: { wo: 'Kood bi baaxul', fr: 'Code faux', validated: false },
+  livree: { wo: 'Pees bi agsi na', fr: 'Pièce livrée', validated: false },
+  recu: { wo: 'Xaalis bi agsi na', fr: 'Argent reçu', validated: false },
+  regarde: { wo: 'Xoolal', fr: 'Regardez', validated: false },
+
+  // ── Chiffres 0 à 9 (places et codes lus chiffre par chiffre) ─────────
+  d0: { wo: 'tus', fr: 'zéro', validated: false },
+  d1: { wo: 'benn', fr: 'un', validated: false },
+  d2: { wo: 'ñaar', fr: 'deux', validated: false },
+  d3: { wo: 'ñett', fr: 'trois', validated: false },
+  d4: { wo: 'ñeent', fr: 'quatre', validated: false },
+  d5: { wo: 'juróom', fr: 'cinq', validated: false },
+  d6: { wo: 'juróom benn', fr: 'six', validated: false },
+  d7: { wo: 'juróom ñaar', fr: 'sept', validated: false },
+  d8: { wo: 'juróom ñett', fr: 'huit', validated: false },
+  d9: { wo: 'juróom ñeent', fr: 'neuf', validated: false },
+
+  // ── Guidage de l'inscription et de l'accueil ─────────────────────────
+  bienvenue: { wo: 'Dalal ak jàmm ci PièceVite', fr: 'Bienvenue', validated: false },
+  identifier: { wo: 'Jëlal nataalu telefon bi, ma wax la lan la', fr: 'Photographiez le téléphone', validated: false },
+  numero: { wo: 'Bindal sa nimero telefon', fr: 'Votre numéro', validated: false },
+  code_sms: { wo: 'Bindal kood bi ñu la yónnee ci SMS', fr: 'Code reçu par SMS', validated: false },
+  code_sms_ko: { wo: 'Kood bi baaxul, jéemaatal', fr: 'Code faux, réessayez', validated: false },
+  nom: { wo: 'Bindal sa tur', fr: 'Votre nom', validated: false },
+  role: { wo: 'Tannal sa liggéey', fr: 'Votre métier', validated: false },
+  place: { wo: 'Bindal nimero sa bërëb', fr: 'Numéro de place', validated: false },
+  marques: { wo: 'Tannal marque yi ngay jaay', fr: 'Marques vendues', validated: false },
+  photo: { wo: 'Jëlal sa nataal', fr: 'Votre photo', validated: false },
+  photo_coursier: { wo: 'Coursier bi, sa nataal war na', fr: 'Photo obligatoire', validated: false },
+  parrain: { wo: 'Bindal nimero telefonu ki la xam', fr: 'Votre parrain', validated: false },
+  enreg_nom: { wo: 'Wax sa tur ci kow', fr: 'Dites votre nom', validated: false },
+  pare: { wo: 'Jërëjëf, pare nga', fr: "C'est prêt", validated: false },
+  attente_admin: { wo: 'Xaaral ba admin bi nangu sa kont', fr: 'En attente de validation', validated: false },
+  installer: { wo: 'Yokkal appli bi ci sa ekraa', fr: "Ajouter à l'écran d'accueil", validated: false },
+  installer_iphone: {
+    wo: 'Bësal Partager, bësal « Sur l’écran d’accueil »',
+    fr: 'Partager, puis « Sur l’écran d’accueil »',
+    validated: false,
+  },
+  alarme: { wo: 'Bësal fii ngir dégg alarm bi', fr: "Activer l'alarme", validated: false },
+  demander: { wo: 'Laajal pees', fr: 'Demander une pièce', validated: false },
+  bientot: { wo: 'Lii dina ñëw', fr: 'Bientôt', validated: false },
+  deconnexion: { wo: 'Génn', fr: 'Se déconnecter', validated: false },
+  erreur: { wo: 'Am na lu baaxul, jéemaatal', fr: 'Erreur, réessayez', validated: false },
+  hors_ligne: { wo: 'Internet amul', fr: 'Pas de connexion', validated: false },
+} as const satisfies Record<string, Phrase>
+
+export type PhraseKey = keyof typeof PHRASES
+
+/**
+ * Référence une phrase. Toujours passer par `p('clé')` avec une chaîne
+ * littérale : c'est ce que `npm run check:voix` recherche dans le code.
+ */
+export function p<K extends PhraseKey>(key: K): K {
+  return key
+}
+
+/** Clés des chiffres, pour lire « 32 » → d3, d2. */
+export const DIGIT_KEYS = ['d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'd8', 'd9'] as const
