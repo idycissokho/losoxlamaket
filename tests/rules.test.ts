@@ -157,3 +157,93 @@ describe('firestore.rules — requests', () => {
   it('le réparateur annule sa demande', async () =>
     assert.equal(await commit(repairer.token, `requests/${reqId}`, { status: S('annulee') }, { mask: ['status'] }), 200))
 })
+
+// ── Offres et acceptation (bout en bout avec les Functions) ───────────────
+const FN = `http://127.0.0.1:5001/${PROJECT}/europe-west1`
+const callFn = (name: string, token: string, data: unknown) =>
+  fetch(`${FN}/${name}`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
+    body: JSON.stringify({ data }),
+  }).then(async (r) => ({ status: r.status, body: await r.json() }))
+const waitFor = async (fn: () => Promise<boolean>, ms = 8000) => {
+  const end = Date.now() + ms
+  while (Date.now() < end) {
+    if (await fn()) return true
+    await new Promise((r) => setTimeout(r, 250))
+  }
+  return false
+}
+
+describe(
+  'offres → acceptation → course',
+  { skip: !process.env.WITH_FUNCTIONS && 'WITH_FUNCTIONS=1 pour lancer (Functions requises)' },
+  () => {
+    let repairer: { uid: string; token: string }
+    let seller: { uid: string; token: string }
+    let outsider: { uid: string; token: string }
+    const reqId = `o${Date.now()}`
+    const offer = (uid: string, extra: Fields = {}) => ({
+      sellerUid: S(uid),
+      sellerName: S('T'),
+      sellerPlace: S('21'),
+      available: { booleanValue: true },
+      price: { integerValue: 15000 },
+      quality: S('original'),
+      voiceNoteUrl: { nullValue: null },
+      ...extra,
+    })
+
+    before(async () => {
+      repairer = await profile('+221770000020', 'repairer')
+      seller = await profile('+221770000021', 'seller', { brands: { arrayValue: { values: [S('apple')] } } })
+      outsider = await profile('+221770000022', 'seller', { brands: { arrayValue: { values: [S('itel')] } } })
+      const fields = {
+        repairerUid: S(repairer.uid),
+        repairerName: S('T'),
+        repairerPlace: S('21'),
+        brandId: S('apple'),
+        modelId: S('apple-iphone-xr'),
+        modelName: S('iPhone XR'),
+        partId: S('screen'),
+        photoUrl: { nullValue: null },
+        voiceNoteUrl: { nullValue: null },
+        status: S('envoyee'),
+      }
+      assert.equal(await commit(repairer.token, `requests/${reqId}`, fields, { exists: false }), 200)
+    })
+
+    it('un boutiquier hors marque ne peut pas répondre', async () =>
+      assert.equal(await commit(outsider.token, `requests/${reqId}/offers/${outsider.uid}`, offer(outsider.uid), { exists: false }), 403))
+    it('refuse une offre au nom d’un autre boutiquier', async () =>
+      assert.equal(await commit(seller.token, `requests/${reqId}/offers/${outsider.uid}`, offer(outsider.uid), { exists: false }), 403))
+    it('refuse un prix négatif', async () =>
+      assert.equal(
+        await commit(seller.token, `requests/${reqId}/offers/${seller.uid}`, offer(seller.uid, { price: { integerValue: -5 } }), {
+          exists: false,
+        }),
+        403,
+      ))
+    it('le boutiquier de la marque répond disponible', async () =>
+      assert.equal(await commit(seller.token, `requests/${reqId}/offers/${seller.uid}`, offer(seller.uid), { exists: false }), 200))
+    it('la demande passe en « offres_recues »', async () => {
+      const ok = await waitFor(async () => {
+        const r = await fetch(`${FS}/requests/${reqId}`, { headers: { authorization: `Bearer ${repairer.token}` } }).then(json)
+        return r.fields?.status?.stringValue === 'offres_recues'
+      })
+      assert.ok(ok)
+    })
+    it('un autre que le réparateur ne peut pas accepter', async () =>
+      assert.equal((await callFn('acceptOffer', seller.token, { requestId: reqId, offerId: seller.uid })).status, 403))
+    it('le réparateur accepte : course ouverte, code lisible par lui seul', async () => {
+      const res = await callFn('acceptOffer', repairer.token, { requestId: reqId, offerId: seller.uid })
+      assert.equal(res.status, 200)
+      assert.equal(res.body.result.amountToCollect, 15500)
+      assert.equal(await getDoc(repairer.token, `requests/${reqId}/private/delivery`), 200)
+      assert.equal(await getDoc(seller.token, `requests/${reqId}/private/delivery`), 403)
+      assert.equal(await getDoc(seller.token, `courses/${res.body.result.courseId}`), 200)
+    })
+    it('impossible d’accepter deux fois', async () =>
+      assert.equal((await callFn('acceptOffer', repairer.token, { requestId: reqId, offerId: seller.uid })).status, 400))
+  },
+)

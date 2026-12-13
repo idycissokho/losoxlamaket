@@ -3,3 +3,4 @@ import './lib/options.js'
 
 export { identifyPhone, confirmIdentification } from './identify/index.js'
 export { onRequestCreated, expireRequests } from './requests/index.js'
+export { onOfferCreated, acceptOffer } from './offers/index.js'

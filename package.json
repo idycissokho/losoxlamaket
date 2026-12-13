@@ -13,7 +13,7 @@
     "icons": "node scripts/make-icons.ts",
     "emulators": "npm --prefix functions run build && firebase emulators:start --project demo-piecevite --import=.emulator-data --export-on-exit=.emulator-data",
     "typecheck": "tsc -b",
-    "test:rules": "firebase emulators:exec --only auth,firestore --project demo-piecevite 'node --test tests/rules.test.ts'",
+    "test:rules": "npm --prefix functions run build && firebase emulators:exec --only auth,firestore,functions --project demo-piecevite 'WITH_FUNCTIONS=1 node --test tests/rules.test.ts'",
     "test:rules:local": "node --test tests/rules.test.ts",
     "format": "prettier --write .",
     "format:check": "prettier --check .",

@@ -56,6 +56,7 @@ service cloud.firestore {
       allow read: if signedIn() && (
         resource.data.repairerUid == request.auth.uid
         || (isRole('seller') && (resource.data.brandId in me().brands || resource.data.brandId == 'other'))
+        || resource.data.get('acceptedSellerUid', null) == request.auth.uid
         || isAdmin());
       // Le réparateur ne peut qu'annuler, tant qu'aucune offre n'est acceptée. Le reste passe par /functions.
       allow update: if signedIn() && resource.data.repairerUid == request.auth.uid
@@ -63,6 +64,38 @@ service cloud.firestore {
         && request.resource.data.status == 'annulee'
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt'])
         && request.resource.data.updatedAt == request.time;
+    }
+
+    // ── Offres des boutiquiers (phase 4) : une offre par boutiquier (id = uid) ──
+    function requestDoc(id) { return get(/databases/$(database)/documents/requests/$(id)).data; }
+    function sellerCanSee(r) { return isRole('seller') && (r.brandId in me().brands || r.brandId == 'other'); }
+    function validOffer(d, requestId) {
+      return d.keys().hasOnly(['sellerUid', 'sellerName', 'sellerPlace', 'available', 'price', 'quality', 'voiceNoteUrl', 'createdAt', 'updatedAt'])
+        && d.sellerUid == request.auth.uid
+        && d.sellerName == me().name && d.sellerPlace == me().place
+        && d.available is bool
+        && (d.available == false || (d.price is int && d.price > 0 && d.price <= 2000000 && d.quality in ['original', 'copie']))
+        && (d.voiceNoteUrl == null || d.voiceNoteUrl is string)
+        && d.updatedAt == request.time
+        && requestDoc(requestId).status in ['envoyee', 'offres_recues'];
+    }
+
+    match /requests/{requestId}/offers/{sellerUid} {
+      allow read: if signedIn() && (sellerUid == request.auth.uid || requestDoc(requestId).repairerUid == request.auth.uid || isAdmin());
+      allow create: if signedIn() && sellerUid == request.auth.uid && sellerCanSee(requestDoc(requestId))
+        && validOffer(request.resource.data, requestId) && request.resource.data.createdAt == request.time;
+      allow update: if signedIn() && sellerUid == request.auth.uid && validOffer(request.resource.data, requestId)
+        && request.resource.data.createdAt == resource.data.createdAt;
+    }
+
+    // Code de livraison en clair : uniquement le réparateur (écrit par /functions).
+    match /requests/{requestId}/private/{doc} {
+      allow read: if signedIn() && requestDoc(requestId).repairerUid == request.auth.uid;
+    }
+
+    // Courses : écrites uniquement par /functions. Lecture par le réparateur et le boutiquier concernés.
+    match /courses/{id} {
+      allow read: if signedIn() && (resource.data.repairerUid == request.auth.uid || resource.data.sellerUid == request.auth.uid || isAdmin());
     }
 
     match /brands/{id} { allow read: if true; allow write: if isAdmin(); }

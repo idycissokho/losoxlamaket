@@ -94,6 +94,12 @@ export const PHRASES = {
   expiree: { wo: 'Kenn tontuwul sa laaj', fr: 'Aucune réponse', validated: false },
   offres: { wo: 'Am na ñu tontu sa laaj', fr: 'Offres reçues', validated: false },
   annuler: { wo: 'Dindi laaj bi', fr: 'Annuler', validated: false },
+
+  // ── Boutiquier et offres (phase 4) ───────────────────────────────────
+  prix: { wo: 'Bindal njëg ji', fr: 'Votre prix', validated: false },
+  qualite: { wo: 'Original walla copie?', fr: 'Original ou copie', validated: false },
+  offre_envoyee: { wo: 'Sa tontu yónnee nañu ko', fr: 'Réponse envoyée', validated: false },
+  choisir_offre: { wo: 'Tannal ki nga bëgg', fr: 'Choisissez une offre', validated: false },
 } as const satisfies Record<string, Phrase>
 
 export type PhraseKey = keyof typeof PHRASES

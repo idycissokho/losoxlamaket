@@ -1,0 +1,166 @@
+/* Tableau de bord boutiquier */
+.section-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.section-head h2 {
+  flex: 1;
+  margin: 0;
+  font-size: 20px;
+}
+.prepare-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.prepare-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border-color: var(--ok);
+}
+
+.inbox {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.inbox-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.inbox-card.is-fresh {
+  border-color: var(--gold);
+}
+.inbox-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.inbox-model {
+  font-size: 22px;
+}
+.place-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 900;
+  color: var(--gold-deep);
+}
+.place-chip.is-big {
+  font-size: 28px;
+  padding: 4px 12px;
+  border: 2px solid var(--gold);
+  border-radius: 14px;
+}
+.attachment-photo.is-small {
+  width: 72px;
+  height: 72px;
+}
+
+.respond-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.respond-ok {
+  border-color: var(--ok);
+  color: var(--ok);
+  min-height: 64px;
+}
+.respond-no {
+  border-color: var(--no);
+  color: var(--no);
+  min-height: 64px;
+}
+.my-offer {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.offer-pill {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border-radius: 999px;
+  padding: 10px 16px;
+  font-weight: 900;
+  font-size: 20px;
+  border: 2px solid;
+}
+.offer-pill.is-ok {
+  border-color: var(--ok);
+  color: var(--ok);
+}
+.offer-pill.is-no {
+  border-color: var(--no);
+  color: var(--no);
+}
+
+/* Feuille d'offre */
+.offer-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-height: 96vh;
+  overflow-y: auto;
+}
+.price-display {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 8px;
+  border-bottom: 3px solid var(--gold);
+  padding: 6px;
+}
+.price-value {
+  font-size: 44px;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}
+.price-unit {
+  font-size: 26px;
+  font-weight: 900;
+  color: var(--gold-deep);
+}
+.quality-toggle {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.quality-tile {
+  flex: 1;
+  min-height: var(--tap);
+  border-radius: var(--radius);
+  border: 2px solid var(--gold-light);
+  background: var(--white);
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.quality-tile.is-selected {
+  border-color: var(--gold);
+  background: var(--gold-soft);
+}
+.quality-icon {
+  font-size: 22px;
+  color: var(--gold-deep);
+}
+.offer-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.offer-send {
+  width: 88px;
+  min-height: 72px;
+}

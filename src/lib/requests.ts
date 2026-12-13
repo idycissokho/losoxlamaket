@@ -42,7 +42,9 @@ export interface PartRequest {
   voiceNoteUrl: string | null
   status: RequestStatus
   acceptedOfferId?: string
+  acceptedSellerUid?: string
   courseId?: string
+  amountToCollect?: number
   createdAt: Timestamp | null
   updatedAt: Timestamp | null
 }

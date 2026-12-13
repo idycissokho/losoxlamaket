@@ -22,6 +22,12 @@ service firebase.storage {
         && ((file.matches('.*\\.jpg') && request.resource.size < 200 * 1024 && request.resource.contentType == 'image/jpeg')
             || (file.matches('.*-voice') && request.resource.size < 400 * 1024 && request.resource.contentType.matches('audio/.*')));
     }
+    // Réponse vocale du boutiquier à une demande.
+    match /offers/{uid}/{file} {
+      allow read: if request.auth != null;
+      allow write: if request.auth != null && request.auth.uid == uid
+        && request.resource.size < 400 * 1024 && request.resource.contentType.matches('audio/.*');
+    }
     // Phrases wolof fixes : lecture publique, écriture admin (Cloud Function / console).
     match /audio/wo/{key} {
       allow read: if true;
