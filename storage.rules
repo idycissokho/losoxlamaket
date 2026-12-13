@@ -29,9 +29,13 @@ service firebase.storage {
         && request.resource.size < 400 * 1024 && request.resource.contentType.matches('audio/.*');
     }
     // Phrases wolof fixes : lecture publique, écriture admin (Cloud Function / console).
+    // Enregistrées depuis l'écran admin « Voix » (≤ 4 s, format léger).
     match /audio/wo/{key} {
       allow read: if true;
-      allow write: if false;
+      allow write: if request.auth != null
+        && firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data.role == 'admin'
+        && request.resource.size < 120 * 1024
+        && request.resource.contentType.matches('audio/.*');
     }
     match /{all=**} { allow read, write: if false; }
   }

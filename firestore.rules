@@ -113,6 +113,15 @@ service cloud.firestore {
       allow read: if isAdmin();
     }
 
+    // Textes wolof validés et suivi des enregistrements (écran admin « Voix », §6 bis).
+    match /voice/{key} {
+      allow read: if true;
+      allow write: if isAdmin()
+        && request.resource.data.keys().hasOnly(['wo', 'validated', 'recordedAt', 'contentType', 'updatedAt', 'updatedBy'])
+        && request.resource.data.wo is string && request.resource.data.wo.size() <= 200
+        && request.resource.data.validated is bool;
+    }
+
     match /brands/{id} { allow read: if true; allow write: if isAdmin(); }
     match /models/{id} { allow read: if true; allow write: if isAdmin(); }
     match /parts/{id}  { allow read: if true; allow write: if isAdmin(); }

@@ -9,7 +9,8 @@ import { playSound } from '../../lib/sounds'
 import { AudioHint } from '../../components/AudioHint'
 import { Avatar } from '../../components/Avatar'
 import { Header } from '../../components/Header'
-import { IconCheck, IconClose, IconCourier, IconPlace } from '../../components/icons'
+import { IconBolt, IconCheck, IconClose, IconCourier, IconMic, IconPlace } from '../../components/icons'
+import { Link } from 'react-router'
 import { listItem, spring } from '../../motion/variants'
 import './admin.css'
 
@@ -39,6 +40,14 @@ export function AdminHome() {
           <IconCourier size={34} className="gold-text" />
           <h1 className="title">Coursiers</h1>
           <AudioHint segments={[p('valider')]} auto={false} />
+        </div>
+        <div className="admin-tabs">
+          <Link to="/admin/voix" className="btn">
+            <IconMic size={24} className="gold-text" /> Voix
+          </Link>
+          <Link to="/admin/stats" className="btn">
+            <IconBolt size={24} className="gold-text" /> Pilote
+          </Link>
         </div>
         {!ready ? (
           <div className="dots">

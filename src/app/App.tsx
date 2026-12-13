@@ -18,6 +18,7 @@ import { RequestDetail } from '../features/request/RequestDetail'
 import { SellerHome } from '../features/seller/SellerHome'
 import { CourierHome } from '../features/courier/CourierHome'
 import { AdminHome } from '../features/admin/AdminHome'
+import { VoiceAdmin } from '../features/admin/VoiceAdmin'
 
 export default function App() {
   const [splash, setSplash] = useState(() => !sessionStorage.getItem(SPLASH_KEY))
@@ -84,6 +85,14 @@ function AppRoutes() {
           <Member>
             <RequestDetail />
           </Member>
+        }
+      />
+      <Route
+        path="/admin/voix"
+        element={
+          <RoleOnly role="admin">
+            <VoiceAdmin />
+          </RoleOnly>
         }
       />
       <Route path="*" element={<Navigate to="/" replace />} />

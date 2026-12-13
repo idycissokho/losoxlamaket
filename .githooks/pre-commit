@@ -1,0 +1,5 @@
+#!/bin/sh
+# Vérifie format, lint et types avant chaque commit (même contrôle que la CI).
+npx prettier --check . >/dev/null 2>&1 || { echo "✗ Format : lancez « npm run format »"; exit 1; }
+npm run -s lint >/dev/null 2>&1 || { echo "✗ Lint : lancez « npm run lint »"; exit 1; }
+npm run -s typecheck >/dev/null 2>&1 || { echo "✗ Types : lancez « npm run typecheck »"; exit 1; }
