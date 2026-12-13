@@ -130,6 +130,15 @@ service cloud.firestore {
         && request.resource.data.validated is bool;
     }
 
+    // Paramètres du pilote (frais de course, plafond des nouveaux coursiers) : admin.
+    match /config/{doc} {
+      allow read: if signedIn();
+      allow write: if isAdmin()
+        && request.resource.data.keys().hasOnly(['courseFee', 'newCourierCap', 'updatedAt'])
+        && request.resource.data.courseFee is int && request.resource.data.courseFee >= 0 && request.resource.data.courseFee <= 10000
+        && request.resource.data.newCourierCap is int && request.resource.data.newCourierCap >= 0;
+    }
+
     match /brands/{id} { allow read: if true; allow write: if isAdmin(); }
     match /models/{id} { allow read: if true; allow write: if isAdmin(); }
     match /parts/{id}  { allow read: if true; allow write: if isAdmin(); }

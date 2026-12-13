@@ -12,12 +12,16 @@ const DEFAULT_COURSE_FEE = defineInt('DEFAULT_COURSE_FEE', { default: 500 })
 
 /** Première offre « disponible » : la demande passe en « offres_recues ». */
 export const onOfferCreated = onDocumentCreated('requests/{requestId}/offers/{offerId}', async (event) => {
-  if (event.data?.get('available') !== true) return
+  const available = event.data?.get('available') === true
   const ref = db.doc(`requests/${event.params.requestId}`)
   await db.runTransaction(async (tx) => {
     const req = await tx.get(ref)
-    if (req.get('status') !== 'envoyee') return
-    tx.update(ref, { status: 'offres_recues', updatedAt: FieldValue.serverTimestamp() })
+    const update: Record<string, unknown> = {}
+    // Indicateur du pilote (§12) : temps demande → première réponse.
+    if (!req.get('firstOfferAt')) update.firstOfferAt = FieldValue.serverTimestamp()
+    if (available && req.get('status') === 'envoyee')
+      Object.assign(update, { status: 'offres_recues', updatedAt: FieldValue.serverTimestamp() })
+    if (Object.keys(update).length) tx.update(ref, update)
   })
 })
 
