@@ -98,8 +98,35 @@
   background: var(--white);
   border: 2px solid var(--gold);
   border-radius: var(--radius);
-  padding: 10px 14px;
+  padding: 8px 14px 8px 8px;
   box-shadow: var(--shadow);
+  pointer-events: auto;
+}
+.subtitle-play {
+  flex-shrink: 0;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  border: 2px solid var(--gold);
+  background: var(--white);
+  color: var(--gold-deep);
+  display: grid;
+  place-items: center;
+}
+.subtitle-play.is-playing {
+  background: var(--gold);
+  color: var(--white);
+  animation: subtitle-pulse 900ms ease-in-out infinite;
+}
+@keyframes subtitle-pulse {
+  50% {
+    transform: scale(1.08);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .subtitle-play.is-playing {
+    animation: none;
+  }
 }
 .subtitle-wo {
   font-weight: 800;

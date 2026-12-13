@@ -376,3 +376,12 @@
   padding: 0 6px;
   border: 2px solid var(--white);
 }
+
+/* Développement : code SMS de l'émulateur (jamais affiché en production). */
+.dev-sms-code {
+  align-self: center;
+  border: 2px dashed var(--gold);
+  color: var(--gold-deep);
+  font-weight: 800;
+  letter-spacing: 0.08em;
+}

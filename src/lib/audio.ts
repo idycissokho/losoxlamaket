@@ -11,15 +11,14 @@ export type Segment =
   | PhraseKey
   | { digits: string } // lu chiffre par chiffre : place, code
   | { name: string } // uid : nom enregistré à l'inscription
-  | { tech: string } // mot technique dit en français au marché (écran, iPhone 15…)
-  | { amount: number } // montant : en français en attendant le module de nombres wolof
+  | { tech: string } // mot technique (écran, iPhone 15…) : affiché ; lu quand il sera enregistré
+  | { amount: number } // montant : affiché en gros, pas encore lu (module de nombres wolof à venir)
 
 export interface Subtitle {
   wo: string
   fr: string
 }
 
-const IS_DEV = import.meta.env.DEV
 const VOICE_KEY = 'pv.voice'
 
 // ── Réglage « Voix » (activé par défaut) ─────────────────────────────────
@@ -38,8 +37,29 @@ export function onSubtitle(fn: SubtitleListener): () => void {
   listeners.add(fn)
   return () => listeners.delete(fn)
 }
+// Dernier sous-titre : reste affiché en bas de l'écran jusqu'au suivant.
+let current: { sub: Subtitle; segments: Segment[] } | null = null
 function emitSubtitle(s: Subtitle | null) {
   listeners.forEach((fn) => fn(s))
+}
+export function currentSubtitle(): Subtitle | null {
+  return current?.sub ?? null
+}
+
+// ── Lecture en cours (pour animer le bouton haut-parleur) ───────────────
+type PlayingListener = (playing: boolean) => void
+const playingListeners = new Set<PlayingListener>()
+export function onPlaying(fn: PlayingListener): () => void {
+  playingListeners.add(fn)
+  return () => playingListeners.delete(fn)
+}
+let playing = false
+export function isPlaying(): boolean {
+  return playing
+}
+function emitPlaying(on: boolean) {
+  playing = on
+  playingListeners.forEach((fn) => fn(on))
 }
 
 export function subtitleOf(segments: Segment[]): Subtitle {
@@ -86,35 +106,39 @@ export function unlockAudio() {
     .finally(() => {
       player.muted = false
     })
-  if ('speechSynthesis' in window) speechSynthesis.getVoices()
 }
 
 export function stop() {
   generation++
   player?.pause()
-  if ('speechSynthesis' in window) speechSynthesis.cancel()
-  emitSubtitle(null)
+  emitPlaying(false)
 }
 
 /**
- * Joue une annonce. Coupe l'annonce en cours.
+ * Annonce : affiche le texte wolof en bas de l'écran et le lit (enregistrements wolof uniquement).
+ * Coupe l'annonce en cours.
  * @param alarm son d'alerte joué avant la voix
+ * @param silent texte affiché seulement : la lecture se fait en touchant le haut-parleur
+ * @param force lire même si le réglage « Voix » est coupé (toucher explicite du haut-parleur)
  */
-export async function announce(segments: Segment[], opts: { alarm?: SoundName } = {}) {
+export async function announce(segments: Segment[], opts: { alarm?: SoundName; silent?: boolean; force?: boolean } = {}) {
   stop()
   const gen = generation
+  current = { sub: subtitleOf(segments), segments }
+  emitSubtitle(current.sub)
   if (opts.alarm) await playSound(opts.alarm)
-  if (gen !== generation) return
-  emitSubtitle(subtitleOf(segments))
-  if (isVoiceOn()) {
-    for (const seg of expand(segments)) {
-      if (gen !== generation) return
-      await playSegment(seg)
-    }
+  if (gen !== generation || opts.silent || !(opts.force || isVoiceOn())) return
+  emitPlaying(true)
+  for (const seg of expand(segments)) {
+    if (gen !== generation) return
+    await playSegment(seg)
   }
-  if (gen !== generation) return
-  // Laisser le sous-titre lisible un instant après la voix.
-  setTimeout(() => gen === generation && emitSubtitle(null), 2500)
+  if (gen === generation) emitPlaying(false)
+}
+
+/** Relit le texte affiché en bas de l'écran. */
+export function replay() {
+  if (current) void announce(current.segments, { force: true })
 }
 
 type Atom = { key: PhraseKey } | { name: string } | { tech: string } | { amount: number }
@@ -136,16 +160,14 @@ async function playSegment(a: Atom): Promise<void> {
     if (await playUrl(`/audio/wo/${a.key}.${EXT}`)) return
     const remote = await remoteUrl(`audio/wo/${a.key}`)
     if (remote && (await playUrl(remote))) return
-    await fallback(a.key)
+    warnMissing(a.key)
     return
   }
   if ('name' in a) {
     const url = await remoteUrl(`audio/noms/${a.name}`)
     if (url) await playUrl(url)
-    return
   }
-  if ('tech' in a) return speakFr(a.tech)
-  return speakFr(`${a.amount} francs`)
+  // Mots techniques et montants : affichés seulement, en attendant leurs enregistrements.
 }
 
 function playUrl(url: string): Promise<boolean> {
@@ -193,27 +215,9 @@ export async function forgetRemote(path: string) {
   if ('caches' in window) await (await caches.open(REMOTE_CACHE)).delete(path)
 }
 
-/** Enregistrement wolof manquant. */
-function fallback(key: PhraseKey): Promise<void> | void {
-  if (!missingWarned.has(key)) {
-    missingWarned.add(key)
-    const msg = `[voix] Enregistrement wolof manquant : public/audio/wo/${key}.${EXT}`
-    if (IS_DEV) console.warn(`${msg} — lecture française de secours (développement uniquement).`)
-    else console.error(msg)
-  }
-  // §6 bis : jamais de voix française de secours en production.
-  if (IS_DEV) return speakFr(PHRASES[key].fr)
-}
-
-function speakFr(text: string): Promise<void> {
-  return new Promise((resolve) => {
-    if (!('speechSynthesis' in window)) return resolve()
-    const u = new SpeechSynthesisUtterance(text)
-    u.lang = 'fr-FR'
-    u.rate = 1
-    u.onend = u.onerror = () => resolve()
-    speechSynthesis.speak(u)
-    // Garde-fou : certains Android ne déclenchent jamais onend.
-    setTimeout(resolve, 600 + text.length * 90)
-  })
+/** Enregistrement wolof manquant : silence (jamais de voix française, §6 bis), signalé dans la console. */
+function warnMissing(key: PhraseKey) {
+  if (missingWarned.has(key)) return
+  missingWarned.add(key)
+  console.warn(`[voix] Enregistrement wolof manquant : public/audio/wo/${key}.${EXT}`)
 }
