@@ -3,8 +3,8 @@
 import { useEffect, useState } from 'react'
 import { motion } from 'motion/react'
 import { doc, getDoc, serverTimestamp, setDoc } from 'firebase/firestore'
-import { httpsCallable } from 'firebase/functions'
-import { db, functions } from '../../lib/firebase'
+import { callable } from '../../lib/api'
+import { db } from '../../lib/firebase'
 import { playSound } from '../../lib/sounds'
 import { Header } from '../../components/Header'
 import { NumPad } from '../../components/NumPad'
@@ -28,7 +28,7 @@ interface Stats {
   }[]
 }
 
-const pilotStats = httpsCallable<{ days: number }, Stats>(functions, 'pilotStats')
+const pilotStats = callable<{ days: number }, Stats>('pilotStats')
 const RANGES = [7, 14, 30]
 const PAYMENT: Record<string, { label: string; color: string }> = {
   pending: { label: '⏳ À encaisser', color: 'var(--wait)' },
@@ -44,7 +44,7 @@ export function StatsPage() {
   useEffect(() => {
     let live = true
     pilotStats({ days })
-      .then((r) => live && setState({ days, stats: r.data, error: false }))
+      .then((r) => live && setState({ days, stats: r, error: false }))
       .catch((e) => {
         console.error('[stats]', e)
         if (live) setState({ days, stats: null, error: true })

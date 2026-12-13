@@ -3,8 +3,8 @@ import { useRef, useState, type ReactNode } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { useNavigate } from 'react-router'
 import { doc, serverTimestamp, setDoc } from 'firebase/firestore'
-import { getDownloadURL, ref, uploadBytes } from 'firebase/storage'
-import { db, storage } from '../../lib/firebase'
+import { uploadMedia } from '../../lib/api'
+import { db } from '../../lib/firebase'
 import { announce } from '../../lib/audio'
 import { p, type PhraseKey } from '../../lib/phrases'
 import { playSound } from '../../lib/sounds'
@@ -75,12 +75,10 @@ export function ProfileWizard() {
     try {
       let photoUrl: string | undefined
       if (photo) {
-        const r = ref(storage, `avatars/${user.uid}`)
-        await uploadBytes(r, photo, { contentType: 'image/jpeg' })
-        photoUrl = await getDownloadURL(r)
+        photoUrl = await uploadMedia(`avatars/${user.uid}`, photo, 'image/jpeg')
       }
       if (voice) {
-        await uploadBytes(ref(storage, `audio/noms/${user.uid}`), voice.blob, { contentType: voice.blob.type || 'audio/webm' })
+        await uploadMedia(`audio/noms/${user.uid}`, voice.blob, voice.blob.type || 'audio/webm')
       }
       const profile: UserProfile = {
         role,

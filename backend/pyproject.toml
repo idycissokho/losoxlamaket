@@ -1,0 +1,27 @@
+[project]
+name = "backend"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = [
+    "cryptography>=44,<47",
+    "fastapi>=0.168.0",
+    "firebase-admin>=6.8.0",
+    "google-genai>=3.9.0",
+    "python-multipart>=0.0.34",
+    "uvicorn[standard]>=0.56.0",
+]
+
+[dependency-groups]
+dev = [
+    "httpx>=0.29.0",
+    "pytest>=9.2.0",
+    "ruff>=0.17.7",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+
+[tool.ruff]
+line-length = 160
+target-version = "py312"

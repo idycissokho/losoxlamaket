@@ -1,0 +1,20 @@
+# Hébergement gratuit de l'API sur Render (Blueprint) : https://render.com
+services:
+  - type: web
+    name: piecevite-api
+    runtime: docker
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    plan: free
+    region: frankfurt
+    healthCheckPath: /healthz
+    autoDeploy: true
+    envVars:
+      - key: FIREBASE_PROJECT_ID
+        value: losoxlamaket
+      - key: FIREBASE_SERVICE_ACCOUNT
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: TASK_SECRET
+        sync: false

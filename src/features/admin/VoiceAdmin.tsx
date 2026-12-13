@@ -3,10 +3,10 @@
 import { useEffect, useMemo, useState } from 'react'
 import { motion } from 'motion/react'
 import { collection, doc, onSnapshot, serverTimestamp, setDoc } from 'firebase/firestore'
-import { ref, uploadBytes } from 'firebase/storage'
 import { useSession } from '../../app/session'
 import { announce, forgetRemote } from '../../lib/audio'
-import { db, storage } from '../../lib/firebase'
+import { uploadMedia } from '../../lib/api'
+import { db } from '../../lib/firebase'
 import { PHRASES, type PhraseKey } from '../../lib/phrases'
 import { startRecording, type ActiveRecording } from '../../lib/recorder'
 import { playSound } from '../../lib/sounds'
@@ -120,7 +120,7 @@ function VoiceRow({ phraseKey, doc: d }: { phraseKey: PhraseKey; doc?: VoiceDoc 
       const r = await active.done
       setRec(null)
       const contentType = r.blob.type || 'audio/webm'
-      await uploadBytes(ref(storage, `audio/wo/${phraseKey}`), r.blob, { contentType })
+      await uploadMedia(`audio/wo/${phraseKey}`, r.blob, contentType)
       await forgetRemote(`audio/wo/${phraseKey}`)
       await save({ recordedAt: serverTimestamp(), contentType })
     } catch (e) {

@@ -6,3 +6,6 @@ public/audio
 CLAUDE.md
 functions/lib
 functions/node_modules
+backend/.venv
+backend/uv.lock
+.claude

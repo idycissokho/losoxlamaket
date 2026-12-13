@@ -11,7 +11,7 @@
     "check:voix": "node scripts/check-voix.ts",
     "seed": "node scripts/seed-catalog.ts",
     "icons": "node scripts/make-icons.ts",
-    "emulators": "npm --prefix functions run build && firebase emulators:start --project demo-piecevite --import=.emulator-data --export-on-exit=.emulator-data",
+    "emulators": "firebase emulators:start --only auth,firestore --project demo-piecevite --import=.emulator-data --export-on-exit=.emulator-data",
     "typecheck": "tsc -b",
     "test:rules": "npm --prefix functions run build && firebase emulators:exec --only auth,firestore,functions --project demo-piecevite 'WITH_FUNCTIONS=1 node --test tests/rules.test.ts'",
     "test:rules:local": "node --test tests/rules.test.ts",
@@ -20,7 +20,9 @@
     "ci": "npm run lint && npm run typecheck && npm run format:check && npm run build",
     "make-admin": "node scripts/make-admin.ts",
     "prepare": "git config core.hooksPath .githooks || true",
-    "voix:pull": "node scripts/voix-pull.ts"
+    "voix:pull": "node scripts/voix-pull.ts",
+    "api": "cd backend && FIREBASE_PROJECT_ID=demo-piecevite FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099 uv run uvicorn app.main:app --reload --host 127.0.0.1 --port 8000",
+    "test:api": "cd backend && uv run ruff check app tests && uv run ruff format --check app tests && uv run pytest -q"
   },
   "dependencies": {
     "firebase": "^13.5.0",
