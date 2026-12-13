@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { useNavigate } from 'react-router'
+import { FirebaseError } from 'firebase/app'
 import { RecaptchaVerifier, signInWithPhoneNumber, type ConfirmationResult } from 'firebase/auth'
 import { auth, USE_EMULATORS } from '../../lib/firebase'
 import { DevSmsCode } from './DevSmsCode'
@@ -23,23 +24,29 @@ export function PhoneLogin() {
   const [phone, setPhone] = useState('')
   const [confirm, setConfirm] = useState<ConfirmationResult | null>(null)
   const [busy, setBusy] = useState(false)
-  const [error, setError] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  // reCAPTCHA à usage unique : après un échec on en recrée un, sur un nouvel élément.
+  const [captchaKey, setCaptchaKey] = useState(0)
   const verifier = useRef<RecaptchaVerifier | null>(null)
 
   useEffect(() => () => verifier.current?.clear(), [])
 
   const sendCode = async () => {
     setBusy(true)
-    setError(false)
+    setError(null)
     try {
-      verifier.current ??= new RecaptchaVerifier(auth, 'recaptcha', { size: 'invisible' })
+      verifier.current ??= new RecaptchaVerifier(auth, `recaptcha-${captchaKey}`, { size: 'invisible' })
       const res = await signInWithPhoneNumber(auth, `+221${phone}`, verifier.current)
       setConfirm(res)
       setStep('code')
       void playSound('success')
     } catch (e) {
       console.error('[auth] envoi SMS', e)
-      setError(true)
+      // Code affiché en petit : permet de diagnostiquer (quota SMS, offre Firebase, numéro refusé…).
+      setError(e instanceof FirebaseError ? e.code.replace('auth/', '') : 'erreur')
+      verifier.current?.clear()
+      verifier.current = null
+      setCaptchaKey((k) => k + 1)
       void announce([p('erreur')], { alarm: 'error' })
     } finally {
       setBusy(false)
@@ -49,7 +56,7 @@ export function PhoneLogin() {
   return (
     <>
       <Header back="/" profile={false} />
-      <div id="recaptcha" />
+      <div id={`recaptcha-${captchaKey}`} key={captchaKey} />
       <AnimatePresence mode="wait">
         {step === 'phone' ? (
           <motion.main key="phone" className="screen" variants={screen} initial="initial" animate="animate" exit="exit">
@@ -69,6 +76,11 @@ export function PhoneLogin() {
               canSubmit={phone.length === PHONE_LEN && !busy}
               onSubmit={sendCode}
             />
+            {error && (
+              <p className="login-error" role="alert">
+                ⚠️ {error}
+              </p>
+            )}
             {busy && (
               <div className="dots" aria-label="Envoi">
                 <span />
