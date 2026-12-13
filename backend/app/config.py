@@ -9,7 +9,8 @@ USE_EMULATORS = bool(os.environ.get("FIRESTORE_EMULATOR_HOST"))
 SERVICE_ACCOUNT_JSON = os.environ.get("FIREBASE_SERVICE_ACCOUNT", "")
 
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "")
-GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-2.5-flash")
+# « auto » : le plus récent modèle Flash disponible pour la clé (les anciens sont retirés par Google).
+GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "auto")
 
 DEFAULT_COURSE_FEE = int(os.environ.get("DEFAULT_COURSE_FEE", "500"))
 NEW_COURIER_CAP = int(os.environ.get("NEW_COURIER_CAP", "50000"))

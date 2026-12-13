@@ -3,12 +3,48 @@
 import base64
 import json
 import logging
+import re
 
 from .. import config
 from ..errors import ApiError
 from ..logic.prompt import RESPONSE_SCHEMA
 
 log = logging.getLogger("piecevite.gemini")
+
+_FLASH = re.compile(r"^(?:models/)?gemini-(\d+)(?:\.(\d+))?-flash$")
+_resolved: str | None = None
+
+
+def pick_flash_model(names: list[str]) -> str | None:
+    """Le plus récent « gemini-X.Y-flash » stable (ni lite, ni preview, ni live/audio/image)."""
+    best: tuple[int, int, str] | None = None
+    for raw in names:
+        m = _FLASH.match(raw)
+        if m:
+            cand = (int(m[1]), int(m[2] or 0), raw.removeprefix("models/"))
+            best = max(best, cand) if best else cand
+    return best[2] if best else None
+
+
+def _resolve_model(client, force: bool = False) -> str:
+    """GEMINI_MODEL si fourni, sinon (ou s'il a disparu) le meilleur modèle Flash disponible pour la clé."""
+    global _resolved
+    if _resolved and not force:
+        return _resolved
+    if config.GEMINI_MODEL and config.GEMINI_MODEL != "auto" and not force:
+        _resolved = config.GEMINI_MODEL
+        return _resolved
+    names = [m.name for m in client.models.list() if "generateContent" in (getattr(m, "supported_actions", None) or ["generateContent"])]
+    chosen = pick_flash_model(names)
+    if not chosen:
+        raise ApiError("unavailable", "Aucun modèle de vision disponible.")
+    log.info("[identify] modèle Gemini choisi : %s", chosen)
+    _resolved = chosen
+    return chosen
+
+
+def current_model() -> str:
+    return _resolved or config.GEMINI_MODEL
 
 
 def call_gemini(image_b64: str, mime: str, prompt: str) -> dict:
@@ -17,12 +53,17 @@ def call_gemini(image_b64: str, mime: str, prompt: str) -> dict:
     from google.genai import types
 
     client = genai.Client(api_key=config.GEMINI_API_KEY)
+    gen_config = types.GenerateContentConfig(response_mime_type="application/json", response_json_schema=RESPONSE_SCHEMA, temperature=0.2)
+    contents = [types.Part.from_bytes(data=base64.b64decode(image_b64), mime_type=mime), prompt]
     try:
-        res = client.models.generate_content(
-            model=config.GEMINI_MODEL,
-            contents=[types.Part.from_bytes(data=base64.b64decode(image_b64), mime_type=mime), prompt],
-            config=types.GenerateContentConfig(response_mime_type="application/json", response_json_schema=RESPONSE_SCHEMA, temperature=0.2),
-        )
+        try:
+            res = client.models.generate_content(model=_resolve_model(client), contents=contents, config=gen_config)
+        except genai_errors.APIError as e:
+            if e.code != 404:
+                raise
+            # Modèle retiré par Google : on prend le plus récent disponible et on réessaie une fois.
+            log.warning("[identify] modèle %s introuvable, recherche d'un autre", current_model())
+            res = client.models.generate_content(model=_resolve_model(client, force=True), contents=contents, config=gen_config)
         return json.loads(res.text or "{}")
     except genai_errors.APIError as e:
         # Code et statut Google seulement (ex. « 404 NOT_FOUND ») : jamais la clé, utile pour diagnostiquer.

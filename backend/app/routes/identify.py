@@ -12,7 +12,7 @@ from ..firebase import SERVER_TIMESTAMP, db, log
 from ..logic.normalize import normalize_result, parse_image
 from ..logic.prompt import build_prompt
 from ..services.catalog import load_catalog
-from ..services.gemini import call_gemini, mock_response
+from ..services.gemini import call_gemini, current_model, mock_response
 from ..services.rate_limit import enforce_rate_limit
 from . import callable_
 
@@ -50,7 +50,7 @@ def identify_phone(request: Request, data: dict) -> dict:
             "candidates": [{"modelId": c["modelId"], "confidence": c["confidence"]} for c in result["candidates"]],
             "part": result["part"],
             "unknown": result["unknown"],
-            "model": "mock" if mock else config.GEMINI_MODEL,
+            "model": "mock" if mock else current_model(),
             "chosenModelId": None,
             "createdAt": SERVER_TIMESTAMP,
         }
