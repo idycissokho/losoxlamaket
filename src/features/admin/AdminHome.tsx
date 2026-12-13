@@ -9,7 +9,7 @@ import { playSound } from '../../lib/sounds'
 import { AudioHint } from '../../components/AudioHint'
 import { Avatar } from '../../components/Avatar'
 import { Header } from '../../components/Header'
-import { IconBolt, IconCheck, IconClose, IconCourier, IconMic, IconPlace } from '../../components/icons'
+import { IconBolt, IconCheck, IconClose, IconCourier, IconMic, IconPhone, IconPlace } from '../../components/icons'
 import { Link } from 'react-router'
 import { listItem, spring } from '../../motion/variants'
 import './admin.css'
@@ -47,6 +47,9 @@ export function AdminHome() {
           </Link>
           <Link to="/admin/stats" className="btn">
             <IconBolt size={24} className="gold-text" /> Pilote
+          </Link>
+          <Link to="/admin/catalogue" className="btn">
+            <IconPhone size={24} className="gold-text" /> Catalogue
           </Link>
         </div>
         {!ready ? (
