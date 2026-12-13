@@ -98,3 +98,20 @@ def test_stats():
     assert s["requestToOffer"]["median"] == 1 and s["acceptToDelivery"]["mean"] == 2
     assert s["noOfferRate"] == 50
     assert s["couriers"] == [{"uid": "c1", "name": "Modou", "deliveries": 1, "earned": 500}]
+
+
+def test_pick_flash_model():
+    from app.services.gemini import pick_flash_model
+
+    names = [
+        "models/gemini-2.5-flash",
+        "models/gemini-3.5-flash",
+        "models/gemini-3.5-flash-lite",
+        "models/gemini-3.8-flash-preview",
+        "models/gemini-3.1-flash-live-preview",
+        "models/gemini-3.6-flash",
+        "models/gemini-3.6-pro",
+    ]
+    assert pick_flash_model(names) == "gemini-3.6-flash"
+    assert pick_flash_model(["models/gemini-3-flash"]) == "gemini-3-flash"
+    assert pick_flash_model(["models/gemini-3.6-pro"]) is None
