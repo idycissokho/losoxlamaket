@@ -63,7 +63,6 @@ export const acceptOffer = onCall(async (req) => {
       dropoffPlace: request.get('repairerPlace'),
       partId: request.get('partId'),
       modelName: request.get('modelName'),
-      deliveryCodeHash: hashCode(code, courseRef.id),
       status: 'ouverte',
       fee,
       piecePrice,
@@ -74,6 +73,18 @@ export const acceptOffer = onCall(async (req) => {
       deliveredAt: null,
     })
     tx.set(privateRef, { code, courseId: courseRef.id, createdAt: FieldValue.serverTimestamp() })
+    // Haché du code : jamais lisible par un client (10 000 codes possibles → force brute triviale sinon).
+    tx.set(courseRef.collection('private').doc('code'), { hash: hashCode(code, courseRef.id), attempts: 0 })
+    // Résumé visible des coursiers actifs : où récupérer, pas encore où livrer (§10.3).
+    tx.set(db.doc(`openCourses/${courseRef.id}`), {
+      sellerUid: offer.get('sellerUid'),
+      sellerName: offer.get('sellerName'),
+      pickupPlace: offer.get('sellerPlace'),
+      partId: request.get('partId'),
+      fee,
+      amountToCollect: total,
+      createdAt: FieldValue.serverTimestamp(),
+    })
     tx.update(requestRef, {
       status: 'course_ouverte',
       acceptedOfferId: offerId,
