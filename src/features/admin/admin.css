@@ -29,3 +29,95 @@
   flex-direction: column;
   min-width: 0;
 }
+
+/* Voix */
+.admin-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.admin-tabs .btn {
+  text-decoration: none;
+}
+.voice-progress {
+  font-weight: 900;
+  font-size: 20px;
+  color: var(--gold-deep);
+}
+.voice-bar {
+  height: 10px;
+  border-radius: 5px;
+  background: var(--gold-soft);
+  overflow: hidden;
+}
+.voice-bar span {
+  display: block;
+  height: 100%;
+  background: var(--ok);
+  transform-origin: left;
+}
+.voice-filter {
+  display: flex;
+  gap: 10px;
+}
+.voice-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.voice-row {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border-left: 6px solid var(--wait);
+}
+.voice-row.is-recorded {
+  border-left-color: var(--move);
+}
+.voice-row.is-recorded.is-validated {
+  border-left-color: var(--ok);
+}
+.voice-key {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+.voice-key code {
+  font-weight: 800;
+}
+.voice-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.validate {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 700;
+  min-height: var(--tap);
+}
+.validate input {
+  width: 24px;
+  height: 24px;
+  accent-color: var(--ok);
+}
+.mic-btn {
+  position: relative;
+  background: var(--gold);
+  border-color: var(--gold);
+  color: var(--white);
+}
+.mic-btn.is-recording {
+  background: var(--no);
+  border-color: var(--no);
+}
+.stop-square {
+  width: 18px;
+  height: 18px;
+  border-radius: 3px;
+  background: var(--white);
+}
