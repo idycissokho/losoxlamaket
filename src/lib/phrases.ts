@@ -71,6 +71,16 @@ export const PHRASES = {
   deconnexion: { wo: 'Génn', fr: 'Se déconnecter', validated: false },
   erreur: { wo: 'Am na lu baaxul, jéemaatal', fr: 'Erreur, réessayez', validated: false },
   hors_ligne: { wo: 'Internet amul', fr: 'Pas de connexion', validated: false },
+
+  // ── Identification par photo (§9) ─────────────────────────────────────
+  conseil_photo: { wo: 'Jëlal ginnaaw telefon bi, ba kamera yi gënn', fr: 'Photographiez le dos', validated: false },
+  analyse: { wo: 'Maa ngi xool, xaaral tuuti', fr: 'Analyse en cours', validated: false },
+  resultat: { wo: 'Telefon bii, mu ngi mel ni', fr: 'Ce téléphone ressemble à', validated: false },
+  pas_sur: { wo: 'Wóoluma ko bu baax. Tannal bu baax bi', fr: 'Pas sûr : choisissez le bon', validated: false },
+  inconnu: { wo: 'Xamuma telefon bii. Jëlaatal nataal', fr: 'Inconnu : reprenez la photo', validated: false },
+  confirme: { wo: 'Waaw, mooy bii', fr: "C'est celui-ci", validated: false },
+  reprendre: { wo: 'Jëlaatal nataal', fr: 'Reprendre la photo', validated: false },
+  trop_essais: { wo: 'Bari na lool. Jéemaatal ci kanam', fr: 'Trop d’essais, réessayez plus tard', validated: false },
 } as const satisfies Record<string, Phrase>
 
 export type PhraseKey = keyof typeof PHRASES

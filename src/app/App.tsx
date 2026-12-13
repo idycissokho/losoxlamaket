@@ -9,7 +9,7 @@ import { Welcome } from '../features/auth/Welcome'
 import { PhoneLogin } from '../features/auth/PhoneLogin'
 import { ProfileWizard } from '../features/auth/ProfileWizard'
 import { ProfilePage } from '../features/auth/ProfilePage'
-import { IdentifyPlaceholder } from '../features/identify/IdentifyPlaceholder'
+import { IdentifyScreen } from '../features/identify/IdentifyScreen'
 import { RepairerHome } from '../features/request/RepairerHome'
 import { SellerHome } from '../features/seller/SellerHome'
 import { CourierHome } from '../features/courier/CourierHome'
@@ -33,7 +33,7 @@ function AppRoutes() {
     <Routes>
       <Route path="/" element={<Home />} />
       {/* Identification : accessible sans compte */}
-      <Route path="/identifier" element={<IdentifyPlaceholder />} />
+      <Route path="/identifier" element={<IdentifyScreen />} />
       <Route
         path="/connexion"
         element={
