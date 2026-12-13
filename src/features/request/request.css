@@ -1,0 +1,264 @@
+/* Parcours de demande */
+.request-flow .step-head {
+  gap: 8px;
+}
+.breadcrumb {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  overflow: hidden;
+}
+.crumb {
+  background: var(--brand);
+  color: var(--white);
+  border-radius: 999px;
+  padding: 4px 12px;
+  font-weight: 800;
+  font-size: 14px;
+  white-space: nowrap;
+}
+.crumb-text {
+  font-weight: 800;
+  white-space: nowrap;
+  display: inline-flex;
+  color: var(--gold-deep);
+}
+
+.center-static {
+  cursor: default;
+}
+.center-model {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  font-weight: 900;
+  text-align: center;
+  background: var(--white);
+  border-radius: 50%;
+  padding: 14px;
+}
+
+.model-tile,
+.part-tile {
+  width: 72px;
+  min-height: 72px;
+  border-radius: 18px;
+  border: 2px solid var(--gold-light);
+  background: var(--white);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 4px;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1.1;
+  text-align: center;
+  box-shadow: var(--shadow);
+}
+.part-tile {
+  color: var(--gold-deep);
+}
+.part-tile span {
+  color: var(--ink);
+}
+.part-tile.is-selected {
+  border-color: var(--gold);
+  background: var(--gold-soft);
+}
+.model-actions {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+}
+.model-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(80px, 1fr));
+  gap: 10px;
+  justify-items: center;
+}
+
+.send-step {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.summary-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  border-color: var(--gold);
+}
+.summary-text {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.summary-name {
+  font-size: 26px;
+  font-weight: 900;
+}
+.summary-part {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 800;
+  color: var(--gold-deep);
+}
+.extras {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+}
+.photo-btn {
+  position: relative;
+  width: 72px;
+  height: 72px;
+  overflow: visible;
+}
+.photo-btn img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 50%;
+}
+.photo-ok {
+  position: absolute;
+  right: -4px;
+  top: -4px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--ok);
+  color: var(--white);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.voice-note {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.stop-square {
+  width: 22px;
+  height: 22px;
+  border-radius: 4px;
+  background: var(--white);
+}
+.send-btn {
+  min-height: 72px;
+  font-size: 22px;
+}
+.sent {
+  display: flex;
+  justify-content: center;
+  padding: 60px 0;
+}
+
+/* Historique et détail */
+.request-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.request-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-decoration: none;
+  color: inherit;
+  padding: 12px;
+}
+.request-part {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: var(--gold-soft);
+  color: var(--gold-deep);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.request-part.is-large {
+  width: 72px;
+  height: 72px;
+}
+.request-info {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.request-info b {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.detail-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.detail-model {
+  font-size: 24px;
+}
+.waiting-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.attachments {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+.attachment-photo {
+  width: 110px;
+  height: 110px;
+  object-fit: cover;
+  border-radius: var(--radius);
+  border: 2px solid var(--gold-light);
+}
+.cancel-btn {
+  color: var(--no);
+  border-color: var(--no);
+  margin-top: auto;
+}
+
+/* Pastilles de statut */
+.status-pill {
+  display: inline-flex;
+  border-radius: 999px;
+  border: 2px solid var(--st);
+  color: var(--st);
+  background: var(--white);
+  font-weight: 800;
+  font-size: 14px;
+  padding: 4px 10px;
+  white-space: nowrap;
+}
+.status-pill-inner {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink);
+}
+.status-pill-inner svg {
+  color: var(--st);
+}
+.status-pill.is-large {
+  font-size: 17px;
+  padding: 6px 14px;
+}

@@ -3,6 +3,7 @@ import { useCallback, useState, type ReactNode } from 'react'
 import { AnimatePresence } from 'motion/react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
 import { SessionProvider, useSession } from './session'
+import type { Role } from '../lib/types'
 import { Splash, SPLASH_KEY } from './Splash'
 import { SubtitleBar } from '../components/SubtitleBar'
 import { Welcome } from '../features/auth/Welcome'
@@ -11,6 +12,9 @@ import { ProfileWizard } from '../features/auth/ProfileWizard'
 import { ProfilePage } from '../features/auth/ProfilePage'
 import { IdentifyScreen } from '../features/identify/IdentifyScreen'
 import { RepairerHome } from '../features/request/RepairerHome'
+import { RequestFlow } from '../features/request/RequestFlow'
+import { MyRequests } from '../features/request/MyRequests'
+import { RequestDetail } from '../features/request/RequestDetail'
 import { SellerHome } from '../features/seller/SellerHome'
 import { CourierHome } from '../features/courier/CourierHome'
 import { AdminHome } from '../features/admin/AdminHome'
@@ -55,6 +59,30 @@ function AppRoutes() {
         element={
           <Member>
             <ProfilePage />
+          </Member>
+        }
+      />
+      <Route
+        path="/demande"
+        element={
+          <RoleOnly role="repairer">
+            <RequestFlow />
+          </RoleOnly>
+        }
+      />
+      <Route
+        path="/demandes"
+        element={
+          <RoleOnly role="repairer">
+            <MyRequests />
+          </RoleOnly>
+        }
+      />
+      <Route
+        path="/demandes/:id"
+        element={
+          <Member>
+            <RequestDetail />
           </Member>
         }
       />
@@ -109,4 +137,10 @@ function Member({ children }: { children: ReactNode }) {
   const { loading, user, profile } = useSession()
   if (loading) return <Loading />
   return user && profile ? children : <Navigate to="/" replace />
+}
+
+function RoleOnly({ role, children }: { role: Role; children: ReactNode }) {
+  const { loading, profile } = useSession()
+  if (loading) return <Loading />
+  return profile?.role === role ? children : <Navigate to="/" replace />
 }

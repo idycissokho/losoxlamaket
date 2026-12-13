@@ -1,6 +1,6 @@
 // Catalogue lu depuis Firestore (jamais en dur : CLAUDE.md §8). Seed : scripts/seed-catalog.ts
 import { useEffect, useState } from 'react'
-import { collection, onSnapshot, orderBy, query } from 'firebase/firestore'
+import { collection, doc, getDoc, onSnapshot, orderBy, query, where } from 'firebase/firestore'
 import { db } from './firebase'
 import type { Brand } from '../components/BrandBadge'
 
@@ -23,4 +23,53 @@ export function useBrands(): { brands: Brand[]; loading: boolean } {
     [],
   )
   return { brands, loading }
+}
+
+export interface Model {
+  id: string
+  brandId: string
+  name: string
+  releaseYear: number | null
+  camera: string | null
+  requestCount: number
+}
+
+export interface Part {
+  id: string
+  name: string
+  order: number
+}
+
+/** Modèles d'une marque, les plus demandés en premier (§7.2). */
+export function useModels(brandId: string | null): { models: Model[]; loading: boolean } {
+  const [state, setState] = useState<{ brandId: string | null; models: Model[] }>({ brandId: null, models: [] })
+  useEffect(() => {
+    if (!brandId) return
+    return onSnapshot(
+      query(collection(db, 'models'), where('brandId', '==', brandId), orderBy('requestCount', 'desc')),
+      (snap) => setState({ brandId, models: snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<Model, 'id'>) })) }),
+      (err) => console.error('[catalog] modèles', err),
+    )
+  }, [brandId])
+  const ready = state.brandId === brandId
+  return { models: ready ? state.models : [], loading: !!brandId && !ready }
+}
+
+export function useParts(): Part[] {
+  const [parts, setParts] = useState<Part[]>([])
+  useEffect(
+    () =>
+      onSnapshot(
+        query(collection(db, 'parts'), orderBy('order')),
+        (snap) => setParts(snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<Part, 'id'>) }))),
+        (err) => console.error('[catalog] pièces', err),
+      ),
+    [],
+  )
+  return parts
+}
+
+export async function getModel(id: string): Promise<Model | null> {
+  const snap = await getDoc(doc(db, 'models', id))
+  return snap.exists() ? { id: snap.id, ...(snap.data() as Omit<Model, 'id'>) } : null
 }

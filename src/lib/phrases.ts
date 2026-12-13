@@ -81,6 +81,19 @@ export const PHRASES = {
   confirme: { wo: 'Waaw, mooy bii', fr: "C'est celui-ci", validated: false },
   reprendre: { wo: 'Jëlaatal nataal', fr: 'Reprendre la photo', validated: false },
   trop_essais: { wo: 'Bari na lool. Jéemaatal ci kanam', fr: 'Trop d’essais, réessayez plus tard', validated: false },
+
+  // ── Demande réparateur (phase 3) ─────────────────────────────────────
+  choisir_marque: { wo: 'Tannal marque bi', fr: 'Choisissez la marque', validated: false },
+  choisir_modele: { wo: 'Tannal telefon bi', fr: 'Choisissez le modèle', validated: false },
+  choisir_piece: { wo: 'Tannal pees bi', fr: 'Choisissez la pièce', validated: false },
+  ajouter_infos: { wo: 'Mën nga yokk nataal walla kàddu', fr: 'Photo ou note vocale', validated: false },
+  envoyer: { wo: 'Bësal fii ngir yónnee', fr: 'Envoyer', validated: false },
+  note_vocale: { wo: 'Bësal, wax, bësaatal', fr: 'Note vocale', validated: false },
+  mes_demandes: { wo: 'Sa laaj yi', fr: 'Mes demandes', validated: false },
+  annulee: { wo: 'Laaj bi dindi nañu ko', fr: 'Demande annulée', validated: false },
+  expiree: { wo: 'Kenn tontuwul sa laaj', fr: 'Aucune réponse', validated: false },
+  offres: { wo: 'Am na ñu tontu sa laaj', fr: 'Offres reçues', validated: false },
+  annuler: { wo: 'Dindi laaj bi', fr: 'Annuler', validated: false },
 } as const satisfies Record<string, Phrase>
 
 export type PhraseKey = keyof typeof PHRASES
