@@ -65,3 +65,8 @@ describe('firestore.rules — catalogue', () => {
     assert.equal(r.status, 403)
   })
 })
+
+describe('firestore.rules — données serveur', () => {
+  it('journal des identifications illisible côté client', async () => assert.equal((await fetch(`${FS}/identifications`)).status, 403))
+  it('compteurs de limite illisibles côté client', async () => assert.equal((await fetch(`${FS}/rateLimits`)).status, 403))
+})
