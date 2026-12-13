@@ -72,7 +72,7 @@ export function subtitleOf(segments: Segment[]): Subtitle {
 const player = typeof Audio !== 'undefined' ? new Audio() : null
 const EXT = player && player.canPlayType('audio/webm; codecs=opus') ? 'webm' : 'm4a'
 let generation = 0
-const nameUrlCache = new Map<string, string | null>()
+const remoteUrlCache = new Map<string, string | null>()
 const missingWarned = new Set<string>()
 
 /** À appeler lors d'un premier toucher : les navigateurs bloquent le son sinon. */
@@ -132,12 +132,15 @@ function expand(segments: Segment[]): Atom[] {
 
 async function playSegment(a: Atom): Promise<void> {
   if ('key' in a) {
-    const ok = await playUrl(`/audio/wo/${a.key}.${EXT}`)
-    if (!ok) fallback(a.key)
+    // 1. fichier embarqué dans l'appli (public/audio/wo) ; 2. enregistrement de l'écran admin (Storage).
+    if (await playUrl(`/audio/wo/${a.key}.${EXT}`)) return
+    const remote = await remoteUrl(`audio/wo/${a.key}`)
+    if (remote && (await playUrl(remote))) return
+    await fallback(a.key)
     return
   }
   if ('name' in a) {
-    const url = await nameUrl(a.name)
+    const url = await remoteUrl(`audio/noms/${a.name}`)
     if (url) await playUrl(url)
     return
   }
@@ -159,16 +162,35 @@ function playUrl(url: string): Promise<boolean> {
   })
 }
 
-async function nameUrl(uid: string): Promise<string | null> {
-  if (nameUrlCache.has(uid)) return nameUrlCache.get(uid)!
+/** URL Storage mise en mémoire, et fichier mis en cache sur le téléphone (connexion faible). */
+const REMOTE_CACHE = 'pv-audio-remote-v1'
+async function remoteUrl(path: string): Promise<string | null> {
+  if (remoteUrlCache.has(path)) return remoteUrlCache.get(path)!
+  let url: string | null = null
   try {
-    const url = await getDownloadURL(ref(storage, `audio/noms/${uid}`))
-    nameUrlCache.set(uid, url)
-    return url
+    const cache = 'caches' in window ? await caches.open(REMOTE_CACHE) : null
+    const hit = await cache?.match(path)
+    if (hit) url = URL.createObjectURL(await hit.blob())
+    else {
+      const download = await getDownloadURL(ref(storage, path))
+      const res = await fetch(download)
+      if (res.ok) {
+        const blob = await res.blob()
+        await cache?.put(path, new Response(blob, { headers: { 'content-type': blob.type } }))
+        url = URL.createObjectURL(blob)
+      }
+    }
   } catch {
-    nameUrlCache.set(uid, null)
-    return null
+    url = null
   }
+  remoteUrlCache.set(path, url)
+  return url
+}
+
+/** À appeler après un nouvel enregistrement (écran admin). */
+export async function forgetRemote(path: string) {
+  remoteUrlCache.delete(path)
+  if ('caches' in window) await (await caches.open(REMOTE_CACHE)).delete(path)
 }
 
 /** Enregistrement wolof manquant. */
