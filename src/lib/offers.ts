@@ -133,7 +133,7 @@ export function useSellerAccepted(uid: string | undefined): PartRequest[] {
       query(
         collection(db, 'requests'),
         where('acceptedSellerUid', '==', uid),
-        where('status', 'in', ['offre_acceptee', 'course_ouverte', 'course_prise']),
+        where('status', 'in', ['offre_acceptee', 'course_ouverte', 'course_prise', 'piece_recuperee', 'livree']),
       ),
       (snap) => setState({ uid, list: snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<PartRequest, 'id'>) })) }),
       (err) => console.error('[seller] acceptées', err),

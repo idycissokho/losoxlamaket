@@ -369,3 +369,36 @@
   font-weight: 900;
   color: var(--gold-deep);
 }
+
+/* Suivi du coursier */
+.courier-track {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  border-color: var(--move);
+}
+.courier-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.move-text {
+  color: var(--move);
+  display: inline-flex;
+}
+.check-small {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--ok);
+  color: var(--white);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.rate {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  justify-content: center;
+}

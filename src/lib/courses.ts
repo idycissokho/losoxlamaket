@@ -1,0 +1,140 @@
+// Courses : lecture temps réel et actions (toutes côté serveur : CLAUDE.md §10.3).
+import { useEffect, useState } from 'react'
+import { collection, doc, limit, onSnapshot, orderBy, query, where, type Timestamp } from 'firebase/firestore'
+import { httpsCallable } from 'firebase/functions'
+import { db, functions } from './firebase'
+import type { UserProfile } from './types'
+
+export type CourseStatus = 'ouverte' | 'prise' | 'piece_recuperee' | 'livree' | 'cloturee'
+
+export interface Course {
+  id: string
+  requestId: string
+  sellerUid: string
+  sellerName: string
+  repairerUid: string
+  repairerName: string
+  courierUid: string | null
+  courierName?: string
+  pickupPlace: string
+  dropoffPlace: string
+  partId: string
+  modelName: string
+  status: CourseStatus
+  fee: number
+  piecePrice: number
+  amountToCollect: number
+  paymentStatus: 'pending' | 'collected' | 'handed_to_seller'
+  createdAt: Timestamp | null
+  takenAt?: Timestamp | null
+  deliveredAt?: Timestamp | null
+}
+
+export interface OpenCourse {
+  id: string
+  sellerUid: string
+  sellerName: string
+  pickupPlace: string
+  partId: string
+  fee: number
+  amountToCollect: number
+  createdAt: Timestamp | null
+}
+
+function useLive<T>(key: string | null, subscribe: (set: (v: T) => void) => () => void, empty: T): { value: T; ready: boolean } {
+  const [state, setState] = useState<{ key: string | null; value: T }>({ key: null, value: empty })
+  useEffect(() => {
+    if (!key) return
+    return subscribe((value) => setState({ key, value }))
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `key` résume les dépendances
+  }, [key])
+  return state.key === key && key ? { value: state.value, ready: true } : { value: empty, ready: false }
+}
+
+export function useOpenCourses(enabled: boolean) {
+  return useLive<OpenCourse[]>(
+    enabled ? 'open' : null,
+    (set) =>
+      onSnapshot(
+        query(collection(db, 'openCourses'), orderBy('createdAt', 'desc'), limit(20)),
+        (snap) => set(snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<OpenCourse, 'id'>) }))),
+        (err) => console.error('[courses] ouvertes', err),
+      ),
+    [],
+  )
+}
+
+export function useCourse(id: string | null | undefined) {
+  return useLive<Course | null>(
+    id ?? null,
+    (set) =>
+      onSnapshot(
+        doc(db, 'courses', id!),
+        (snap) => set(snap.exists() ? ({ id: snap.id, ...snap.data() } as Course) : null),
+        (err) => console.error('[courses] course', err),
+      ),
+    null,
+  )
+}
+
+export function useCourierHistory(uid: string | undefined) {
+  return useLive<Course[]>(
+    uid ? `hist:${uid}` : null,
+    (set) =>
+      onSnapshot(
+        query(collection(db, 'courses'), where('courierUid', '==', uid), orderBy('takenAt', 'desc'), limit(30)),
+        (snap) => set(snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<Course, 'id'>) }))),
+        (err) => console.error('[courses] historique', err),
+      ),
+    [],
+  )
+}
+
+export function useUser(uid: string | null | undefined) {
+  return useLive<UserProfile | null>(
+    uid ?? null,
+    (set) =>
+      onSnapshot(
+        doc(db, 'users', uid!),
+        (snap) => set(snap.exists() ? (snap.data() as UserProfile) : null),
+        (err) => console.error('[courses] profil', err),
+      ),
+    null,
+  )
+}
+
+/** Coursiers en attente de validation (administrateur). */
+export function usePendingCouriers(enabled: boolean) {
+  return useLive<(UserProfile & { uid: string })[]>(
+    enabled ? 'pending' : null,
+    (set) =>
+      onSnapshot(
+        query(collection(db, 'users'), where('role', '==', 'courier'), where('courier.status', '==', 'pending')),
+        (snap) => set(snap.docs.map((d) => ({ uid: d.id, ...(d.data() as UserProfile) }))),
+        (err) => console.error('[admin] coursiers', err),
+      ),
+    [],
+  )
+}
+
+const call = <I, O>(name: string) => {
+  const fn = httpsCallable<I, O>(functions, name)
+  return async (input: I) => (await fn(input)).data
+}
+
+export const claimCourse = call<{ courseId: string }, { ok: boolean }>('claimCourse')
+export const confirmPickup = call<{ courseId: string }, { ok: boolean }>('confirmPickup')
+export const deliverCourse = call<
+  { courseId: string; code: string },
+  { ok: true; amountToCollect: number; fee: number } | { ok: false; attemptsLeft: number }
+>('deliverCourse')
+export const confirmPayment = call<{ courseId: string }, { ok: boolean }>('confirmPayment')
+export const rateCourier = call<{ courseId: string; stars: number }, { ok: boolean }>('rateCourier')
+export const setCourierStatus = call<{ uid: string; status: 'active' | 'suspended' | 'refused' }, { ok: boolean }>('setCourierStatus')
+
+export function isToday(t: Timestamp | null | undefined): boolean {
+  if (!t) return false
+  const d = t.toDate()
+  const n = new Date()
+  return d.getFullYear() === n.getFullYear() && d.getMonth() === n.getMonth() && d.getDate() === n.getDate()
+}

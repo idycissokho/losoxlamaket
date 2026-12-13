@@ -44,6 +44,7 @@ export interface PartRequest {
   acceptedOfferId?: string
   acceptedSellerUid?: string
   courseId?: string
+  courierUid?: string
   amountToCollect?: number
   createdAt: Timestamp | null
   updatedAt: Timestamp | null
