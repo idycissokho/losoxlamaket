@@ -19,6 +19,8 @@ import { SellerHome } from '../features/seller/SellerHome'
 import { CourierHome } from '../features/courier/CourierHome'
 import { AdminHome } from '../features/admin/AdminHome'
 import { VoiceAdmin } from '../features/admin/VoiceAdmin'
+import { StatsPage } from '../features/admin/StatsPage'
+import { CatalogAdmin } from '../features/admin/CatalogAdmin'
 
 export default function App() {
   const [splash, setSplash] = useState(() => !sessionStorage.getItem(SPLASH_KEY))
@@ -92,6 +94,22 @@ function AppRoutes() {
         element={
           <RoleOnly role="admin">
             <VoiceAdmin />
+          </RoleOnly>
+        }
+      />
+      <Route
+        path="/admin/stats"
+        element={
+          <RoleOnly role="admin">
+            <StatsPage />
+          </RoleOnly>
+        }
+      />
+      <Route
+        path="/admin/catalogue"
+        element={
+          <RoleOnly role="admin">
+            <CatalogAdmin />
           </RoleOnly>
         }
       />

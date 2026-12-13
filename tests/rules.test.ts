@@ -395,3 +395,29 @@ describe(
     })
   },
 )
+
+describe('indicateurs et réglages (admin)', { skip: !process.env.WITH_FUNCTIONS && 'WITH_FUNCTIONS=1' }, () => {
+  it('pilotStats réservé à l’admin, renvoie les indicateurs', async () => {
+    const admin = await signIn('+221770000044')
+    const other = await signIn('+221770000040')
+    assert.equal((await callFn('pilotStats', other.token, { days: 7 })).status, 403)
+    const res = await callFn('pilotStats', admin.token, { days: 7 })
+    assert.equal(res.status, 200)
+    assert.equal(res.body.result.days.length, 7)
+    assert.ok(res.body.result.totalRequests >= 1)
+    assert.ok(Array.isArray(res.body.result.recentCourses))
+  })
+  it('seul l’admin modifie les frais de course', async () => {
+    const admin = await signIn('+221770000044')
+    const other = await signIn('+221770000040')
+    const fields = { courseFee: { integerValue: 500 }, newCourierCap: { integerValue: 50000 } }
+    const put = (t: string) =>
+      fetch(`${FS}/config/app`, {
+        method: 'PATCH',
+        headers: { 'content-type': 'application/json', authorization: `Bearer ${t}` },
+        body: JSON.stringify({ fields }),
+      }).then((r) => r.status)
+    assert.equal(await put(other.token), 403)
+    assert.equal(await put(admin.token), 200)
+  })
+})
