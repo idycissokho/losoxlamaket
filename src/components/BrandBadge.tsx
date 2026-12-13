@@ -17,10 +17,12 @@ interface Props {
 }
 
 export function BrandBadge({ brand, selected, onClick, size = 72 }: Props) {
+  // Petit format (en-tête) : l'initiale seule, le nom complet reste dans aria-label.
+  const compact = size < 56
   return (
     <motion.button
       type="button"
-      className={`brand-badge${selected ? ' is-selected' : ''}`}
+      className={`brand-badge${selected ? ' is-selected' : ''}${compact ? ' is-compact' : ''}${!compact && brand.name.length > 6 ? ' is-long' : ''}`}
       onClick={onClick}
       whileTap={{ scale: 0.94 }}
       transition={spring}
@@ -31,7 +33,7 @@ export function BrandBadge({ brand, selected, onClick, size = 72 }: Props) {
       <svg className="brand-phone" viewBox="0 0 24 24" aria-hidden="true">
         <rect x="7" y="2.5" width="10" height="19" rx="2.4" />
       </svg>
-      <span className="brand-name">{brand.name}</span>
+      <span className="brand-name">{compact ? brand.name.slice(0, 1) : brand.name}</span>
       {selected && (
         <span className="brand-check" aria-hidden="true">
           ✓

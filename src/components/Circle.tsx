@@ -38,7 +38,7 @@ export function Circle({ center, items, progress }: Props) {
       <div className="arena-center">{center}</div>
       {items.map((it, i) => (
         <motion.div key={it.id} className="arena-slot" variants={ringTile} style={{ ['--a' as string]: `${(360 / n) * i - 90}deg` }}>
-          {it.node}
+          <div className="arena-pos">{it.node}</div>
         </motion.div>
       ))}
     </motion.div>
