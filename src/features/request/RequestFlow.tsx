@@ -1,11 +1,12 @@
 // Demande guidée en cercle (CLAUDE.md §5.1, §7.2) : Marque → Modèle → Pièce → Photo/voix → Envoyer.
 // La tuile choisie glisse vers le centre (layoutId) ; l'anneau or se remplit à chaque étape.
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { AnimatePresence, LayoutGroup, motion } from 'motion/react'
 import { useNavigate, useSearchParams } from 'react-router'
 import { useSession } from '../../app/session'
 import { announce } from '../../lib/audio'
-import { getModel, useBrands, useModels, useParts, type Model } from '../../lib/catalog'
+import { getModel, useBrands, useModels, useParts, type Model, type Part } from '../../lib/catalog'
 import { compressImage } from '../../lib/image'
 import { PART_LABELS } from '../../lib/parts'
 import { p, type PhraseKey } from '../../lib/phrases'
@@ -15,6 +16,7 @@ import { playSound } from '../../lib/sounds'
 import { AudioHint } from '../../components/AudioHint'
 import { BrandBadge, type Brand } from '../../components/BrandBadge'
 import { Circle } from '../../components/Circle'
+import { PartPhoto } from '../../components/PartPhoto'
 import { Header } from '../../components/Header'
 import { PartIcon } from '../../components/PartIcon'
 import { ModelPhoto } from '../../components/ModelPhoto'
@@ -90,7 +92,8 @@ export function RequestFlow() {
   }
   const choosePart = (id: string) => {
     void playSound('tap')
-    setPartId(id)
+    // D'abord rendre la case choisie avec son layoutId, puis changer d'écran : la photo part de là.
+    flushSync(() => setPartId(id))
     setStep('send')
   }
 
@@ -127,7 +130,7 @@ export function RequestFlow() {
           <button type="button" className="btn btn-icon" aria-label="Retour" onClick={goBack} disabled={sending}>
             <IconBack />
           </button>
-          <Breadcrumb brand={brand} model={model} partId={partId} />
+          <Breadcrumb brand={brand} partId={partId} />
           <AudioHint segments={[STEP_PHRASE[step]]} />
         </div>
 
@@ -158,32 +161,7 @@ export function RequestFlow() {
 
             {step === 'part' && model && (
               <motion.div key="part" variants={screen} initial="initial" animate="animate" exit="exit">
-                <Circle
-                  progress={progress}
-                  center={
-                    <motion.div layoutId={`model-${model.id ?? 'other'}`} className="center-model">
-                      <ModelPhoto photo={model.photo} camera={model.camera} size={96} eager />
-                      <span>{model.name}</span>
-                    </motion.div>
-                  }
-                  items={parts.map((pt) => ({
-                    id: pt.id,
-                    node: (
-                      <motion.button
-                        type="button"
-                        layoutId={`part-${pt.id}`}
-                        className={`part-tile${pt.id === partId ? ' is-selected' : ''}`}
-                        whileTap={{ scale: 0.94 }}
-                        transition={spring}
-                        onClick={() => choosePart(pt.id)}
-                        aria-label={PART_LABELS[pt.id] ?? pt.name}
-                      >
-                        <PartIcon part={pt.id} size={34} />
-                        <span>{PART_LABELS[pt.id] ?? pt.name}</span>
-                      </motion.button>
-                    ),
-                  }))}
-                />
+                <PartStep model={model} parts={parts} selected={partId} progress={progress} onChoose={choosePart} />
               </motion.div>
             )}
 
@@ -275,7 +253,8 @@ function CenterBadge({ label, icon }: { label: string; icon: React.ReactNode }) 
   )
 }
 
-function Breadcrumb({ brand, model, partId }: { brand: Brand | null; model: ModelChoice | null; partId: string | null }) {
+// Le nom du modèle n'y figure plus : la carte du modèle et le récapitulatif l'affichent en grand.
+function Breadcrumb({ brand, partId }: { brand: Brand | null; partId: string | null }) {
   return (
     <div className="breadcrumb" aria-label="Choix">
       {brand && (
@@ -283,7 +262,6 @@ function Breadcrumb({ brand, model, partId }: { brand: Brand | null; model: Mode
           {brand.name}
         </span>
       )}
-      {model && brand?.id !== 'other' && <span className="crumb-text">{model.name}</span>}
       {partId && (
         <span className="crumb-text">
           <PartIcon part={partId} size={20} />
@@ -327,10 +305,71 @@ function ModelStep({ brand, progress, onChoose }: { brand: Brand; progress: numb
     )
   return (
     <div className="model-step">
-      <div className="step-bar" aria-hidden="true">
-        <span style={{ transform: `scaleX(${Math.max(progress, 0.08)})` }} />
-      </div>
+      <StepBar progress={progress} />
       <ModelCarousel items={items} onChoose={choose} />
+    </div>
+  )
+}
+
+function StepBar({ progress }: { progress: number }) {
+  return (
+    <div className="step-bar" aria-hidden="true">
+      <span style={{ transform: `scaleX(${Math.max(progress, 0.08)})` }} />
+    </div>
+  )
+}
+
+/** Choix de la pièce : le modèle choisi en haut (arrivé par transition héros), grille de 2 colonnes de grandes photos. */
+function PartStep({
+  model,
+  parts,
+  selected,
+  progress,
+  onChoose,
+}: {
+  model: ModelChoice
+  parts: Part[]
+  selected: string | null
+  progress: number
+  onChoose: (id: string) => void
+}) {
+  return (
+    <div className="part-step">
+      <StepBar progress={progress} />
+      <div className="chosen-model">
+        <motion.div layoutId={`model-${model.id ?? 'other'}`} className="chosen-model-photo">
+          <ModelPhoto photo={model.photo} camera={model.camera} size={88} eager />
+        </motion.div>
+        <span className="chosen-model-name">{model.name}</span>
+      </div>
+      <div className="part-grid" role="list">
+        {parts.map((pt, i) => {
+          const label = PART_LABELS[pt.id] ?? pt.name
+          return (
+            <button
+              key={pt.id}
+              type="button"
+              role="listitem"
+              className="part-cell"
+              style={{ ['--i' as string]: Math.min(i, 8) }}
+              onClick={() => onChoose(pt.id)}
+              aria-label={label}
+            >
+              {/* layoutId sur la seule pièce choisie (posée juste avant le changement d'écran). */}
+              {pt.id === selected ? (
+                <motion.span layoutId={`part-${pt.id}`} className="part-cell-photo">
+                  <PartPhoto partId={pt.id} photo={pt.photo} size={76} />
+                </motion.span>
+              ) : (
+                <span className="part-cell-photo">
+                  <PartPhoto partId={pt.id} photo={pt.photo} size={76} />
+                </span>
+              )}
+              <span className="part-cell-label">{label}</span>
+            </button>
+          )
+        })}
+      </div>
     </div>
   )
 }

@@ -145,22 +145,27 @@ const Slide = memo(function Slide({ item, index, active, h, onTap }: SlideProps)
   return (
     <div className={`carousel-slide${active ? ' is-active' : ''}`} data-i={index}>
       <div className="carousel-card">
-        <motion.button
+        <button
           type="button"
           role="option"
           aria-selected={active}
           aria-label={item.name}
           className="carousel-hit"
+          style={{ ['--i' as string]: Math.min(index, 5) }}
           onClick={() => onTap(index)}
-          initial={{ opacity: 0, y: 24 }}
-          animate={{ opacity: 1, y: 0, transition: { duration: 0.24, ease: easeOut, delay: Math.min(index, 5) * 0.03 } }}
-          whileTap={{ scale: 0.94 }}
         >
           {active && <span className="halo" />}
-          <motion.span layoutId={item.layoutId} className="carousel-photo">
-            <ModelPhoto photo={item.photo} camera={item.camera} size={h} eager={index < 3} />
-          </motion.span>
-        </motion.button>
+          {/* Seule la diapo centrale porte le layoutId : Motion n'a qu'un élément à mesurer au changement d'écran. */}
+          {active ? (
+            <motion.span layoutId={item.layoutId} className="carousel-photo">
+              <ModelPhoto photo={item.photo} camera={item.camera} size={h} eager={index < 3} />
+            </motion.span>
+          ) : (
+            <span className="carousel-photo">
+              <ModelPhoto photo={item.photo} camera={item.camera} size={h} eager={index < 3} />
+            </span>
+          )}
+        </button>
       </div>
     </div>
   )
