@@ -1,0 +1,350 @@
+/* ── Ouverture ──────────────────────────────────── */
+.splash {
+  position: fixed;
+  inset: 0;
+  background: var(--white);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  z-index: 100;
+}
+.splash-name {
+  font-size: 34px;
+}
+
+/* ── Accueil ────────────────────────────────────── */
+.welcome {
+  justify-content: space-evenly;
+  padding-top: 32px;
+}
+.camera-hero {
+  position: relative;
+  isolation: isolate;
+  width: 190px;
+  height: 190px;
+  border-radius: 50%;
+  background: var(--gold);
+  color: var(--white);
+  text-decoration: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-weight: 900;
+  font-size: 22px;
+  text-shadow: 0 1px 1px rgba(43, 29, 14, 0.35);
+  box-shadow: 0 8px 26px rgba(212, 175, 55, 0.5);
+  transition: transform var(--dur-micro) var(--ease-out);
+}
+.camera-hero:active {
+  transform: scale(0.95);
+}
+.welcome-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  max-width: 360px;
+}
+.welcome-actions .btn {
+  text-decoration: none;
+}
+
+/* ── Étapes ─────────────────────────────────────── */
+.step-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.step-head .title {
+  flex: 1;
+}
+.wizard-progress {
+  display: flex;
+  gap: 6px;
+  padding: 10px 16px 0;
+  max-width: 560px;
+  margin: 0 auto;
+}
+.wizard-progress span {
+  flex: 1;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--gold-light);
+  transform-origin: left;
+  transition: background var(--dur-micro);
+}
+.wizard-progress span.is-done {
+  background: var(--gold);
+}
+.wizard-nav {
+  display: flex;
+  gap: 12px;
+  margin-top: auto;
+}
+.wizard-next {
+  flex: 1;
+}
+
+.phone-display,
+.place-display {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 12px;
+  padding: 14px;
+  border-bottom: 3px solid var(--gold);
+}
+.phone-prefix {
+  font-size: 24px;
+  font-weight: 800;
+  color: var(--gold-deep);
+}
+.phone-digits {
+  font-size: 32px;
+  font-weight: 900;
+  letter-spacing: 1px;
+  font-variant-numeric: tabular-nums;
+}
+.placeholder {
+  color: #b5a892;
+}
+.place-num {
+  font-size: 44px;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}
+.phone-recall {
+  align-self: center;
+}
+
+.sms-icon {
+  font-weight: 900;
+  color: var(--white);
+  background: var(--gold);
+  border-radius: 10px;
+  padding: 6px 8px;
+  font-size: 14px;
+}
+.code-cells {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+}
+.code-cell {
+  width: 46px;
+  height: 58px;
+  border: 2.5px solid var(--gold);
+  border-radius: 12px;
+  background: var(--white);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 30px;
+  font-weight: 900;
+}
+.code-cell.is-current {
+  box-shadow: 0 0 0 3px var(--gold-light);
+}
+
+.role-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+.role-tile {
+  position: relative;
+  border-radius: var(--radius);
+  border: 3px solid var(--gold-light);
+  background: var(--white);
+  min-height: 140px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  color: var(--role);
+  font-weight: 800;
+}
+.role-tile span {
+  color: var(--ink);
+  font-size: 15px;
+}
+.role-tile.is-selected {
+  border-color: var(--gold);
+  background: var(--gold-soft);
+}
+.tile-check {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--ok);
+  color: var(--white) !important;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.voice-rec {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.mic-btn {
+  position: relative;
+  width: 72px;
+  height: 72px;
+  background: var(--gold);
+  border-color: var(--gold);
+  color: var(--white);
+}
+.mic-btn.is-recording {
+  background: var(--no);
+  border-color: var(--no);
+}
+.rec-bar {
+  flex: 1;
+  height: 10px;
+  background: var(--gold-light);
+  border-radius: 5px;
+  overflow: hidden;
+}
+.rec-bar span {
+  display: block;
+  height: 100%;
+  background: var(--no);
+  transform-origin: left;
+}
+.ok-text {
+  color: var(--ok);
+}
+.no-text {
+  color: var(--no);
+}
+
+.photo-picker {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+}
+.avatar-big {
+  width: 150px;
+  height: 150px;
+  border-radius: 50%;
+  border: 4px solid var(--gold);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--gold-deep);
+  background: var(--gold-soft);
+}
+.avatar-big.is-required {
+  border-style: dashed;
+}
+.avatar-big img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.photo-actions {
+  display: flex;
+  gap: 12px;
+}
+.photo-actions .btn {
+  min-width: 96px;
+}
+
+.brand-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+  gap: 14px;
+  justify-items: center;
+}
+.brand-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* ── Accueil réparateur ─────────────────────────── */
+.center-icon {
+  position: relative;
+  display: inline-flex;
+}
+.center-bolt {
+  position: absolute;
+  right: -10px;
+  bottom: -2px;
+  color: var(--white);
+}
+
+/* ── Boutiquier / coursier ──────────────────────── */
+.alarm-gate {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+.alarm-btn {
+  position: relative;
+  min-height: 72px;
+  font-size: 22px;
+}
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 32px 16px;
+}
+.availability {
+  border-radius: 28px;
+  border: 4px solid;
+  min-height: 220px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  font-size: 24px;
+  font-weight: 900;
+  background: var(--white);
+}
+.availability.is-on {
+  border-color: var(--ok);
+  color: var(--ok);
+}
+.availability.is-off {
+  border-color: var(--no);
+  color: var(--no);
+}
+
+/* ── Profil ─────────────────────────────────────── */
+.profile-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+.profile-name {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.profile-place {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.logout-btn {
+  margin-top: auto;
+  color: var(--no);
+  border-color: var(--no);
+}

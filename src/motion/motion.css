@@ -1,0 +1,127 @@
+/* Boucles légères en CSS pur (CLAUDE.md §7.3 bis) : transform + opacity uniquement. */
+
+/* Halo doré qui respire autour du bouton central */
+@keyframes halo-breathe {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.55;
+  }
+  50% {
+    transform: scale(1.12);
+    opacity: 0.15;
+  }
+}
+.halo {
+  position: absolute;
+  inset: -14px;
+  border-radius: 50%;
+  background: var(--gold-light);
+  animation: halo-breathe 2.6s ease-in-out infinite;
+  pointer-events: none;
+  z-index: -1;
+}
+
+/* Pulsation d'alarme : 3 fois */
+@keyframes alarm-pulse {
+  0% {
+    transform: scale(1);
+    opacity: 0.8;
+  }
+  100% {
+    transform: scale(1.5);
+    opacity: 0;
+  }
+}
+.alarm-pulse::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  border: 3px solid var(--gold);
+  animation: alarm-pulse 700ms var(--ease-out) 3;
+  pointer-events: none;
+}
+
+/* Scintillement or */
+@keyframes shimmer {
+  0% {
+    transform: translateX(-120%);
+  }
+  100% {
+    transform: translateX(220%);
+  }
+}
+.shimmer {
+  position: relative;
+  overflow: hidden;
+}
+.shimmer::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: 40%;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.65), transparent);
+  animation: shimmer 2.4s ease-in-out infinite;
+}
+
+/* Secousse (code faux) */
+@keyframes shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  20%,
+  60% {
+    transform: translateX(-8px);
+  }
+  40%,
+  80% {
+    transform: translateX(8px);
+  }
+}
+.shake {
+  animation: shake 300ms ease-in-out;
+}
+
+/* Points d'attente */
+@keyframes dot-wait {
+  0%,
+  100% {
+    opacity: 0.25;
+    transform: translateY(0);
+  }
+  50% {
+    opacity: 1;
+    transform: translateY(-4px);
+  }
+}
+.dots span {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin: 0 4px;
+  border-radius: 50%;
+  background: var(--gold);
+  animation: dot-wait 900ms ease-in-out infinite;
+}
+.dots span:nth-child(2) {
+  animation-delay: 150ms;
+}
+.dots span:nth-child(3) {
+  animation-delay: 300ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+  }
+  .halo,
+  .shimmer::after {
+    animation: none !important;
+  }
+}
