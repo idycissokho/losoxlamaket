@@ -35,6 +35,36 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    // ── Demandes de pièces (phase 3) ──────────────────────────────────
+    function isRole(r) { return signedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid)) && me().role == r; }
+    function validNewRequest(d) {
+      return d.keys().hasOnly(['repairerUid', 'repairerName', 'repairerPlace', 'brandId', 'modelId', 'modelName', 'partId',
+                               'photoUrl', 'voiceNoteUrl', 'status', 'createdAt', 'updatedAt'])
+        && d.repairerUid == request.auth.uid
+        && d.status == 'envoyee'
+        && d.brandId is string && d.brandId.size() <= 40
+        && (d.modelId == null || (d.modelId is string && d.modelId.size() <= 80))
+        && d.modelName is string && d.modelName.size() <= 60
+        && d.partId is string && exists(/databases/$(database)/documents/parts/$(d.partId))
+        && d.repairerPlace == me().place
+        && d.createdAt == request.time && d.updatedAt == request.time;
+    }
+
+    match /requests/{id} {
+      allow create: if isRole('repairer') && validNewRequest(request.resource.data);
+      // Le réparateur lit ses demandes ; le boutiquier lit celles des marques qu'il vend ; l'admin lit tout.
+      allow read: if signedIn() && (
+        resource.data.repairerUid == request.auth.uid
+        || (isRole('seller') && (resource.data.brandId in me().brands || resource.data.brandId == 'other'))
+        || isAdmin());
+      // Le réparateur ne peut qu'annuler, tant qu'aucune offre n'est acceptée. Le reste passe par /functions.
+      allow update: if signedIn() && resource.data.repairerUid == request.auth.uid
+        && resource.data.status in ['envoyee', 'offres_recues']
+        && request.resource.data.status == 'annulee'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt'])
+        && request.resource.data.updatedAt == request.time;
+    }
+
     match /brands/{id} { allow read: if true; allow write: if isAdmin(); }
     match /models/{id} { allow read: if true; allow write: if isAdmin(); }
     match /parts/{id}  { allow read: if true; allow write: if isAdmin(); }

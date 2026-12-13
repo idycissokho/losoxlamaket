@@ -1,21 +1,23 @@
 // Accueil réparateur : l'arène. Au centre « Demander », autour les marques (lues dans Firestore).
-// Le parcours guidé complet (Marque → Modèle → Pièce → Photo → Envoyer) arrive en phase 3.
-import { useState } from 'react'
 import { motion } from 'motion/react'
-import { Link } from 'react-router'
-import { announce } from '../../lib/audio'
+import { Link, useNavigate } from 'react-router'
+import { useSession } from '../../app/session'
 import { p } from '../../lib/phrases'
 import { useBrands } from '../../lib/catalog'
+import { ACTIVE, useMyRequests } from '../../lib/requests'
 import { Header } from '../../components/Header'
 import { AudioHint } from '../../components/AudioHint'
 import { BrandBadge } from '../../components/BrandBadge'
 import { Circle } from '../../components/Circle'
-import { IconBolt, IconCamera, IconPhone } from '../../components/icons'
+import { IconBolt, IconCamera, IconHourglass, IconPhone } from '../../components/icons'
 import { spring } from '../../motion/variants'
 
 export function RepairerHome() {
+  const nav = useNavigate()
+  const { user } = useSession()
   const { brands } = useBrands()
-  const [brandId, setBrandId] = useState<string | null>(null)
+  const { requests } = useMyRequests(user?.uid)
+  const active = requests.filter((r) => ACTIVE.includes(r.status)).length
   return (
     <>
       <Header />
@@ -25,14 +27,14 @@ export function RepairerHome() {
           <AudioHint segments={[p('demander')]} />
         </div>
         <Circle
-          progress={brandId ? 0.2 : 0}
+          progress={0}
           center={
             <motion.button
               type="button"
               className="center-btn"
               whileTap={{ scale: 0.94 }}
               transition={spring}
-              onClick={() => announce([p('bientot')])}
+              onClick={() => nav('/demande')}
             >
               <span className="halo" />
               <span className="center-icon">
@@ -44,12 +46,18 @@ export function RepairerHome() {
           }
           items={brands.slice(0, 10).map((b) => ({
             id: b.id,
-            node: <BrandBadge brand={b} size={64} selected={brandId === b.id} onClick={() => setBrandId(b.id === brandId ? null : b.id)} />,
+            node: <BrandBadge brand={b} size={64} onClick={() => nav(`/demande?brandId=${b.id}`)} />,
           }))}
         />
-        <Link to="/identifier" className="btn btn-wide">
-          <IconCamera size={28} className="gold-text" /> Photo
-        </Link>
+        <div className="home-actions">
+          <Link to="/identifier" className="btn btn-wide">
+            <IconCamera size={28} className="gold-text" /> Photo
+          </Link>
+          <Link to="/demandes" className="btn btn-wide home-history">
+            <IconHourglass size={26} className="gold-text" /> Demandes
+            {active > 0 && <span className="count-badge">{active}</span>}
+          </Link>
+        </div>
       </main>
     </>
   )
