@@ -1,6 +1,6 @@
 // Demande guidée en cercle (CLAUDE.md §5.1, §7.2) : Marque → Modèle → Pièce → Photo/voix → Envoyer.
 // La tuile choisie glisse vers le centre (layoutId) ; l'anneau or se remplit à chaque étape.
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, LayoutGroup, motion } from 'motion/react'
 import { useNavigate, useSearchParams } from 'react-router'
 import { useSession } from '../../app/session'
@@ -17,10 +17,11 @@ import { BrandBadge, type Brand } from '../../components/BrandBadge'
 import { Circle } from '../../components/Circle'
 import { Header } from '../../components/Header'
 import { PartIcon } from '../../components/PartIcon'
-import { PhoneSilhouette } from '../../components/PhoneSilhouette'
+import { ModelPhoto } from '../../components/ModelPhoto'
 import { VoiceNote } from '../../components/VoiceNote'
-import { IconBack, IconBolt, IconCamera, IconCheck, IconClose, IconPhone } from '../../components/icons'
+import { IconBack, IconBolt, IconCamera, IconCheck, IconPhone } from '../../components/icons'
 import { screen, spring } from '../../motion/variants'
+import { ModelCarousel, type CarouselItem } from './ModelCarousel'
 import './request.css'
 
 type Step = 'brand' | 'model' | 'part' | 'send'
@@ -32,10 +33,9 @@ const STEP_PHRASE: Record<Step, PhraseKey> = {
   send: 'ajouter_infos',
 }
 const OTHER_BRAND: Brand = { id: 'other', name: '?', color: '#6B5A45' }
-const RING_MAX = 8
 
 /** Modèle choisi : du catalogue, ou « Autre / je ne sais pas » (la photo suffit, §8). */
-type ModelChoice = { id: string | null; name: string; camera: string | null }
+type ModelChoice = { id: string | null; name: string; camera: string | null; photo?: string | null }
 
 export function RequestFlow() {
   const { user, profile } = useSession()
@@ -66,7 +66,7 @@ export function RequestFlow() {
       void getModel(modelId).then((m) => {
         if (!m) return
         setBrandId(m.brandId)
-        setModel({ id: m.id, name: m.name, camera: m.camera })
+        setModel({ id: m.id, name: m.name, camera: m.camera, photo: m.photo })
         if (part) setPartId(part)
         setStep(part ? 'send' : 'part')
       })
@@ -162,7 +162,7 @@ export function RequestFlow() {
                   progress={progress}
                   center={
                     <motion.div layoutId={`model-${model.id ?? 'other'}`} className="center-model">
-                      <PhoneSilhouette camera={model.camera} size={96} />
+                      <ModelPhoto photo={model.photo} camera={model.camera} size={96} eager />
                       <span>{model.name}</span>
                     </motion.div>
                   }
@@ -198,7 +198,7 @@ export function RequestFlow() {
               >
                 <div className="card summary-card">
                   <motion.div layoutId={`model-${model.id ?? 'other'}`} className="summary-model">
-                    <PhoneSilhouette camera={model.camera} size={88} />
+                    <ModelPhoto photo={model.photo} camera={model.camera} size={88} eager />
                   </motion.div>
                   <div className="summary-text">
                     <div className="summary-name">{model.name}</div>
@@ -295,20 +295,20 @@ function Breadcrumb({ brand, model, partId }: { brand: Brand | null; model: Mode
 
 function ModelStep({ brand, progress, onChoose }: { brand: Brand; progress: number; onChoose: (m: ModelChoice) => void }) {
   const { models, loading } = useModels(brand.id)
-  const [all, setAll] = useState(false)
-  const toChoice = (m: Model): ModelChoice => ({ id: m.id, name: m.name, camera: m.camera })
-  const tile = (m: Model, size = 52) => (
-    <motion.button
-      type="button"
-      layoutId={`model-${m.id}`}
-      className="model-tile"
-      whileTap={{ scale: 0.94 }}
-      transition={spring}
-      onClick={() => onChoose(toChoice(m))}
-    >
-      <PhoneSilhouette camera={m.camera} size={size} />
-      <span>{m.name.replace(/^iPhone /, '')}</span>
-    </motion.button>
+  // Les plus demandés d'abord (§8) ; « Autre / je ne sais pas » en dernier : la photo suffira.
+  const items = useMemo<CarouselItem[]>(
+    () => [
+      ...models.map((m: Model) => ({
+        id: m.id,
+        name: m.name,
+        sub: m.releaseYear ? String(m.releaseYear) : undefined,
+        photo: m.photo,
+        camera: m.camera,
+        layoutId: `model-${m.id}`,
+      })),
+      { id: 'other', name: '?', camera: null, layoutId: 'model-other' },
+    ],
+    [models],
   )
   if (loading) {
     return (
@@ -319,37 +319,19 @@ function ModelStep({ brand, progress, onChoose }: { brand: Brand; progress: numb
       </div>
     )
   }
+  const choose = (it: CarouselItem) =>
+    onChoose(
+      it.id === 'other'
+        ? { id: null, name: `${brand.name} ?`, camera: null }
+        : { id: it.id, name: it.name, camera: it.camera ?? null, photo: it.photo },
+    )
   return (
-    <>
-      <Circle
-        progress={progress}
-        center={
-          <motion.div layoutId={`brand-${brand.id}`}>
-            <BrandBadge brand={brand} size={112} />
-          </motion.div>
-        }
-        items={models.slice(0, RING_MAX).map((m) => ({ id: m.id, node: tile(m) }))}
-      />
-      <div className="model-actions">
-        {models.length > RING_MAX && (
-          <button type="button" className="btn" onClick={() => setAll((v) => !v)} aria-expanded={all}>
-            {all ? <IconClose size={22} /> : '+'} {all ? '' : models.length - RING_MAX}
-          </button>
-        )}
-        <button type="button" className="btn" onClick={() => onChoose({ id: null, name: `${brand.name} ?`, camera: null })}>
-          ? Autre
-        </button>
+    <div className="model-step">
+      <div className="step-bar" aria-hidden="true">
+        <span style={{ transform: `scaleX(${Math.max(progress, 0.08)})` }} />
       </div>
-      <AnimatePresence>
-        {all && (
-          <motion.div className="model-grid" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 16 }}>
-            {models.slice(RING_MAX).map((m) => (
-              <div key={m.id}>{tile(m, 60)}</div>
-            ))}
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </>
+      <ModelCarousel items={items} onChoose={choose} />
+    </div>
   )
 }
 

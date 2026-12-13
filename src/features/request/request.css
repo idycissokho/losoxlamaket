@@ -402,3 +402,135 @@
   gap: 10px;
   justify-content: center;
 }
+
+/* ── Carrousel des modèles (refonte) ─────────────────────────────── */
+.model-step {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+.step-bar {
+  width: 100%;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--gold-soft);
+  overflow: hidden;
+}
+.step-bar span {
+  display: block;
+  height: 100%;
+  background: var(--gold);
+  transform-origin: left;
+  transition: transform var(--dur-screen) var(--ease-out);
+}
+.carousel-wrap {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+.carousel {
+  --slide-w: clamp(140px, 46vw, 210px);
+  position: relative;
+  width: 100vw;
+  max-width: 560px;
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  padding: 22px calc(50% - var(--slide-w) / 2);
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.carousel::-webkit-scrollbar {
+  display: none;
+}
+.carousel-slide {
+  flex: 0 0 var(--slide-w);
+  scroll-snap-align: center;
+  scroll-snap-stop: always;
+  display: flex;
+  justify-content: center;
+}
+.carousel-card {
+  will-change: transform;
+}
+/* Voisines plus petites et inclinées, calculé par le navigateur au fil du défilement. */
+@keyframes carousel-tilt {
+  0% {
+    transform: scale(0.74) rotate(7deg);
+    opacity: 0.65;
+  }
+  50% {
+    transform: scale(1) rotate(0deg);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(0.74) rotate(-7deg);
+    opacity: 0.65;
+  }
+}
+.carousel.has-timeline .carousel-card {
+  animation: carousel-tilt linear both;
+  animation-timeline: view(inline);
+}
+.carousel-hit {
+  position: relative;
+  isolation: isolate;
+  border: none;
+  background: none;
+  padding: 10px;
+  min-width: var(--tap);
+  min-height: var(--tap);
+  border-radius: 32px;
+  cursor: pointer;
+}
+.carousel-hit .halo {
+  inset: 0;
+  border-radius: 32px;
+  background: var(--gold-soft);
+  box-shadow: inset 0 0 0 3px var(--gold);
+}
+.carousel-photo {
+  display: block;
+}
+.model-photo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.model-photo img {
+  height: 100%;
+  width: auto;
+  object-fit: contain;
+  filter: drop-shadow(0 8px 12px rgba(43, 29, 14, 0.18));
+}
+.carousel-name {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-height: 64px;
+}
+.carousel-title {
+  font-size: 28px;
+  font-weight: 900;
+  color: var(--ink);
+  text-align: center;
+  line-height: 1.1;
+}
+.carousel-sub {
+  font-size: var(--fs-label);
+  font-weight: 800;
+  color: var(--gold-deep);
+}
+@media (prefers-reduced-motion: reduce) {
+  .carousel.has-timeline .carousel-card {
+    animation: none;
+  }
+  .carousel {
+    scroll-behavior: auto;
+  }
+}

@@ -32,12 +32,16 @@ export interface Model {
   releaseYear: number | null
   camera: string | null
   requestCount: number
+  /** Photo du dos, détourée (WebP), ex. « /phones/apple-iphone-xr.webp ». Absente : silhouette SVG. */
+  photo?: string | null
 }
 
 export interface Part {
   id: string
   name: string
   order: number
+  /** Photo de la pièce, détourée (WebP). Absente : icône dessinée. */
+  photo?: string | null
 }
 
 /** Modèles d'une marque, les plus demandés en premier (§7.2). */

@@ -193,26 +193,40 @@ Il n'existe pas de voix wolof correcte dans les navigateurs : la voix vient d'**
 
 Tous les fonds (pages, en-tête, bandeaux, cartes) sont **blancs**. L'or sert aux accents : bordures, boutons principaux, icônes, onglet actif, chiffres clés, cercle de sélection.
 
-| Jeton | Valeur indicative | Usage |
-|---|---|---|
-| `--gold` | `#D4AF37` | Accent : boutons principaux (texte blanc), bordures, onglet actif, cercle extérieur, ligne sous l'en-tête |
-| `--gold-light` | `#F3E3A6` / `#FBF1D3` | Anneaux intermédiaires, fonds doux |
-| `--gold-deep` | `#8A6A12` | Texte or sur blanc (contraste suffisant) |
-| `--white` | `#FFFFFF` | Fond |
-| `--ink` | `#2B1D0E` | Texte principal (brun très foncé, plus chaud que le noir) |
-| `--wait` | orange `#E8871E` | En attente |
-| `--ok` | vert `#1F9D63` | Disponible / livré |
-| `--no` | rouge `#C8452F` | Pas en stock / annulé |
-| `--move` | bleu `#2F7FD1` | En route |
+| Jeton | Valeur | Usage | Contraste sur blanc |
+|---|---|---|---|
+| `--white` | `#FFFFFF` | Fond de toutes les surfaces | — |
+| `--gold` | `#D4AF37` | Accent : boutons principaux, bordures, onglet actif, anneau de progression, ligne sous l'en-tête | surfaces seulement |
+| `--on-gold` | `#2B1D0E` | Texte **posé sur l'or** (boutons dorés) | 7,8:1 sur or |
+| `--gold-accent` | `#9A7410` | Or profond : **icônes, prix et chiffres ≥ 24 px** | 4,3:1 (AA grand texte / icônes) |
+| `--gold-deep` | `#8C6A0F` | **Texte doré courant** (libellés, sous-titres) | 5,0:1 ; 4,5:1 sur or pâle |
+| `--gold-soft` | `#FBF3DA` | Or pâle : fonds doux, halo de sélection | — |
+| `--gold-light` | `#F3E3A6` | Anneaux, bordures douces | surfaces seulement |
+| `--ink` | `#2B1D0E` | Texte principal (brun très foncé) | 16:1 |
+| `--wait` | orange `#E8871E` | En attente | toujours avec une icône |
+| `--ok` | vert `#1F9D63` | Disponible / livré | toujours avec une icône |
+| `--no` | rouge `#C8452F` | Pas en stock / annulé | toujours avec une icône |
+| `--move` | bleu `#2F7FD1` | En route | toujours avec une icône |
 
-⚠️ L'or clair sur blanc n'est **pas lisible** pour du texte : le réserver aux surfaces, utiliser `--gold-deep` ou `--ink` pour le texte. Le brun `--ink` sert **uniquement au texte**, jamais comme fond : l'interface reste or + blanc (en-tête blanc souligné d'or, onglet actif or, cases du code blanches bordées d'or, notifications blanches bordées d'or).
+⚠️ Contraste WCAG AA minimum partout :
+- **Jamais de texte blanc sur l'or** (2,1:1) : le texte des boutons dorés est en `--on-gold`.
+- `#9A7410` ne passe pas AA pour le petit texte (4,3:1) : il est réservé aux icônes et aux grands chiffres ; le petit texte doré utilise `#8C6A0F`, visuellement quasi identique.
+- Couleurs de statut : jamais seules, toujours avec une icône (et un son, §6). En fond plein, le texte blanc ne passe AA que sur le rouge et le bleu ; sur l'orange et le vert, utiliser `--ink` ou une pastille blanche bordée de la couleur.
+- Le brun `--ink` sert **uniquement au texte**, jamais comme fond.
+
+### 7.1 bis Photos réelles (refonte)
+
+- Modèles : photo du **dos**, fond détouré, WebP, dans `public/phones/{modelId}.webp` (ex. `apple-iphone-xr.webp`). Pièces : `public/parts/{partId}.webp`.
+- Le seed (`npm run seed`) ne renseigne le champ `photo` que si le fichier existe : pas de requête 404 en 3G. Sans photo, l'appli affiche la silhouette SVG (`ModelPhoto`) ou l'icône dessinée.
+- Poids visé : ≤ 30 Ko par photo (≈ 400 px de haut), sans logo de marque visible (§7.3).
 
 ### 7.2 Structure en cercle (inspirée de l'arène de lutte sénégalaise)
 
 - **Écran d'accueil réparateur** : un grand cercle doré. Au centre, le bouton **Demander** (icône téléphone + éclair). Autour, en anneau, les **marques regroupées** comme les lutteurs autour de l'arène.
-- Toucher une marque ouvre **un nouveau cercle** avec ses modèles (silhouettes), les plus demandés en premier.
+- Toucher une marque ouvre le **carrousel des modèles** : défilement horizontal aimanté, photo centrale en grand, voisines plus petites et inclinées ; les plus demandés en premier, « ? » (je ne sais pas) en dernier. Toucher une voisine la centre, toucher le centre la choisit.
 - **Anneau de progression** autour du bouton central : il se remplit à chaque étape (Marque → Modèle → Pièce → Photo → Envoyer).
-- Même logique pour les pièces : un cercle d'icônes autour de la silhouette du modèle choisi.
+- Pièces : **grille de 2 colonnes** de grandes photos. Récapitulatif : grande photo du téléphone avec la photo de la pièce devant, 3 pastilles de qualité, un seul bouton doré « Demander ».
+- Transitions « héros » (`layoutId`) : la photo choisie glisse vers l'écran suivant.
 - Sur petits écrans (≤ 360 px), le cercle passe en grille 3×3 avec le bouton central au milieu.
 
 ### 7.3 Marques
