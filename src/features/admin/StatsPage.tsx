@@ -35,7 +35,8 @@ const PAYMENT: Record<string, { label: string; color: string }> = {
   collected: { label: '🏃 Chez coursier', color: 'var(--move)' },
   handed_to_seller: { label: '✓ Remis', color: 'var(--ok)' },
 }
-const fmtMin = (v: number | null) => (v == null ? '—' : v < 60 ? `${v} min` : `${Math.round((v / 60) * 10) / 10} h`)
+const dec = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 1 })
+const fmtMin = (v: number | null) => (v == null ? '—' : v < 60 ? `${dec.format(v)} min` : `${dec.format(v / 60)} h`)
 
 export function StatsPage() {
   const [days, setDays] = useState(14)
