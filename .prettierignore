@@ -4,3 +4,5 @@ package-lock.json
 .emulator-data
 public/audio
 CLAUDE.md
+functions/lib
+functions/node_modules

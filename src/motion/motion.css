@@ -125,3 +125,13 @@
     animation: none !important;
   }
 }
+
+/* Ligne de scan (identification photo) */
+@keyframes scan-sweep {
+  from {
+    transform: translateY(12px);
+  }
+  to {
+    transform: translateY(calc(min(80vw, 320px) * 4 / 3 - 16px));
+  }
+}

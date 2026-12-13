@@ -119,6 +119,15 @@ const slug = (s: string) =>
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, '')
 
+/** Disposition du bloc caméra, pour dessiner la silhouette (src/components/PhoneSilhouette.tsx). */
+function cameraLayout(brandId: string, name: string): string {
+  if (brandId !== 'apple') return brandId === 'samsung' ? 'column3' : 'square3'
+  if (/Pro/.test(name)) return 'square3'
+  if (/^iPhone (6|6s|7|8|XR)$/.test(name)) return 'single'
+  if (/Plus|^iPhone X/.test(name)) return 'dual-v'
+  return 'square2'
+}
+
 const batch = db.batch()
 brands.forEach((b, order) => batch.set(db.doc(`brands/${b.id}`), { name: b.name, color: b.color, order }))
 parts.forEach((p) => batch.set(db.doc(`parts/${p.id}`), { name: partNames[p.id], icon: p.id, order: p.order }))
@@ -129,6 +138,8 @@ for (const m of models) {
     aliases: m.aliases ?? [],
     releaseYear: m.releaseYear,
     silhouette: null,
+    camera: cameraLayout(m.brandId, m.name),
+    commonParts: m.brandId === 'apple' ? ['screen', 'battery', 'back_glass', 'charging_port'] : ['screen', 'battery', 'charging_port'],
     requestCount: 0,
   })
 }

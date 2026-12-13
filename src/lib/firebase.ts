@@ -3,6 +3,7 @@ import { initializeApp } from 'firebase/app'
 import { connectAuthEmulator, getAuth } from 'firebase/auth'
 import { connectFirestoreEmulator, initializeFirestore, persistentLocalCache } from 'firebase/firestore'
 import { connectStorageEmulator, getStorage } from 'firebase/storage'
+import { connectFunctionsEmulator, getFunctions } from 'firebase/functions'
 
 const env = import.meta.env
 const projectId = env.VITE_FIREBASE_PROJECT_ID || 'demo-piecevite'
@@ -22,6 +23,7 @@ auth.languageCode = 'fr'
 // Cache local : l'appli reste utilisable quand le réseau du marché faiblit.
 export const db = initializeFirestore(app, { localCache: persistentLocalCache() })
 export const storage = getStorage(app)
+export const functions = getFunctions(app, 'europe-west1')
 
 export const USE_EMULATORS = env.DEV && env.VITE_USE_EMULATORS !== 'false'
 
@@ -30,4 +32,5 @@ if (USE_EMULATORS) {
   connectAuthEmulator(auth, `http://${host}:9099`, { disableWarnings: true })
   connectFirestoreEmulator(db, host, 8080)
   connectStorageEmulator(storage, host, 9199)
+  connectFunctionsEmulator(functions, host, 5001)
 }
