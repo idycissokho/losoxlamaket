@@ -16,10 +16,10 @@ import { AudioHint } from '../../components/AudioHint'
 import { BrandBadge } from '../../components/BrandBadge'
 import { Header } from '../../components/Header'
 import { PartIcon } from '../../components/PartIcon'
-import { StatusPill } from '../../components/StatusPill'
 import { IconCheck, IconClose, IconHourglass, IconPlace, IconSeller, IconSpeaker } from '../../components/icons'
 import { listItem } from '../../motion/variants'
 import { OfferSheet } from './OfferSheet'
+import { PrepareCard } from './PrepareCard'
 import './seller.css'
 
 function newRequestAnnouncement(r: PartRequest): Segment[] {
@@ -88,18 +88,7 @@ export function SellerHome() {
               <AudioHint segments={[p('prepare')]} auto={false} />
             </div>
             {accepted.map((r) => (
-              <div key={r.id} className="card prepare-card">
-                <span className="request-part">
-                  <PartIcon part={r.partId} size={34} />
-                </span>
-                <span className="request-info">
-                  <b>{r.modelName}</b>
-                  <span className="place-chip">
-                    <IconPlace size={18} /> {r.repairerPlace}
-                  </span>
-                </span>
-                <StatusPill status={r.status} />
-              </div>
+              <PrepareCard key={r.id} request={r} />
             ))}
           </section>
         )}

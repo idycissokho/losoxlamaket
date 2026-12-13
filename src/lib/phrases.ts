@@ -100,6 +100,17 @@ export const PHRASES = {
   qualite: { wo: 'Original walla copie?', fr: 'Original ou copie', validated: false },
   offre_envoyee: { wo: 'Sa tontu yónnee nañu ko', fr: 'Réponse envoyée', validated: false },
   choisir_offre: { wo: 'Tannal ki nga bëgg', fr: 'Choisissez une offre', validated: false },
+
+  // ── Coursiers (phase 5) ──────────────────────────────────────────────
+  prendre: { wo: 'Jël ko', fr: 'Prendre', validated: false },
+  deja_prise: { wo: 'Keneen jël na ko', fr: 'Déjà prise', validated: false },
+  plafond: { wo: 'Xaalis bi dafa bari ci yaw léegi', fr: 'Montant trop élevé', validated: false },
+  remis: { wo: 'Jox naa ko pees bi', fr: 'Pièce remise', validated: false },
+  saisir_code: { wo: 'Laajal kood bi, bindal ko', fr: 'Saisissez le code', validated: false },
+  noter: { wo: 'Joxal ay biddiw', fr: 'Notez le coursier', validated: false },
+  jour: { wo: 'Li nga def tey', fr: "Aujourd'hui", validated: false },
+  disponible: { wo: 'Maa ngi fi', fr: 'Disponible', validated: false },
+  valider: { wo: 'Nangu', fr: 'Valider', validated: false },
 } as const satisfies Record<string, Phrase>
 
 export type PhraseKey = keyof typeof PHRASES

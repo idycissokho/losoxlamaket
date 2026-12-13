@@ -3,12 +3,15 @@
 export type Role = 'repairer' | 'seller' | 'courier' | 'admin'
 
 export interface CourierInfo {
-  status: 'pending' | 'active' | 'suspended'
+  status: 'pending' | 'active' | 'suspended' | 'refused'
   sponsorPhone: string
   sponsorUid?: string
   available: boolean
   rating?: number
+  ratingCount?: number
   deliveries?: number
+  currentCourseId?: string
+  verifiedBy?: string
 }
 
 export interface UserProfile {

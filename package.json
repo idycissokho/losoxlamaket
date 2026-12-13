@@ -17,7 +17,8 @@
     "test:rules:local": "node --test tests/rules.test.ts",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "ci": "npm run lint && npm run typecheck && npm run format:check && npm run build"
+    "ci": "npm run lint && npm run typecheck && npm run format:check && npm run build",
+    "make-admin": "node scripts/make-admin.ts"
   },
   "dependencies": {
     "firebase": "^13.5.0",

@@ -27,10 +27,14 @@ service cloud.firestore {
         && (request.resource.data.role != 'courier'
             || (request.resource.data.courier.status == 'pending'
                 && request.resource.data.courier.available == false));
+      // Le profil se modifie, mais ni le rôle ni les champs gérés par le serveur (statut coursier,
+      // livraisons, note, course en cours). « Disponible » seulement pour un coursier validé.
       allow update: if signedIn() && request.auth.uid == uid
         && validProfile(request.resource.data)
         && request.resource.data.role == resource.data.role
-        && request.resource.data.get('courier', {}).get('status', null) == resource.data.get('courier', {}).get('status', null);
+        && request.resource.data.get('courier', {}).diff(resource.data.get('courier', {})).affectedKeys().hasOnly(['available'])
+        && (request.resource.data.get('courier', {}).get('available', false) == false
+            || resource.data.courier.status == 'active');
       allow update: if isAdmin();
       allow delete: if false;
     }
@@ -95,7 +99,18 @@ service cloud.firestore {
 
     // Courses : écrites uniquement par /functions. Lecture par le réparateur et le boutiquier concernés.
     match /courses/{id} {
-      allow read: if signedIn() && (resource.data.repairerUid == request.auth.uid || resource.data.sellerUid == request.auth.uid || isAdmin());
+      allow read: if signedIn() && (resource.data.repairerUid == request.auth.uid || resource.data.sellerUid == request.auth.uid
+        || resource.data.courierUid == request.auth.uid || isAdmin());
+    }
+
+    // ── Coursiers (phase 5) ────────────────────────────────────────────
+    function isActiveCourier() { return isRole('courier') && me().courier.status == 'active'; }
+    // Résumé des courses ouvertes : où récupérer, pas encore où livrer.
+    match /openCourses/{id} {
+      allow read: if isActiveCourier() || isAdmin();
+    }
+    match /ratings/{id} {
+      allow read: if isAdmin();
     }
 
     match /brands/{id} { allow read: if true; allow write: if isAdmin(); }
