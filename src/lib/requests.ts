@@ -13,8 +13,8 @@ import {
   where,
   type Timestamp,
 } from 'firebase/firestore'
-import { getDownloadURL, ref, uploadBytes } from 'firebase/storage'
-import { db, storage } from './firebase'
+import { notifyServer, uploadMedia } from './api'
+import { db } from './firebase'
 import type { Recording } from './recorder'
 
 export type RequestStatus =
@@ -86,13 +86,12 @@ export async function createRequest(r: NewRequest): Promise<string> {
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
   })
+  await notifyServer('requestCreated', { requestId: docRef.id })
   return docRef.id
 }
 
-async function upload(path: string, blob: Blob, contentType: string): Promise<string> {
-  const r = ref(storage, path)
-  await uploadBytes(r, blob, { contentType })
-  return getDownloadURL(r)
+function upload(path: string, blob: Blob, contentType: string): Promise<string> {
+  return uploadMedia(path, blob, contentType)
 }
 
 export function cancelRequest(id: string): Promise<void> {

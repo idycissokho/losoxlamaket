@@ -1,0 +1,100 @@
+from app.logic.code import amount_to_collect, generate_code, hash_code, verify_code
+from app.logic.messages import build_message, money
+from app.logic.normalize import CatalogModel, normalize_result, parse_image
+from app.logic.rules import MAX_CODE_ATTEMPTS, can_carry, is_valid_stars, next_rating
+from app.logic.stats import compute_stats
+from app.logic.status import is_expired
+
+MODELS = {
+    "iphone-xr": CatalogModel("iphone-xr", "iphone", "iPhone XR", 2018, "single", ["screen", "battery"]),
+    "iphone-11": CatalogModel("iphone-11", "iphone", "iPhone 11", 2019, "square2", []),
+}
+PARTS = {"screen", "battery", "charging_port", "back_glass"}
+
+
+def test_code_roundtrip():
+    for _ in range(50):
+        c = generate_code()
+        assert len(c) == 4 and c.isdigit()
+        assert verify_code(c, "course1", hash_code(c, "course1"))
+    h = hash_code("1234", "course1")
+    assert not verify_code("1235", "course1", h)
+    assert not verify_code("1234", "course2", h)
+    assert not verify_code("12a4", "course1", h)
+    assert not verify_code("1234", "course1", None)
+
+
+def test_amount():
+    assert amount_to_collect(15000, 500) == 15500
+    assert amount_to_collect(999.6, 0) == 1000
+
+
+def test_courier_rules():
+    assert can_carry(0, 10_000, 50_000)
+    assert not can_carry(0, 60_000, 50_000)
+    assert can_carry(5, 60_000, 50_000)
+    assert next_rating(None, None, 5) == (5, 1)
+    assert next_rating(4, 1, 5) == (4.5, 2)
+    assert is_valid_stars(3) and not is_valid_stars(0) and not is_valid_stars(6) and not is_valid_stars(True) and not is_valid_stars(2.5)
+    assert MAX_CODE_ATTEMPTS == 5
+
+
+def test_expiry():
+    assert is_expired("envoyee", 0, 20 * 60_000, 20)
+    assert not is_expired("envoyee", 0, 19 * 60_000, 20)
+    assert not is_expired("offres_recues", 0, 10**9, 20)
+
+
+def test_normalize_keeps_known_models_sorted():
+    raw = {
+        "candidates": [
+            {"modelId": "iphone-11", "confidence": 0.2},
+            {"modelId": "nope", "confidence": 0.9},
+            {"modelId": "iphone-xr", "confidence": 1.7},
+            {"modelId": "iphone-xr", "confidence": 0.1},
+        ],
+        "part": "screen",
+        "clues": ["  bloc caméra  ", 3, ""],
+    }
+    r = normalize_result(raw, MODELS, PARTS)
+    assert [c["modelId"] for c in r["candidates"]] == ["iphone-xr", "iphone-11"]
+    assert r["candidates"][0]["confidence"] == 1
+    assert r["part"] == "screen" and r["clues"] == ["bloc caméra"]
+    assert r["commonParts"] == ["screen", "battery"] and r["unknown"] is False
+
+
+def test_normalize_garbage():
+    r = normalize_result("n'importe quoi", MODELS, PARTS)
+    assert r["unknown"] and r["candidates"] == [] and r["part"] is None
+    assert r["commonParts"] == ["screen", "battery", "charging_port"]
+
+
+def test_parse_image():
+    b64 = "A" * 200
+    assert parse_image({"image": f"data:image/png;base64,{b64}", "mimeType": "image/png"}) == (b64, "image/png")
+    assert parse_image({"image": b64, "mimeType": "text/html"}) == (b64, "image/jpeg")
+    assert parse_image({"image": "abc"}) is None
+    assert parse_image({"image": "A" * 400_001}) is None
+    assert parse_image({"image": "<script>" * 30}) is None
+
+
+def test_messages():
+    assert money(15500) == "15 500 F"
+    m = build_message("offer", {"requestId": "r1", "sellerName": "Fall", "price": 15000, "place": "32"})
+    assert m["url"] == "/demandes/r1" and "Fall" in m["title"]
+    assert build_message("newRequest", {"partId": "screen", "modelName": "iPhone XR", "place": "14", "requestId": "r"})["title"] == "🔔 Écran · iPhone XR"
+
+
+def test_stats():
+    day = 86_400_000
+    now = 10 * day + 3_600_000
+    reqs = [
+        {"createdAt": now - 1000, "firstOfferAt": now - 1000 + 60_000, "status": "cloturee"},
+        {"createdAt": now - day, "firstOfferAt": None, "status": "expiree"},
+    ]
+    courses = [{"createdAt": now - 1000, "deliveredAt": now - 1000 + 120_000, "courierUid": "c1", "courierName": "Modou", "fee": 500, "status": "cloturee"}]
+    s = compute_stats(reqs, courses, 7, now)
+    assert len(s["days"]) == 7 and s["days"][-1]["requests"] == 1 and s["days"][-2]["requests"] == 1
+    assert s["requestToOffer"]["median"] == 1 and s["acceptToDelivery"]["mean"] == 2
+    assert s["noOfferRate"] == 50
+    assert s["couriers"] == [{"uid": "c1", "name": "Modou", "deliveries": 1, "earned": 500}]

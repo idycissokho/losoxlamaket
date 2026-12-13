@@ -1,6 +1,5 @@
-// Appels aux Cloud Functions d'identification (jamais d'appel IA depuis le client).
-import { httpsCallable } from 'firebase/functions'
-import { functions } from '../../lib/firebase'
+// Appels à l'API d'identification (jamais d'appel IA depuis le client).
+import { callable } from '../../lib/api'
 
 export interface Candidate {
   modelId: string
@@ -21,11 +20,11 @@ export interface IdentifyResponse {
   mock?: boolean
 }
 
-const identifyFn = httpsCallable<{ image: string; mimeType: string }, IdentifyResponse>(functions, 'identifyPhone', { timeout: 30_000 })
-const confirmFn = httpsCallable<{ identificationId: string; modelId: string | null }, { ok: boolean }>(functions, 'confirmIdentification')
+const identifyFn = callable<{ image: string; mimeType: string }, IdentifyResponse>('identifyPhone', { timeoutMs: 30_000 })
+const confirmFn = callable<{ identificationId: string; modelId: string | null }, { ok: boolean }>('confirmIdentification')
 
 export async function identifyPhone(input: { image: string; mimeType: string }): Promise<IdentifyResponse> {
-  return (await identifyFn(input)).data
+  return identifyFn(input)
 }
 
 export async function confirmIdentification(input: { identificationId: string; modelId: string | null }): Promise<void> {

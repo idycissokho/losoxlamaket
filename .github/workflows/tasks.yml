@@ -1,0 +1,20 @@
+name: Tâches planifiées (API)
+
+# Remplace la tâche planifiée Cloud Functions : expire les demandes sans offre.
+# Garde aussi l'API éveillée sur l'hébergement gratuit (mise en veille après 15 min sans appel).
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+
+jobs:
+  expire:
+    runs-on: ubuntu-latest
+    if: ${{ vars.API_URL != '' }}
+    steps:
+      - name: Expire requests
+        env:
+          API_URL: ${{ vars.API_URL }}
+          TASK_SECRET: ${{ secrets.TASK_SECRET }}
+        run: |
+          curl -fsS --retry 3 --retry-delay 20 --max-time 90 -X POST -H "x-task-secret: $TASK_SECRET" "$API_URL/tasks/expire"

@@ -294,6 +294,8 @@ Police sans-serif très lisible (ex. Inter ou Nunito), corps ≥ 17 px, chiffres
 - **Offre Firebase** : les Cloud Functions demandent l'offre Blaze (paiement à l'usage, avec quota gratuit). Mettre une **alerte de budget** dès l'activation.
 - **IA** : API Gemini (modèle vision) appelée depuis une Cloud Function `identifyPhone`.
 
+> **Décision du porteur (déc. 2026) : pas d'offre Blaze pour le pilote.** Les Cloud Functions et Storage sont remplacés par une **API FastAPI** (`backend/`, hébergée gratuitement sur Render) : attribution, code de livraison, appel IA, notifications, photos et audios (stockés dans Firestore). Partout où ce document dit « Cloud Function » ou `/functions`, lire **`backend/`**. Firebase reste utilisé en offre gratuite : Auth, Firestore, Hosting, FCM.
+
 ### 10.2 Modèle de données (Firestore)
 
 ```

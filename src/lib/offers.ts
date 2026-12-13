@@ -1,9 +1,8 @@
 // Offres des boutiquiers (CLAUDE.md §5.1 Boutiquier / Réparateur, §10.2).
 import { useEffect, useState } from 'react'
 import { collection, doc, getDoc, onSnapshot, query, serverTimestamp, setDoc, where, type Timestamp } from 'firebase/firestore'
-import { httpsCallable } from 'firebase/functions'
-import { getDownloadURL, ref, uploadBytes } from 'firebase/storage'
-import { db, functions, storage } from './firebase'
+import { callable, notifyServer, uploadMedia } from './api'
+import { db } from './firebase'
 import type { Recording } from './recorder'
 import type { PartRequest } from './requests'
 
@@ -35,9 +34,7 @@ export async function sendOffer(o: OfferInput): Promise<void> {
   const offerRef = doc(db, 'requests', o.requestId, 'offers', o.seller.uid)
   let voiceNoteUrl: string | null = null
   if (o.voice) {
-    const r = ref(storage, `offers/${o.seller.uid}/${o.requestId}`)
-    await uploadBytes(r, o.voice.blob, { contentType: o.voice.blob.type || 'audio/webm' })
-    voiceNoteUrl = await getDownloadURL(r)
+    voiceNoteUrl = await uploadMedia(`offers/${o.seller.uid}/${o.requestId}`, o.voice.blob, o.voice.blob.type || 'audio/webm')
   }
   const existing = await getDoc(offerRef).catch(() => null)
   await setDoc(offerRef, {
@@ -51,6 +48,7 @@ export async function sendOffer(o: OfferInput): Promise<void> {
     createdAt: existing?.exists() ? existing.get('createdAt') : serverTimestamp(),
     updatedAt: serverTimestamp(),
   })
+  await notifyServer('offerCreated', { requestId: o.requestId, offerId: o.seller.uid })
 }
 
 export function useOffers(requestId: string | undefined): Offer[] {
@@ -66,12 +64,9 @@ export function useOffers(requestId: string | undefined): Offer[] {
   return state.id === requestId ? state.offers : []
 }
 
-const acceptFn = httpsCallable<{ requestId: string; offerId: string }, { courseId: string; amountToCollect: number }>(
-  functions,
-  'acceptOffer',
-)
-export async function acceptOffer(requestId: string, offerId: string) {
-  return (await acceptFn({ requestId, offerId })).data
+const acceptFn = callable<{ requestId: string; offerId: string }, { courseId: string; amountToCollect: number }>('acceptOffer')
+export function acceptOffer(requestId: string, offerId: string) {
+  return acceptFn({ requestId, offerId })
 }
 
 /** Code de livraison à 4 chiffres, lisible seulement par le réparateur. */

@@ -2,10 +2,9 @@
 // Une annonce = une suite de morceaux enregistrés, enchaînés :
 //   annonce([p('nouvelle'), { tech: 'écran' }, { tech: 'iPhone XR' }, p('bereb'), { digits: '32' }])
 // Un nouvel événement coupe l'annonce en cours ; l'alarme sonne d'abord, l'annonce suit.
-import { getDownloadURL, ref } from 'firebase/storage'
 import { PHRASES, type PhraseKey } from './phrases'
 import { playSound, type SoundName } from './sounds'
-import { storage } from './firebase'
+import { mediaUrl } from './api'
 
 export type Segment =
   | PhraseKey
@@ -194,8 +193,7 @@ async function remoteUrl(path: string): Promise<string | null> {
     const hit = await cache?.match(path)
     if (hit) url = URL.createObjectURL(await hit.blob())
     else {
-      const download = await getDownloadURL(ref(storage, path))
-      const res = await fetch(download)
+      const res = await fetch(mediaUrl(path))
       if (res.ok) {
         const blob = await res.blob()
         await cache?.put(path, new Response(blob, { headers: { 'content-type': blob.type } }))

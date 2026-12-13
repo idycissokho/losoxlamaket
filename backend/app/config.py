@@ -1,0 +1,29 @@
+"""Réglages lus dans l'environnement (jamais de secret dans le code)."""
+
+import os
+
+PROJECT_ID = os.environ.get("FIREBASE_PROJECT_ID", "demo-piecevite")
+# Émulateurs Firebase en développement (même variables que les outils Google).
+USE_EMULATORS = bool(os.environ.get("FIRESTORE_EMULATOR_HOST"))
+# Compte de service JSON (contenu, pas un chemin) : console Firebase → Paramètres → Comptes de service.
+SERVICE_ACCOUNT_JSON = os.environ.get("FIREBASE_SERVICE_ACCOUNT", "")
+
+GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "")
+GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-2.5-flash")
+
+DEFAULT_COURSE_FEE = int(os.environ.get("DEFAULT_COURSE_FEE", "500"))
+NEW_COURIER_CAP = int(os.environ.get("NEW_COURIER_CAP", "50000"))
+REQUEST_EXPIRY_MINUTES = int(os.environ.get("REQUEST_EXPIRY_MINUTES", "20"))
+
+# Secret partagé avec la tâche planifiée (GitHub Actions) qui appelle /tasks/expire.
+TASK_SECRET = os.environ.get("TASK_SECRET", "")
+
+# Origines autorisées (site Firebase Hosting + développement local).
+CORS_ORIGINS = [
+    o.strip()
+    for o in os.environ.get(
+        "CORS_ORIGINS",
+        "https://losoxlamaket.web.app,https://losoxlamaket.firebaseapp.com,http://localhost:5173,http://127.0.0.1:5173",
+    ).split(",")
+    if o.strip()
+]

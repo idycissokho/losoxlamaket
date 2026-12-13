@@ -1,8 +1,8 @@
 // Courses : lecture temps réel et actions (toutes côté serveur : CLAUDE.md §10.3).
 import { useEffect, useState } from 'react'
 import { collection, doc, limit, onSnapshot, orderBy, query, where, type Timestamp } from 'firebase/firestore'
-import { httpsCallable } from 'firebase/functions'
-import { db, functions } from './firebase'
+import { callable } from './api'
+import { db } from './firebase'
 import type { UserProfile } from './types'
 
 export type CourseStatus = 'ouverte' | 'prise' | 'piece_recuperee' | 'livree' | 'cloturee'
@@ -117,10 +117,7 @@ export function usePendingCouriers(enabled: boolean) {
   )
 }
 
-const call = <I, O>(name: string) => {
-  const fn = httpsCallable<I, O>(functions, name)
-  return async (input: I) => (await fn(input)).data
-}
+const call = <I, O>(name: string) => callable<I, O>(name)
 
 export const claimCourse = call<{ courseId: string }, { ok: boolean }>('claimCourse')
 export const confirmPickup = call<{ courseId: string }, { ok: boolean }>('confirmPickup')
