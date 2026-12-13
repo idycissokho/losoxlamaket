@@ -39,6 +39,14 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    // Jetons FCM d'un appareil (notifications push, phase 7).
+    match /users/{uid}/tokens/{token} {
+      allow read, delete: if signedIn() && request.auth.uid == uid;
+      allow create, update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['createdAt', 'platform'])
+        && request.resource.data.platform is string && request.resource.data.platform.size() <= 120;
+    }
+
     // ── Demandes de pièces (phase 3) ──────────────────────────────────
     function isRole(r) { return signedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid)) && me().role == r; }
     function validNewRequest(d) {
