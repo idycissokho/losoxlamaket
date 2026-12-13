@@ -1,6 +1,5 @@
 """Firebase Admin : Firestore, vérification des jetons, FCM. Fonctionne sur l'offre gratuite (Spark)."""
 
-import json
 import logging
 
 import firebase_admin
@@ -9,11 +8,13 @@ from google.auth.credentials import AnonymousCredentials
 from google.cloud import firestore
 
 from . import config
+from .service_account import load_service_account
 
 log = logging.getLogger("piecevite")
 
+
 if config.SERVICE_ACCOUNT_JSON:
-    _cred = credentials.Certificate(json.loads(config.SERVICE_ACCOUNT_JSON))
+    _cred = credentials.Certificate(load_service_account(config.SERVICE_ACCOUNT_JSON))
     app = firebase_admin.initialize_app(_cred, {"projectId": config.PROJECT_ID})
     db = firestore.Client(project=config.PROJECT_ID, credentials=_cred.get_credential())
 elif config.USE_EMULATORS:
