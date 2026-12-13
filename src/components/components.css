@@ -400,3 +400,17 @@
   width: 88px;
   height: 88px;
 }
+
+/* Notifications */
+.notify-row {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.notify-on {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  color: var(--ok);
+  font-weight: 800;
+}

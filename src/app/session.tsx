@@ -4,6 +4,7 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from '
 import { onAuthStateChanged, signOut, type User } from 'firebase/auth'
 import { doc, onSnapshot } from 'firebase/firestore'
 import { auth, db } from '../lib/firebase'
+import { disablePush, refreshPushToken } from '../lib/push'
 import type { UserProfile } from '../lib/types'
 
 interface Session {
@@ -43,6 +44,11 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     )
   }, [user])
 
+  // Jeton push à jour à chaque ouverture (il peut changer côté navigateur).
+  useEffect(() => {
+    if (user) void refreshPushToken(user.uid)
+  }, [user])
+
   const profileReady = !user || snapshot?.uid === user.uid
   const profile = user && snapshot?.uid === user.uid ? snapshot.profile : null
 
@@ -50,7 +56,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     loading: !authReady || !profileReady,
     user,
     profile,
-    logout: () => signOut(auth),
+    logout: async () => {
+      await disablePush()
+      await signOut(auth)
+    },
   }
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }

@@ -6,6 +6,7 @@ import { announce } from '../../lib/audio'
 import { p } from '../../lib/phrases'
 import { Header } from '../../components/Header'
 import { InstallButton } from '../../components/InstallButton'
+import { NotifyButton } from '../../components/NotifyButton'
 import { AudioHint } from '../../components/AudioHint'
 import { IconCourier, IconLogout, IconPlace, IconRepairer, IconSeller, IconSpeaker, IconUser } from '../../components/icons'
 
@@ -40,6 +41,7 @@ export function ProfilePage() {
           <InstallButton />
           <AudioHint segments={[p('installer')]} auto={false} />
         </div>
+        <NotifyButton />
         <motion.button
           type="button"
           className="btn btn-wide logout-btn"

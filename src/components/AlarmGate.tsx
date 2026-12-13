@@ -6,10 +6,11 @@ import { p } from '../lib/phrases'
 import { isSoundUnlocked, playSound, unlockSounds } from '../lib/sounds'
 import { AudioHint } from './AudioHint'
 import { IconBell } from './icons'
+import { NotifyButton } from './NotifyButton'
 
 export function AlarmGate() {
   const [on, setOn] = useState(isSoundUnlocked())
-  if (on) return null
+  if (on) return <NotifyButton />
   return (
     <div className="card alarm-gate">
       <motion.button

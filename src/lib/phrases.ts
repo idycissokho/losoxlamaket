@@ -111,6 +111,7 @@ export const PHRASES = {
   jour: { wo: 'Li nga def tey', fr: "Aujourd'hui", validated: false },
   disponible: { wo: 'Maa ngi fi', fr: 'Disponible', validated: false },
   valider: { wo: 'Nangu', fr: 'Valider', validated: false },
+  notifications: { wo: 'Bësal fii ngir xam lu xew, sa appli tëj', fr: 'Activer les notifications', validated: false },
 } as const satisfies Record<string, Phrase>
 
 export type PhraseKey = keyof typeof PHRASES
