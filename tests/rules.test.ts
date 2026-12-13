@@ -9,6 +9,15 @@ const FS = `http://127.0.0.1:8080/v1/projects/${PROJECT}/databases/(default)/doc
 const json = (r: Response) => r.json()
 const S = (v: string) => ({ stringValue: v })
 
+/** Réglage config/app.autoApproveCouriers, écrit en propriétaire (contourne les règles). */
+async function setAutoApprove(on: boolean): Promise<void> {
+  await fetch(`${FS}/config/app?updateMask.fieldPaths=autoApproveCouriers`, {
+    method: 'PATCH',
+    headers: { 'content-type': 'application/json', authorization: 'Bearer owner' },
+    body: JSON.stringify({ fields: { autoApproveCouriers: { booleanValue: on } } }),
+  })
+}
+
 async function signIn(phone: string): Promise<{ uid: string; token: string }> {
   const post = (path: string, body: unknown) =>
     fetch(`${AUTH}/identitytoolkit.googleapis.com/v1/${path}?key=test`, {
@@ -48,7 +57,8 @@ describe('firestore.rules — users', () => {
   it('refuse le rôle admin', async () => assert.equal(await put({ ...base(), role: S('admin') }), 403))
   it('refuse un autre numéro que celui du compte', async () =>
     assert.equal(await put({ ...base(), role: S('seller'), phone: S('+221700000000') }), 403))
-  it('refuse un coursier qui se déclare actif', async () => {
+  it('refuse un coursier qui se déclare actif quand la validation admin est demandée', async () => {
+    await setAutoApprove(false)
     const courier = { mapValue: { fields: { status: S('active'), available: { booleanValue: false }, sponsorPhone: S('+221770000002') } } }
     assert.equal(await put({ ...base(), role: S('courier'), courier }), 403)
   })
@@ -267,6 +277,35 @@ describe('firestore.rules — champs serveur du coursier', () => {
     assert.equal(await put({ deliveries: { integerValue: 99 } }), 403)
     assert.equal(await put({ available: { booleanValue: true } }), 403)
     assert.equal(await put({ status: S('active') }), 403)
+  })
+
+  it('validation automatique : le coursier en attente peut passer actif, puis se dire disponible', async () => {
+    // Numéro neuf à chaque exécution : le profil doit partir de « pending ».
+    const phone = `+22178${String(Date.now()).slice(-7)}`
+    const u = await signIn(phone)
+    const base = { role: S('courier'), firstName: S('C'), lastName: S('C'), name: S('C'), phone: S(phone), place: S('5') }
+    const put = (status: string, available = false, extra: Fields = {}) =>
+      fetch(`${FS}/users/${u.uid}`, {
+        method: 'PATCH',
+        headers: { 'content-type': 'application/json', authorization: `Bearer ${u.token}` },
+        body: JSON.stringify({
+          fields: {
+            ...base,
+            courier: {
+              mapValue: { fields: { status: S(status), available: { booleanValue: available }, sponsorPhone: S('+221'), ...extra } },
+            },
+          },
+        }),
+      }).then((r) => r.status)
+    await setAutoApprove(false)
+    assert.equal(await put('pending'), 200)
+    assert.equal(await put('active'), 403)
+    await setAutoApprove(true)
+    assert.equal(await put('active'), 200)
+    assert.equal(await put('active', true), 200)
+    assert.equal(await put('suspended'), 403)
+    assert.equal(await put('active', true, { deliveries: { integerValue: 99 } }), 403)
+    await setAutoApprove(false)
   })
 })
 

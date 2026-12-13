@@ -212,7 +212,7 @@ function OffersSection({ request, offers }: { request: PartRequest; offers: Offe
                     className="btn btn-primary accept-btn"
                     whileTap={{ scale: 0.94 }}
                     transition={spring}
-                    disabled={!!accepting || request.status !== 'offres_recues'}
+                    disabled={!!accepting || !(request.status === 'offres_recues' || request.status === 'envoyee')}
                     onClick={() => accept(o)}
                   >
                     {accepting === o.id ? (
