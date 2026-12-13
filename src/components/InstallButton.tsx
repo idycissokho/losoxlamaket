@@ -33,7 +33,7 @@ export function InstallButton({ compact = false }: { compact?: boolean }) {
   )
 }
 
-function IosHint({ onClose }: { onClose: () => void }) {
+export function IosHint({ onClose }: { onClose: () => void }) {
   return (
     <motion.div className="sheet-backdrop" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose}>
       <motion.div
