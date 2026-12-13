@@ -8,6 +8,13 @@ service cloud.firestore {
     function me() { return get(/databases/$(database)/documents/users/$(request.auth.uid)).data; }
     function isAdmin() { return signedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid)) && me().role == 'admin'; }
 
+    // Coursiers actifs dès l'inscription tant que config/app.autoApproveCouriers n'est pas à false
+    // (décision du porteur, déc. 2026 : la validation par l'admin sera réactivée plus tard).
+    function autoApproveCouriers() {
+      return !exists(/databases/$(database)/documents/config/app)
+        || get(/databases/$(database)/documents/config/app).data.get('autoApproveCouriers', true) == true;
+    }
+
     function validProfile(d) {
       return d.keys().hasAll(['role', 'firstName', 'lastName', 'phone', 'place'])
         && d.role in ['repairer', 'seller', 'courier']
@@ -23,18 +30,24 @@ service cloud.firestore {
       allow read: if signedIn();
       allow create: if signedIn() && request.auth.uid == uid
         && validProfile(request.resource.data)
-        // Un coursier commence toujours « en attente » de validation.
+        // Un coursier commence « en attente », ou actif si la validation automatique est en marche.
         && (request.resource.data.role != 'courier'
-            || (request.resource.data.courier.status == 'pending'
+            || ((request.resource.data.courier.status == 'pending'
+                 || (request.resource.data.courier.status == 'active' && autoApproveCouriers()))
                 && request.resource.data.courier.available == false));
       // Le profil se modifie, mais ni le rôle ni les champs gérés par le serveur (statut coursier,
       // livraisons, note, course en cours). « Disponible » seulement pour un coursier validé.
       allow update: if signedIn() && request.auth.uid == uid
         && validProfile(request.resource.data)
         && request.resource.data.role == resource.data.role
-        && request.resource.data.get('courier', {}).diff(resource.data.get('courier', {})).affectedKeys().hasOnly(['available'])
+        && (request.resource.data.get('courier', {}).diff(resource.data.get('courier', {})).affectedKeys().hasOnly(['available'])
+            // Validation automatique : un coursier en attente peut passer actif lui-même.
+            || (request.resource.data.get('courier', {}).diff(resource.data.get('courier', {})).affectedKeys().hasOnly(['available', 'status'])
+                && resource.data.courier.status == 'pending'
+                && request.resource.data.courier.status == 'active'
+                && autoApproveCouriers()))
         && (request.resource.data.get('courier', {}).get('available', false) == false
-            || resource.data.courier.status == 'active');
+            || request.resource.data.courier.status == 'active');
       allow update: if isAdmin();
       allow delete: if false;
     }

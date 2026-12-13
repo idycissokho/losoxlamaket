@@ -1,6 +1,6 @@
 // Bandeau du bas : texte wolof de l'écran (en grand) + français (en petit), toujours visible.
 // Le haut-parleur lit le texte en wolof (enregistrements uniquement, §6 bis).
-import { useSyncExternalStore } from 'react'
+import { useEffect, useRef, useSyncExternalStore } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { currentSubtitle, isPlaying, onPlaying, onSubtitle, replay, stop } from '../lib/audio'
 import { spring } from '../motion/variants'
@@ -10,8 +10,18 @@ export function SubtitleBar() {
   // useSyncExternalStore : l'écran peut annoncer avant que ce bandeau soit monté.
   const sub = useSyncExternalStore(onSubtitle, currentSubtitle)
   const playing = useSyncExternalStore(onPlaying, isPlaying)
+  // Hauteur réelle du bandeau → --subtitle-h : les écrans réservent cette place en bas (pas de bouton caché).
+  const wrap = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const el = wrap.current
+    if (!el || typeof ResizeObserver === 'undefined') return
+    const root = document.documentElement
+    const ro = new ResizeObserver(() => root.style.setProperty('--subtitle-h', `${el.offsetHeight}px`))
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [])
   return (
-    <div className="subtitle-wrap">
+    <div className="subtitle-wrap" ref={wrap}>
       <AnimatePresence mode="wait">
         {sub && (
           <motion.div

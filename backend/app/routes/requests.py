@@ -3,7 +3,6 @@ Remplace les déclencheurs Firestore : l'appli appelle requestCreated / offerCre
 avoir écrit le document ; le serveur relit tout et n'agit qu'une fois (idempotent)."""
 
 import time
-from datetime import UTC
 
 from fastapi import Request
 from google.api_core.exceptions import NotFound
@@ -187,24 +186,30 @@ def accept_offer(request: Request, data: dict) -> dict:
     return result
 
 
-def expire_requests() -> int:
-    """Demandes sans offre depuis REQUEST_EXPIRY_MINUTES → « expiree »."""
-    from datetime import datetime
-
+def expire_requests() -> dict:
+    """Tâche planifiée. Rattrape les offres dont l'appel offerCreated s'est perdu (API endormie,
+    réseau faible) : la demande passe en « offres_recues ». Sinon, sans offre depuis
+    REQUEST_EXPIRY_MINUTES, elle passe en « expiree »."""
     from google.cloud.firestore_v1.base_query import FieldFilter
 
     minutes = config.REQUEST_EXPIRY_MINUTES
     now = int(time.time() * 1000)
-    cutoff = datetime.fromtimestamp((now - minutes * 60_000) / 1000, tz=UTC)
-    q = db.collection("requests").where(filter=FieldFilter("status", "==", "envoyee")).where(filter=FieldFilter("createdAt", "<=", cutoff)).limit(400)
-    batch, n = db.batch(), 0
+    q = db.collection("requests").where(filter=FieldFilter("status", "==", "envoyee")).limit(400)
+    batch, expired, recovered = db.batch(), 0, 0
     for d in q.stream():
-        created = ms(d.get("createdAt"))
-        if created is None or not is_expired(d.get("status"), created, now, minutes):
+        offers = [o.to_dict() or {} for o in d.reference.collection("offers").stream()]
+        if any(o.get("available") is True for o in offers):
+            update = {"status": "offres_recues", "updatedAt": SERVER_TIMESTAMP}
+            if not (d.to_dict() or {}).get("firstOfferAt"):
+                update["firstOfferAt"] = SERVER_TIMESTAMP
+            batch.update(d.reference, update)
+            recovered += 1
             continue
-        batch.update(d.reference, {"status": "expiree", "updatedAt": SERVER_TIMESTAMP})
-        n += 1
-    if n:
+        created = ms(d.get("createdAt"))
+        if created is not None and is_expired("envoyee", created, now, minutes):
+            batch.update(d.reference, {"status": "expiree", "updatedAt": SERVER_TIMESTAMP})
+            expired += 1
+    if expired or recovered:
         batch.commit()
-    log.info("[requests] %d demande(s) expirée(s)", n)
-    return n
+    log.info("[requests] %d expirée(s), %d rattrapée(s)", expired, recovered)
+    return {"expired": expired, "recovered": recovered}

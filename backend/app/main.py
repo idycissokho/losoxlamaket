@@ -65,4 +65,4 @@ async def task_expire(request: Request) -> dict:
     secret = request.headers.get("x-task-secret", "")
     if not config.TASK_SECRET or not hmac.compare_digest(secret, config.TASK_SECRET):
         raise ApiError("permission-denied", "Non autorisé.")
-    return {"expired": await run_in_threadpool(expire_requests)}
+    return await run_in_threadpool(expire_requests)

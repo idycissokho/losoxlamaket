@@ -7,6 +7,7 @@ import { FirebaseError } from 'firebase/app'
 import { useSession } from '../../app/session'
 import { announce } from '../../lib/audio'
 import { claimCourse, isToday, useCourierHistory, useOpenCourses, type OpenCourse } from '../../lib/courses'
+import { autoApproveCouriers } from '../../lib/appConfig'
 import { db } from '../../lib/firebase'
 import { PART_LABELS } from '../../lib/parts'
 import { p } from '../../lib/phrases'
@@ -25,6 +26,15 @@ export function CourierHome() {
   const { user, profile } = useSession()
   const [delivered, setDelivered] = useState<number | null>(null)
   const c = profile?.courier
+  // Validation automatique (config/app) : un coursier inscrit « en attente » passe actif tout seul.
+  const pending = c?.status === 'pending'
+  const uid = user?.uid
+  useEffect(() => {
+    if (!uid || !pending) return
+    void autoApproveCouriers().then(async (on) => {
+      if (on) await updateDoc(doc(db, 'users', uid), { 'courier.status': 'active' }).catch((e) => console.warn('[coursier] activation', e))
+    })
+  }, [uid, pending])
   if (!user || !c) return null
 
   if (c.status !== 'active') {

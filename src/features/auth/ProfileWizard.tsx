@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from 'motion/react'
 import { useNavigate } from 'react-router'
 import { doc, serverTimestamp, setDoc } from 'firebase/firestore'
 import { uploadMedia } from '../../lib/api'
+import { autoApproveCouriers } from '../../lib/appConfig'
 import { db } from '../../lib/firebase'
 import { announce } from '../../lib/audio'
 import { p, type PhraseKey } from '../../lib/phrases'
@@ -80,6 +81,7 @@ export function ProfileWizard() {
       if (voice) {
         await uploadMedia(`audio/noms/${user.uid}`, voice.blob, voice.blob.type || 'audio/webm')
       }
+      const courierStatus = role === 'courier' && (await autoApproveCouriers()) ? 'active' : 'pending'
       const profile: UserProfile = {
         role,
         firstName: firstName.trim(),
@@ -90,7 +92,9 @@ export function ProfileWizard() {
         hasVoiceName: !!voice,
         ...(photoUrl && { photoUrl }),
         ...(role === 'seller' && { brands }),
-        ...(role === 'courier' && { courier: { status: 'pending', sponsorPhone: `+221${sponsor}`, available: false } }),
+        ...(role === 'courier' && {
+          courier: { status: courierStatus, sponsorPhone: `+221${sponsor}`, available: false },
+        }),
         createdAt: serverTimestamp(),
       }
       await setDoc(doc(db, 'users', user.uid), profile)
