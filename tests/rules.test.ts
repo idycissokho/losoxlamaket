@@ -247,3 +247,151 @@ describe(
       assert.equal((await callFn('acceptOffer', repairer.token, { requestId: reqId, offerId: seller.uid })).status, 400))
   },
 )
+
+describe('firestore.rules — champs serveur du coursier', () => {
+  it('un coursier ne peut ni se valider, ni gonfler ses livraisons, ni se dire disponible en attente', async () => {
+    const phone = '+221770000030'
+    const u = await signIn(phone)
+    const base = { role: S('courier'), firstName: S('C'), lastName: S('C'), name: S('C'), phone: S(phone), place: S('5') }
+    const courier = (fields: Fields) => ({
+      mapValue: { fields: { status: S('pending'), available: { booleanValue: false }, sponsorPhone: S('+221'), ...fields } },
+    })
+    const put = (c: Fields) =>
+      fetch(`${FS}/users/${u.uid}`, {
+        method: 'PATCH',
+        headers: { 'content-type': 'application/json', authorization: `Bearer ${u.token}` },
+        body: JSON.stringify({ fields: { ...base, courier: courier(c) } }),
+      }).then((r) => r.status)
+    const first = await put({})
+    assert.ok(first === 200 || first === 403) // déjà créé lors d'un run précédent : la mise à jour identique passe
+    assert.equal(await put({ deliveries: { integerValue: 99 } }), 403)
+    assert.equal(await put({ available: { booleanValue: true } }), 403)
+    assert.equal(await put({ status: S('active') }), 403)
+  })
+})
+
+describe(
+  'course complète : prise → remise → code → encaissement → note',
+  { skip: !process.env.WITH_FUNCTIONS && 'WITH_FUNCTIONS=1' },
+  () => {
+    let repairer: { uid: string; token: string }
+    let seller: { uid: string; token: string }
+    let courier: { uid: string; token: string }
+    let rival: { uid: string; token: string }
+    let admin: { uid: string; token: string }
+    let courseId = ''
+    const reqId = `c${Date.now()}`
+    const asOwner = (path: string, fields: Fields, mask: string[]) =>
+      fetch(`${FS}/${path}?${mask.map((m) => `updateMask.fieldPaths=${m}`).join('&')}`, {
+        method: 'PATCH',
+        headers: { 'content-type': 'application/json', authorization: 'Bearer owner' },
+        body: JSON.stringify({ fields }),
+      })
+    const courierFields = (status = 'pending') => ({
+      courier: { mapValue: { fields: { status: S(status), available: { booleanValue: false }, sponsorPhone: S('+221770000041') } } },
+    })
+
+    before(async () => {
+      repairer = await profile('+221770000040', 'repairer')
+      seller = await profile('+221770000041', 'seller', { brands: { arrayValue: { values: [S('apple')] } } })
+      courier = await signIn('+221770000042')
+      rival = await signIn('+221770000043')
+      admin = await signIn('+221770000044')
+      for (const u of [courier, rival]) {
+        await asOwner(`users/${u.uid}`, { role: S('courier'), name: S('Coursier'), place: S('1'), ...courierFields() }, [
+          'role',
+          'name',
+          'place',
+          'courier',
+        ])
+      }
+      await asOwner(`users/${admin.uid}`, { role: S('admin'), name: S('Admin') }, ['role', 'name'])
+      const fields = {
+        repairerUid: S(repairer.uid),
+        repairerName: S('T'),
+        repairerPlace: S('21'),
+        brandId: S('apple'),
+        modelId: S('apple-iphone-xr'),
+        modelName: S('iPhone XR'),
+        partId: S('screen'),
+        photoUrl: { nullValue: null },
+        voiceNoteUrl: { nullValue: null },
+        status: S('envoyee'),
+      }
+      assert.equal(await commit(repairer.token, `requests/${reqId}`, fields, { exists: false }), 200)
+      const offer = {
+        sellerUid: S(seller.uid),
+        sellerName: S('T'),
+        sellerPlace: S('21'),
+        available: { booleanValue: true },
+        price: { integerValue: 20000 },
+        quality: S('copie'),
+        voiceNoteUrl: { nullValue: null },
+      }
+      assert.equal(await commit(seller.token, `requests/${reqId}/offers/${seller.uid}`, offer, { exists: false }), 200)
+      await waitFor(async () => {
+        const r = await fetch(`${FS}/requests/${reqId}`, { headers: { authorization: `Bearer ${repairer.token}` } }).then(json)
+        return r.fields?.status?.stringValue === 'offres_recues'
+      })
+      const res = await callFn('acceptOffer', repairer.token, { requestId: reqId, offerId: seller.uid })
+      assert.equal(res.status, 200)
+      courseId = res.body.result.courseId
+    })
+
+    it('un coursier en attente ne voit pas les courses ouvertes', async () =>
+      assert.equal(await getDoc(courier.token, `openCourses/${courseId}`), 403))
+    it('seul l’admin valide un coursier', async () => {
+      assert.equal((await callFn('setCourierStatus', repairer.token, { uid: courier.uid, status: 'active' })).status, 403)
+      assert.equal((await callFn('setCourierStatus', admin.token, { uid: courier.uid, status: 'active' })).status, 200)
+      assert.equal((await callFn('setCourierStatus', admin.token, { uid: rival.uid, status: 'active' })).status, 200)
+    })
+    it('un coursier validé voit la course ouverte, pas son code', async () => {
+      assert.equal(await getDoc(courier.token, `openCourses/${courseId}`), 200)
+      assert.equal(await getDoc(courier.token, `courses/${courseId}/private/code`), 403)
+    })
+    it('il doit être « Disponible » pour prendre', async () =>
+      assert.equal((await callFn('claimCourse', courier.token, { courseId })).status, 400))
+    it('le premier qui prend a la course, le second est refusé', async () => {
+      for (const u of [courier, rival]) {
+        await asOwner(
+          `users/${u.uid}`,
+          { courier: { mapValue: { fields: { status: S('active'), available: { booleanValue: true }, sponsorPhone: S('+221') } } } },
+          ['courier'],
+        )
+      }
+      const [a, b] = await Promise.all([
+        callFn('claimCourse', courier.token, { courseId }),
+        callFn('claimCourse', rival.token, { courseId }),
+      ])
+      assert.deepEqual([a.status, b.status].sort(), [200, 409])
+      if (a.status !== 200) [courier, rival] = [rival, courier]
+    })
+    it('le code ne passe pas avant la remise', async () =>
+      assert.equal((await callFn('deliverCourse', courier.token, { courseId, code: '0000' })).status, 400))
+    it('seul le boutiquier confirme la remise', async () => {
+      assert.equal((await callFn('confirmPickup', courier.token, { courseId })).status, 403)
+      assert.equal((await callFn('confirmPickup', seller.token, { courseId })).status, 200)
+    })
+    it('code faux refusé, bon code accepté, montant renvoyé', async () => {
+      const priv = await fetch(`${FS}/requests/${reqId}/private/delivery`, { headers: { authorization: `Bearer ${repairer.token}` } }).then(
+        json,
+      )
+      const code = priv.fields.code.stringValue as string
+      const bad = code === '0000' ? '1111' : '0000'
+      const wrong = await callFn('deliverCourse', courier.token, { courseId, code: bad })
+      assert.equal(wrong.body.result.ok, false)
+      const ok = await callFn('deliverCourse', courier.token, { courseId, code })
+      assert.equal(ok.body.result.ok, true)
+      assert.equal(ok.body.result.amountToCollect, 20500)
+    })
+    it('le boutiquier confirme l’argent reçu : course clôturée', async () => {
+      assert.equal((await callFn('confirmPayment', seller.token, { courseId })).status, 200)
+      const r = await fetch(`${FS}/requests/${reqId}`, { headers: { authorization: `Bearer ${repairer.token}` } }).then(json)
+      assert.equal(r.fields.status.stringValue, 'cloturee')
+    })
+    it('le réparateur note une seule fois', async () => {
+      assert.equal((await callFn('rateCourier', repairer.token, { courseId, stars: 5 })).status, 200)
+      assert.equal((await callFn('rateCourier', repairer.token, { courseId, stars: 1 })).status, 409)
+    })
+  },
+)
