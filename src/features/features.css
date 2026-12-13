@@ -385,3 +385,10 @@
   font-weight: 800;
   letter-spacing: 0.08em;
 }
+
+.login-error {
+  align-self: center;
+  color: var(--no);
+  font-weight: 700;
+  font-size: 15px;
+}
