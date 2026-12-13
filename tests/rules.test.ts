@@ -70,3 +70,90 @@ describe('firestore.rules — données serveur', () => {
   it('journal des identifications illisible côté client', async () => assert.equal((await fetch(`${FS}/identifications`)).status, 403))
   it('compteurs de limite illisibles côté client', async () => assert.equal((await fetch(`${FS}/rateLimits`)).status, 403))
 })
+
+// ── Demandes ─────────────────────────────────────────────────────────────
+type Fields = Record<string, unknown>
+const DOC_ROOT = `projects/${PROJECT}/databases/(default)/documents`
+
+async function profile(phone: string, role: string, extra: Fields = {}) {
+  const u = await signIn(phone)
+  const fields = { role: S(role), firstName: S('T'), lastName: S('T'), name: S('T'), phone: S(phone), place: S('21'), ...extra }
+  const status = await fetch(`${FS}/users/${u.uid}`, {
+    method: 'PATCH',
+    headers: { 'content-type': 'application/json', authorization: `Bearer ${u.token}` },
+    body: JSON.stringify({ fields }),
+  }).then((r) => r.status)
+  assert.equal(status, 200, `profil ${role}`)
+  return u
+}
+
+/** Écrit avec createdAt/updatedAt = heure serveur (équivalent de serverTimestamp()). */
+function commit(token: string, path: string, fields: Fields, opts: { exists?: boolean; mask?: string[] } = {}) {
+  const write: Record<string, unknown> = {
+    update: { name: `${DOC_ROOT}/${path}`, fields },
+    updateTransforms: [
+      ...(opts.mask ? [] : [{ fieldPath: 'createdAt', setToServerValue: 'REQUEST_TIME' }]),
+      { fieldPath: 'updatedAt', setToServerValue: 'REQUEST_TIME' },
+    ],
+  }
+  if (opts.mask) write.updateMask = { fieldPaths: opts.mask }
+  if (opts.exists !== undefined) write.currentDocument = { exists: opts.exists }
+  return fetch(`${FS.replace('/documents', '/documents:commit')}`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
+    body: JSON.stringify({ writes: [write] }),
+  }).then((r) => r.status)
+}
+
+const getDoc = (token: string, path: string) =>
+  fetch(`${FS}/${path}`, { headers: { authorization: `Bearer ${token}` } }).then((r) => r.status)
+
+describe('firestore.rules — requests', () => {
+  let repairer: { uid: string; token: string }
+  let appleSeller: { uid: string; token: string }
+  let samsungSeller: { uid: string; token: string }
+  const reqId = `r${Date.now()}`
+  const request = () => ({
+    repairerUid: S(repairer.uid),
+    repairerName: S('T'),
+    repairerPlace: S('21'),
+    brandId: S('apple'),
+    modelId: S('apple-iphone-xr'),
+    modelName: S('iPhone XR'),
+    partId: S('screen'),
+    photoUrl: { nullValue: null },
+    voiceNoteUrl: { nullValue: null },
+    status: S('envoyee'),
+  })
+
+  before(async () => {
+    // Le catalogue (pièce « screen ») est requis : seed via l'API admin de l'émulateur.
+    await fetch(`${FS}/parts/screen`, {
+      method: 'PATCH',
+      headers: { 'content-type': 'application/json', authorization: 'Bearer owner' },
+      body: JSON.stringify({ fields: { name: S('Écran'), order: { integerValue: 0 } } }),
+    })
+    repairer = await profile('+221770000010', 'repairer')
+    appleSeller = await profile('+221770000011', 'seller', { brands: { arrayValue: { values: [S('apple')] } } })
+    samsungSeller = await profile('+221770000012', 'seller', { brands: { arrayValue: { values: [S('samsung')] } } })
+  })
+
+  it('le réparateur crée une demande valide', async () =>
+    assert.equal(await commit(repairer.token, `requests/${reqId}`, request(), { exists: false }), 200))
+  it('refuse une demande créée par un boutiquier', async () =>
+    assert.equal(
+      await commit(appleSeller.token, `requests/x${reqId}`, { ...request(), repairerUid: S(appleSeller.uid) }, { exists: false }),
+      403,
+    ))
+  it('refuse une place qui n’est pas celle du profil', async () =>
+    assert.equal(await commit(repairer.token, `requests/y${reqId}`, { ...request(), repairerPlace: S('99') }, { exists: false }), 403))
+  it('refuse un statut initial autre que « envoyee »', async () =>
+    assert.equal(await commit(repairer.token, `requests/z${reqId}`, { ...request(), status: S('livree') }, { exists: false }), 403))
+  it('le boutiquier de la marque lit la demande', async () => assert.equal(await getDoc(appleSeller.token, `requests/${reqId}`), 200))
+  it('un boutiquier d’une autre marque ne la lit pas', async () =>
+    assert.equal(await getDoc(samsungSeller.token, `requests/${reqId}`), 403))
+  it('le réparateur ne peut pas se déclarer livré', async () =>
+    assert.equal(await commit(repairer.token, `requests/${reqId}`, { status: S('livree') }, { mask: ['status'] }), 403))
+  it('le réparateur annule sa demande', async () =>
+    assert.equal(await commit(repairer.token, `requests/${reqId}`, { status: S('annulee') }, { mask: ['status'] }), 200))
+})
