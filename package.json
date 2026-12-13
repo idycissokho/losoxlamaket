@@ -11,7 +11,7 @@
     "check:voix": "node scripts/check-voix.ts",
     "seed": "node scripts/seed-catalog.ts",
     "icons": "node scripts/make-icons.ts",
-    "emulators": "firebase emulators:start --project demo-piecevite --import=.emulator-data --export-on-exit=.emulator-data",
+    "emulators": "npm --prefix functions run build && firebase emulators:start --project demo-piecevite --import=.emulator-data --export-on-exit=.emulator-data",
     "typecheck": "tsc -b",
     "test:rules": "firebase emulators:exec --only auth,firestore --project demo-piecevite 'node --test tests/rules.test.ts'",
     "test:rules:local": "node --test tests/rules.test.ts",
