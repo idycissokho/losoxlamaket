@@ -3,7 +3,8 @@ import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { useNavigate } from 'react-router'
 import { RecaptchaVerifier, signInWithPhoneNumber, type ConfirmationResult } from 'firebase/auth'
-import { auth } from '../../lib/firebase'
+import { auth, USE_EMULATORS } from '../../lib/firebase'
+import { DevSmsCode } from './DevSmsCode'
 import { announce } from '../../lib/audio'
 import { p } from '../../lib/phrases'
 import { playSound } from '../../lib/sounds'
@@ -156,6 +157,7 @@ function CodeStep({ phone, confirm, onBack }: { phone: string; confirm: Confirma
           </motion.span>
         ))}
       </div>
+      {import.meta.env.DEV && USE_EMULATORS && <DevSmsCode phone={phone} onUse={onCode} />}
       <NumPad value={code} onChange={onCode} maxLength={CODE_LEN} />
       {busy && (
         <div className="dots" aria-label="Vérification">

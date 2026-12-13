@@ -1,15 +1,18 @@
-// Sous-titre de l'annonce en cours : wolof en grand, français en petit.
-import { useEffect, useState } from 'react'
+// Bandeau du bas : texte wolof de l'écran (en grand) + français (en petit), toujours visible.
+// Le haut-parleur lit le texte en wolof (enregistrements uniquement, §6 bis).
+import { useSyncExternalStore } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
-import { onSubtitle, type Subtitle } from '../lib/audio'
+import { currentSubtitle, isPlaying, onPlaying, onSubtitle, replay, stop } from '../lib/audio'
+import { spring } from '../motion/variants'
 import { IconSpeaker } from './icons'
 
 export function SubtitleBar() {
-  const [sub, setSub] = useState<Subtitle | null>(null)
-  useEffect(() => onSubtitle(setSub), [])
+  // useSyncExternalStore : l'écran peut annoncer avant que ce bandeau soit monté.
+  const sub = useSyncExternalStore(onSubtitle, currentSubtitle)
+  const playing = useSyncExternalStore(onPlaying, isPlaying)
   return (
-    <div className="subtitle-wrap" aria-live="polite">
-      <AnimatePresence>
+    <div className="subtitle-wrap">
+      <AnimatePresence mode="wait">
         {sub && (
           <motion.div
             key={sub.wo}
@@ -19,8 +22,18 @@ export function SubtitleBar() {
             exit={{ opacity: 0, y: 24 }}
             transition={{ duration: 0.2 }}
           >
-            <IconSpeaker size={22} className="gold-text" />
-            <div>
+            <motion.button
+              type="button"
+              className={`subtitle-play${playing ? ' is-playing' : ''}`}
+              aria-label={playing ? 'Arrêter' : 'Écouter'}
+              aria-pressed={playing}
+              whileTap={{ scale: 0.9 }}
+              transition={spring}
+              onClick={() => (playing ? stop() : replay())}
+            >
+              <IconSpeaker size={28} />
+            </motion.button>
+            <div aria-live="polite">
               <div className="subtitle-wo" lang="wo">
                 {sub.wo}
               </div>
