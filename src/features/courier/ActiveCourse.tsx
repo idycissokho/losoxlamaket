@@ -1,4 +1,4 @@
-// Course en cours : « Prendre à Place 32 → Livrer à Place 14 » en très gros (§9 bis),
+// Course en cours : trajet visuel boutique (Place 32) ── coursier ──▶ atelier (Place 14) en très gros (§9 bis),
 // puis montant à encaisser et saisie du code à 4 chiffres (§11).
 import { useEffect, useRef } from 'react'
 import { motion } from 'motion/react'
@@ -7,10 +7,10 @@ import { useCourse, useUser } from '../../lib/courses'
 import { PART_LABELS } from '../../lib/parts'
 import { p } from '../../lib/phrases'
 import { AudioHint } from '../../components/AudioHint'
-import { Avatar } from '../../components/Avatar'
 import { CodeEntry } from '../../components/CodeEntry'
 import { PartIcon } from '../../components/PartIcon'
-import { IconPlace, IconSeller, IconRepairer } from '../../components/icons'
+import { CourseRoute } from '../../components/CourseRoute'
+import { IconSeller } from '../../components/icons'
 
 export function ActiveCourse({ courseId, onDelivered }: { courseId: string; onDelivered: (amount: number) => void }) {
   const { value: course } = useCourse(courseId)
@@ -41,31 +41,23 @@ export function ActiveCourse({ courseId, onDelivered }: { courseId: string; onDe
 
   return (
     <div className="active-course">
-      <div className="route">
-        <div className={`route-stop${pickedUp ? ' is-done' : ' is-current'}`}>
-          <IconSeller size={30} />
-          <Avatar url={seller?.photoUrl} />
-          <div className="route-text">
-            <span className="label">{course.sellerName}</span>
-            <span className="route-place">
-              <IconPlace size={30} /> {course.pickupPlace}
-            </span>
-          </div>
-          <AudioHint segments={[p('demci'), { name: course.sellerUid }, p('bereb'), { digits: course.pickupPlace }]} auto={false} />
-        </div>
-        <motion.div className="route-arrow" animate={{ y: [0, 6, 0] }} transition={{ repeat: Infinity, duration: 1.2 }} aria-hidden="true">
-          ↓
-        </motion.div>
-        <div className={`route-stop${pickedUp ? ' is-current' : ''}`}>
-          <IconRepairer size={30} />
-          <Avatar url={repairer?.photoUrl} />
-          <div className="route-text">
-            <span className="label">{course.repairerName}</span>
-            <span className="route-place">
-              <IconPlace size={30} /> {course.dropoffPlace}
-            </span>
-          </div>
-          <AudioHint segments={[p('yobbu'), { name: course.repairerUid }, p('bereb'), { digits: course.dropoffPlace }]} auto={false} />
+      <div className="card course-route-card">
+        <CourseRoute
+          from={{ name: course.sellerName, photoUrl: seller?.photoUrl, place: course.pickupPlace }}
+          to={{ name: course.repairerName, photoUrl: repairer?.photoUrl, place: course.dropoffPlace }}
+          leg={pickedUp ? 'dropoff' : 'pickup'}
+          partId={course.partId}
+        />
+        <div className="course-route-foot">
+          {/* Étape en cours dite en wolof : « Demal ci … bërëb … » puis « Yóbbu ko ci … bërëb … ». */}
+          <AudioHint
+            segments={
+              pickedUp
+                ? [p('yobbu'), { name: course.repairerUid }, p('bereb'), { digits: course.dropoffPlace }]
+                : [p('demci'), { name: course.sellerUid }, p('bereb'), { digits: course.pickupPlace }]
+            }
+            auto={false}
+          />
         </div>
       </div>
 

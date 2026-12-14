@@ -294,6 +294,7 @@ Police sans-serif très lisible (ex. Inter ou Nunito), corps ≥ 17 px, chiffres
 - Les places sont dans **un bâtiment**, chacune porte un **numéro**. C'est la seule information de localisation nécessaire au MVP.
 - Chaque utilisateur enregistre son numéro de place (et l'étage / le couloir si besoin) une fois, au profil.
 - L'écran du coursier affiche en très gros : « Prendre à **Place 32** → Livrer à **Place 14** ».
+- **Trajet visuel** (`CourseRoute`, même dessin pour le coursier, le boutiquier qui livre et le réparateur) : boutique (photo, place en ≥ 40 px) ── route pointillée ──▶ atelier. Aller chercher : la boutique est la cible (anneau bleu qui pulse). Apporter : boutique cochée verte, le coursier roule avec la pièce vers l'atelier. Transform/opacity seulement, 60 i/s mesurés à CPU ×4.
 - Pas d'utilisation des caméras de surveillance du bâtiment (accès non garanti, données sensibles, pas nécessaire).
 - v2 : plan schématique dessiné du bâtiment avec les places numérotées.
 

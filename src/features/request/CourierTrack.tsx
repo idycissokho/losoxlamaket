@@ -3,17 +3,20 @@ import { useEffect, useRef, useState } from 'react'
 import { motion } from 'motion/react'
 import { FirebaseError } from 'firebase/app'
 import { announce } from '../../lib/audio'
-import { rateCourier, useUser } from '../../lib/courses'
+import { rateCourier, useCourse, useUser } from '../../lib/courses'
 import { p } from '../../lib/phrases'
 import type { PartRequest } from '../../lib/requests'
 import { playSound } from '../../lib/sounds'
 import { AudioHint } from '../../components/AudioHint'
 import { Avatar } from '../../components/Avatar'
+import { CourseRoute } from '../../components/CourseRoute'
 import { Stars } from '../../components/Stars'
 import { IconCheck, IconCourier } from '../../components/icons'
 
 export function CourierTrack({ request }: { request: PartRequest }) {
   const { value: courier } = useUser(request.courierUid)
+  const { value: course } = useCourse(request.courseId)
+  const { value: seller } = useUser(course?.sellerUid)
   const prev = useRef(request.status)
   const [stars, setStars] = useState(0)
   const [rated, setRated] = useState(false)
@@ -60,6 +63,15 @@ export function CourierTrack({ request }: { request: PartRequest }) {
         )}
         {request.courierUid && <AudioHint segments={[p('vient'), { name: request.courierUid }]} auto={false} />}
       </div>
+      {/* Où en est la pièce : le coursier va à la boutique, puis roule vers moi. */}
+      {course && !delivered && (
+        <CourseRoute
+          from={{ name: course.sellerName, photoUrl: seller?.photoUrl, place: course.pickupPlace }}
+          to={{ place: course.dropoffPlace }}
+          leg={course.status === 'piece_recuperee' ? 'dropoff' : 'pickup'}
+          partId={course.partId}
+        />
+      )}
       {delivered && request.courseId && (
         <div className="rate">
           {rated ? <IconCheck size={30} className="ok-text" /> : <AudioHint segments={[p('noter')]} auto={false} />}
