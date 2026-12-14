@@ -15,16 +15,18 @@ import { AlarmGate } from '../../components/AlarmGate'
 import { AudioHint } from '../../components/AudioHint'
 import { BrandBadge } from '../../components/BrandBadge'
 import { Header } from '../../components/Header'
-import { IconCheck, IconClose, IconCourier, IconHourglass, IconSeller, IconSpeaker } from '../../components/icons'
+import { IconBell, IconCheck, IconClose, IconCourier, IconHistory, IconHourglass, IconSeller, IconSpeaker } from '../../components/icons'
 import { listItem } from '../../motion/variants'
 import { OfferSheet } from './OfferSheet'
 import { PrepareCard } from './PrepareCard'
 import { RequestVisual } from './RequestVisual'
 import './seller.css'
-import { RoleCard } from '../../components/RoleBadge'
 import { setOnline } from '../../lib/presence'
 import { notifyLocal, VIBRATE } from '../../lib/notify'
-import { HistoryLink } from '../../components/HistoryLink'
+import { DayCard } from '../../components/home/DayCard'
+import { Section } from '../../components/home/Section'
+import { CourseRow } from '../../components/home/Rows'
+import { isToday, useMyCourses } from '../../lib/courses'
 
 function newRequestAnnouncement(r: PartRequest): Segment[] {
   return [p('nouvelle'), { tech: PART_LABELS[r.partId] ?? r.partId }, { tech: r.modelName }, p('bereb'), { digits: r.repairerPlace }]
@@ -39,6 +41,9 @@ export function SellerHome() {
   const partPhoto = (id: string) => parts.find((pt) => pt.id === id)?.photo
   const mine = brands.filter((b) => profile?.brands?.includes(b.id))
   const offline = profile?.online === false
+  const { value: sales } = useMyCourses('sellerUid', user?.uid)
+  const soldToday = sales.filter((c) => isToday(c.createdAt))
+  const recent = sales.filter((c) => c.status === 'livree' || c.status === 'cloturee').slice(0, 3)
 
   // Nouvelles demandes (pas celles déjà là au chargement) : alarme, puis annonce wolof, halo pulsé.
   // Appli en arrière-plan : notification du téléphone en plus (même tag que le push, pas de doublon).
@@ -93,82 +98,100 @@ export function SellerHome() {
   return (
     <>
       <Header />
-      <main className="screen">
-        <RoleCard />
-        <HistoryLink />
-        <div className="step-head">
-          <div className="brand-row" aria-label="Mes marques">
-            {mine.slice(0, 4).map((b) => (
-              <BrandBadge key={b.id} brand={b} size={40} />
-            ))}
-          </div>
-        </div>
+      <main className="screen home">
+        <DayCard
+          value={soldToday.reduce((t, c) => t + c.piecePrice, 0).toLocaleString('fr-FR')}
+          unit="F"
+          label="Ventes du jour"
+          side={
+            <>
+              <IconCheck size={22} /> {soldToday.length}
+            </>
+          }
+          voice={[p('ventes_jour'), { amount: soldToday.reduce((t, c) => t + c.piecePrice, 0) }]}
+          action={
+            <div className="brand-row day-brands" aria-label="Mes marques">
+              {mine.slice(0, 5).map((b) => (
+                <BrandBadge key={b.id} brand={b} size={36} />
+              ))}
+            </div>
+          }
+        />
         <AlarmGate />
 
         {accepted.length > 0 && (
-          <section className="prepare-section" aria-label="À préparer">
-            <div className="section-head">
-              <IconCheck size={26} className="ok-text" />
-              <h2>À préparer</h2>
-              <AudioHint segments={[p('prepare')]} auto={false} />
-            </div>
+          <Section icon={<IconCheck size={26} />} title="En cours" count={accepted.length} tone="ok" voice={[p('prepare')]}>
             {accepted.map((r) => (
               <PrepareCard key={r.id} request={r} partPhoto={partPhoto(r.partId)} />
             ))}
-          </section>
+          </Section>
         )}
 
-        {offline && user && profile ? (
-          <div className="card empty-state offline-card">
-            <span className="online-dot" aria-hidden="true" />
-            <strong>Hors ligne</strong>
-            <motion.button
-              type="button"
-              className="btn btn-primary btn-wide"
-              whileTap={{ scale: 0.95 }}
-              onClick={async () => {
-                await setOnline(user.uid, profile, true)
-                void playSound('success')
-                void announce([p('en_ligne')])
-              }}
-            >
-              <span className="online-dot is-green" aria-hidden="true" /> En ligne
-            </motion.button>
-          </div>
-        ) : !ready ? (
-          <div className="dots">
-            <span />
-            <span />
-            <span />
-          </div>
-        ) : requests.length === 0 ? (
-          <div className="card empty-state">
-            <motion.span animate={{ rotate: [0, 180, 180, 360] }} transition={{ repeat: Infinity, duration: 2.4 }}>
-              <IconHourglass size={44} style={{ color: 'var(--wait)' }} />
-            </motion.span>
-            <AudioHint segments={[p('nouvelle')]} auto={false} />
-          </div>
-        ) : (
-          <ul className="inbox">
-            <AnimatePresence initial={false}>
-              {requests.map((r) => (
-                <motion.li
-                  key={r.id}
-                  layout
-                  variants={listItem}
-                  initial={fresh.has(r.id) ? { opacity: 0, y: -60, scale: 0.9 } : 'initial'}
-                  animate={
-                    fresh.has(r.id)
-                      ? { opacity: 1, y: 0, scale: 1, transition: { type: 'spring', stiffness: 420, damping: 22 } }
-                      : 'animate'
-                  }
-                  exit="exit"
-                >
-                  <InboxCard request={r} fresh={fresh.has(r.id)} partPhoto={partPhoto(r.partId)} />
-                </motion.li>
+        <Section icon={<IconBell size={26} />} title="Demandes" count={requests.length} voice={[p('demandes_recues')]}>
+          {offline && user && profile ? (
+            <div className="card empty-state offline-card">
+              <span className="online-dot" aria-hidden="true" />
+              <strong>Hors ligne</strong>
+              <motion.button
+                type="button"
+                className="btn btn-primary btn-wide"
+                whileTap={{ scale: 0.95 }}
+                onClick={async () => {
+                  await setOnline(user.uid, profile, true)
+                  void playSound('success')
+                  void announce([p('en_ligne')])
+                }}
+              >
+                <span className="online-dot is-green" aria-hidden="true" /> En ligne
+              </motion.button>
+            </div>
+          ) : !ready ? (
+            <div className="dots">
+              <span />
+              <span />
+              <span />
+            </div>
+          ) : requests.length === 0 ? (
+            <div className="card empty-state">
+              <motion.span animate={{ rotate: [0, 180, 180, 360] }} transition={{ repeat: Infinity, duration: 2.4 }}>
+                <IconHourglass size={44} style={{ color: 'var(--wait)' }} />
+              </motion.span>
+              <AudioHint segments={[p('nouvelle')]} auto={false} />
+            </div>
+          ) : (
+            <ul className="inbox">
+              <AnimatePresence initial={false}>
+                {requests.map((r) => (
+                  <motion.li
+                    key={r.id}
+                    layout
+                    variants={listItem}
+                    initial={fresh.has(r.id) ? { opacity: 0, y: -60, scale: 0.9 } : 'initial'}
+                    animate={
+                      fresh.has(r.id)
+                        ? { opacity: 1, y: 0, scale: 1, transition: { type: 'spring', stiffness: 420, damping: 22 } }
+                        : 'animate'
+                    }
+                    exit="exit"
+                  >
+                    <InboxCard request={r} fresh={fresh.has(r.id)} partPhoto={partPhoto(r.partId)} />
+                  </motion.li>
+                ))}
+              </AnimatePresence>
+            </ul>
+          )}
+        </Section>
+
+        {recent.length > 0 && (
+          <Section icon={<IconHistory size={26} />} title="Récent" voice={[p('recent')]} more="/historique">
+            <ul className="tx-list">
+              {recent.map((c) => (
+                <li key={c.id}>
+                  <CourseRow course={c} role="seller" />
+                </li>
               ))}
-            </AnimatePresence>
-          </ul>
+            </ul>
+          </Section>
         )}
       </main>
     </>

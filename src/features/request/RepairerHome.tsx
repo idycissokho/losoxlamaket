@@ -10,23 +10,44 @@ import { AudioHint } from '../../components/AudioHint'
 import { BrandBadge } from '../../components/BrandBadge'
 import { Circle } from '../../components/Circle'
 import { NotifyButton } from '../../components/NotifyButton'
-import { IconBolt, IconCamera, IconHourglass, IconPhone } from '../../components/icons'
+import { IconBolt, IconCamera, IconHistory, IconHourglass, IconPhone } from '../../components/icons'
 import { spring } from '../../motion/variants'
-import { RoleCard } from '../../components/RoleBadge'
+import { DayCard } from '../../components/home/DayCard'
+import { Section } from '../../components/home/Section'
+import { RequestRow } from '../../components/home/Rows'
 
 export function RepairerHome() {
   const nav = useNavigate()
   const { user } = useSession()
   const { brands } = useBrands()
   const { requests } = useMyRequests(user?.uid)
-  const active = requests.filter((r) => ACTIVE.includes(r.status)).length
+  const active = requests.filter((r) => ACTIVE.includes(r.status))
+  const recent = requests.filter((r) => !ACTIVE.includes(r.status)).slice(0, 3)
   return (
     <>
       <Header />
-      <main className="screen">
-        <RoleCard />
+      <main className="screen home">
+        <DayCard
+          value={String(active.length)}
+          label="En cours"
+          side={<IconHourglass size={26} />}
+          voice={[p('mes_demandes'), { digits: String(active.length) }]}
+        />
+
+        {active.length > 0 && (
+          <Section icon={<IconHourglass size={26} />} title="En cours" count={active.length} tone="move" voice={[p('en_cours')]}>
+            <ul className="tx-list">
+              {active.map((r) => (
+                <li key={r.id}>
+                  <RequestRow request={r} />
+                </li>
+              ))}
+            </ul>
+          </Section>
+        )}
+
         <div className="step-head">
-          <h1 className="title">Demander</h1>
+          <h2 className="title">Demander</h2>
           <AudioHint segments={[p('demander')]} />
         </div>
         <Circle
@@ -56,12 +77,20 @@ export function RepairerHome() {
           <Link to="/identifier" className="btn btn-wide">
             <IconCamera size={28} className="gold-text" /> Photo
           </Link>
-          <Link to="/demandes" className="btn btn-wide home-history">
-            <IconHourglass size={26} className="gold-text" /> Demandes
-            {active > 0 && <span className="count-badge">{active}</span>}
-          </Link>
         </div>
         <NotifyButton />
+
+        {recent.length > 0 && (
+          <Section icon={<IconHistory size={26} />} title="Récent" voice={[p('recent')]} more="/historique">
+            <ul className="tx-list">
+              {recent.map((r) => (
+                <li key={r.id}>
+                  <RequestRow request={r} />
+                </li>
+              ))}
+            </ul>
+          </Section>
+        )}
       </main>
     </>
   )

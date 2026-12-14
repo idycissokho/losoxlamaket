@@ -106,7 +106,8 @@
   position: fixed;
   left: 0;
   right: 0;
-  bottom: calc(12px + env(safe-area-inset-bottom));
+  /* Au-dessus de la barre du bas quand elle est là. */
+  bottom: calc(12px + var(--tabbar-h, 0px) + env(safe-area-inset-bottom));
   display: flex;
   justify-content: center;
   pointer-events: none;
@@ -940,12 +941,292 @@
   }
 }
 
-.history-link-row {
+/* ── Barre du bas (Accueil · Historique · Profil), comme Wave ── */
+.tabbar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  /* Sous les fenêtres (prix, zoom photo : 50-60) et le bandeau wolof (50) : jamais de bouton caché. */
+  z-index: 45;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  background: var(--white);
+  border-top: 2px solid var(--gold-light);
+  padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+}
+.tab {
+  position: relative;
+  min-height: 60px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  color: var(--gold-deep);
+  text-decoration: none;
+  font-weight: 700;
+  font-size: 15px;
+  border-radius: 16px;
+}
+.tab svg,
+.tab-label {
+  position: relative;
+}
+.tab.is-active {
+  color: var(--ink);
+  font-weight: 900;
+}
+.tab-pill {
+  position: absolute;
+  inset: 2px 10%;
+  border-radius: 16px;
+  background: var(--gold-soft);
+  border: 2px solid var(--gold);
+}
+
+/* ── Carte du jour (haut de l'accueil) ── */
+.day-card {
+  border: 2px solid var(--gold-light);
+  border-left: 8px solid var(--role);
+  border-radius: var(--radius);
+  background: var(--white);
+  padding: 12px 14px;
+  display: grid;
+  gap: 10px;
+  box-shadow: 0 4px 14px rgb(43 29 14 / 6%);
+}
+.day-top {
   display: flex;
   align-items: center;
   gap: 10px;
 }
-.history-link {
+.day-who {
   flex: 1;
+  display: flex;
+  align-items: center;
   gap: 10px;
+  color: var(--ink);
+  text-decoration: none;
+  min-width: 0;
+}
+.day-avatar {
+  position: relative;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  border: 3px solid var(--role);
+  display: grid;
+  place-items: center;
+  background: var(--gold-soft);
+  flex: none;
+}
+.day-avatar img {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+}
+.day-dot {
+  position: absolute;
+  right: -6px;
+  bottom: -6px;
+}
+.day-names {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.day-role {
+  font-weight: 900;
+  font-size: 20px;
+}
+.day-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 16px;
+}
+.day-place {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-weight: 900;
+  color: var(--gold-deep);
+}
+.day-figure {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border-top: 2px dashed var(--gold-light);
+  padding-top: 10px;
+}
+.day-value-wrap {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+.day-label {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--gold-deep);
+}
+.day-value {
+  font-size: 40px;
+  font-weight: 900;
+  line-height: 1.05;
+  font-variant-numeric: tabular-nums;
+}
+.day-value small {
+  font-size: 22px;
+  color: var(--gold-accent);
+}
+.day-side {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 22px;
+  font-weight: 900;
+  color: var(--ok);
+}
+.day-switch {
+  min-height: 56px;
+  border-radius: 999px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  font-weight: 900;
+  font-size: 18px;
+  border: 3px solid;
+  background: var(--white);
+}
+.day-switch.is-on {
+  border-color: var(--ok);
+  color: var(--ok);
+}
+.day-switch.is-off {
+  border-color: var(--no);
+  color: var(--no);
+}
+.day-switch-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.day-brands {
+  flex-wrap: wrap;
+}
+
+/* ── Sections de l'accueil ── */
+.home-section {
+  display: grid;
+  gap: 10px;
+}
+.home-section-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+}
+.home-section-head h2 {
+  margin: 0;
+  font-size: 21px;
+  font-weight: 900;
+}
+.home-section-icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--gold-soft);
+  color: var(--gold-accent);
+}
+.tone-ok .home-section-icon {
+  color: var(--ok);
+}
+.tone-move .home-section-icon {
+  color: var(--move);
+}
+.home-section-head .see-all {
+  margin-left: auto;
+  min-height: 48px;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 2px solid var(--gold);
+  color: var(--ink);
+  font-weight: 800;
+  text-decoration: none;
+}
+
+/* ── Lignes d'historique (transactions) ── */
+.tx-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.tx-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  min-height: 72px;
+  border-radius: var(--radius);
+  border: 2px solid var(--gold-light);
+  background: var(--white);
+  color: var(--ink);
+  text-decoration: none;
+}
+.tx-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--gold-soft);
+  flex: none;
+}
+.tx-main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.tx-title {
+  font-size: 18px;
+}
+.tx-sub {
+  font-size: 15px;
+  color: var(--gold-deep);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tx-time {
+  font-size: 14px;
+  color: var(--gold-deep);
+  font-variant-numeric: tabular-nums;
+}
+.tx-side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+}
+.tx-amount {
+  font-size: 19px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.tx-amount.is-in {
+  color: var(--ok);
+}
+.tx-amount.is-out {
+  color: var(--ink);
 }

@@ -112,6 +112,13 @@ export const IconHourglass = (p: P) => (
     <path d="M7 3h10M7 21h10M8 3c0 5 8 5 8 9s-8 4-8 9M16 3c0 5-8 5-8 9" />
   </Svg>
 )
+/** Accueil (barre du bas). */
+export const IconHome = (p: P) => (
+  <Svg {...p}>
+    <path d="M3 11l9-7 9 7" />
+    <path d="M5 10v10h5v-6h4v6h5V10" />
+  </Svg>
+)
 /** Historique : horloge avec flèche de retour. */
 export const IconHistory = (p: P) => (
   <Svg {...p}>

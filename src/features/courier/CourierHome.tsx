@@ -18,17 +18,18 @@ import { AudioHint } from '../../components/AudioHint'
 import { Confetti } from '../../components/Confetti'
 import { Header } from '../../components/Header'
 import { PartIcon } from '../../components/PartIcon'
-import { IconCheck, IconClose, IconCourier, IconHourglass, IconPlace } from '../../components/icons'
+import { IconBell, IconCheck, IconClose, IconCourier, IconHistory, IconHourglass, IconPlace } from '../../components/icons'
 import { listItem, spring } from '../../motion/variants'
 import { ActiveCourse } from './ActiveCourse'
 import './courier.css'
 import { RoleCard } from '../../components/RoleBadge'
 import { notifyLocal, VIBRATE } from '../../lib/notify'
-import { HistoryLink } from '../../components/HistoryLink'
+import { DayCard } from '../../components/home/DayCard'
+import { Section } from '../../components/home/Section'
+import { CourseRow } from '../../components/home/Rows'
 
 export function CourierHome() {
   const { user, profile } = useSession()
-  const [delivered, setDelivered] = useState<number | null>(null)
   const c = profile?.courier
   // Validation automatique (config/app) : un coursier inscrit « en attente » passe actif tout seul.
   const pending = c?.status === 'pending'
@@ -61,42 +62,18 @@ export function CourierHome() {
     )
   }
 
-  return (
-    <>
-      <Header />
-      <main className="screen">
-        <RoleCard />
-        <AlarmGate />
-        <AnimatePresence>
-          {delivered !== null && <DeliveredBanner key="ok" amount={delivered} onDone={() => setDelivered(null)} />}
-        </AnimatePresence>
-        {/* Courses en cours en haut ; les nouvelles courses restent toujours visibles dessous. */}
-        <MyCourses uid={user.uid} onDelivered={setDelivered} />
-        <Available uid={user.uid} available={c.available} />
-      </main>
-    </>
-  )
+  return <CourierActive uid={user.uid} available={c.available} />
 }
 
-function MyCourses({ uid, onDelivered }: { uid: string; onDelivered: (amount: number) => void }) {
+/** Accueil coursier, rangé comme Wave : carte du jour (gains + Disponible), En cours, Courses, Récent. */
+function CourierActive({ uid, available }: { uid: string; available: boolean }) {
+  const [delivered, setDelivered] = useState<number | null>(null)
   const { value: active } = useMyActiveCourses(uid)
-  return (
-    <AnimatePresence initial={false}>
-      {active.map((course) => (
-        <motion.div key={course.id} initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
-          <ActiveCourse course={course} onDelivered={onDelivered} />
-        </motion.div>
-      ))}
-    </AnimatePresence>
-  )
-}
-
-function Available({ uid, available }: { uid: string; available: boolean }) {
-  // Les courses ouvertes restent visibles même « Pas disponible » : « Prendre » le remet disponible.
   const { value: open, ready } = useOpenCourses(true)
   const { value: history } = useCourierHistory(uid)
   const today = history.filter((h) => isToday(h.deliveredAt) && (h.status === 'livree' || h.status === 'cloturee'))
   const earned = today.reduce((s, h) => s + (h.fee ?? 0), 0)
+  const recent = history.filter((h) => h.status === 'livree' || h.status === 'cloturee').slice(0, 3)
 
   // Nouvelle course : alarme puis « Am na yóbbu bu bees. Demal ci Boutique Fall, bërëb ñett ñaar ».
   const seen = useRef<Set<string> | null>(null)
@@ -115,8 +92,8 @@ function Available({ uid, available }: { uid: string; available: boolean }) {
     if (!o) return
     void announce([p('course'), p('demci'), { name: o.sellerUid }, p('bereb'), { digits: o.pickupPlace }], { alarm: 'course' })
     notifyLocal({
-      title: `🏃 Course +${o.fee} F`,
-      body: `📍 Place ${o.pickupPlace}`,
+      title: `🛵 Course +${o.fee} F`,
+      body: o.dropoffPlace ? `🏪 ${o.pickupPlace} → 🔧 ${o.dropoffPlace}` : `📍 Place ${o.pickupPlace}`,
       tag: `course-${o.id}`,
       url: '/',
       vibrate: VIBRATE.course,
@@ -131,59 +108,95 @@ function Available({ uid, available }: { uid: string; available: boolean }) {
 
   return (
     <>
-      <motion.button
-        type="button"
-        className={`availability ${available ? 'is-on' : 'is-off'}`}
-        whileTap={{ scale: 0.95 }}
-        transition={spring}
-        onClick={toggle}
-        aria-pressed={available}
-      >
-        <IconCourier size={64} />
-        <span>{available ? 'Disponible' : 'Pas disponible'}</span>
-      </motion.button>
-
-      <ul className="open-courses">
-        {!ready && (
-          <div className="dots">
-            <span />
-            <span />
-            <span />
-          </div>
-        )}
-        <AnimatePresence initial={false}>
-          {open.map((o) => (
-            <motion.li
-              key={o.id}
-              layout
-              variants={listItem}
-              initial={{ opacity: 0, y: -50, scale: 0.92 }}
-              animate={{ opacity: 1, y: 0, scale: 1, transition: { type: 'spring', stiffness: 420, damping: 22 } }}
-              exit="exit"
+      <Header />
+      <main className="screen home">
+        <DayCard
+          value={earned.toLocaleString('fr-FR')}
+          unit="F"
+          label="Gains du jour"
+          side={
+            <>
+              <IconCheck size={22} /> {today.length}
+            </>
+          }
+          voice={[p('gains_jour'), { amount: earned }]}
+          action={
+            <motion.button
+              type="button"
+              className={`day-switch ${available ? 'is-on' : 'is-off'}`}
+              whileTap={{ scale: 0.95 }}
+              transition={spring}
+              onClick={toggle}
+              aria-pressed={available}
             >
-              <OpenCourseCard course={o} />
-            </motion.li>
-          ))}
+              <span className="day-switch-dot" aria-hidden="true" />
+              <IconCourier size={26} />
+              {available ? 'Disponible' : 'Pas disponible'}
+            </motion.button>
+          }
+        />
+        <AlarmGate />
+        <AnimatePresence>
+          {delivered !== null && <DeliveredBanner key="ok" amount={delivered} onDone={() => setDelivered(null)} />}
         </AnimatePresence>
-        {ready && !open.length && (
-          <div className="card empty-state">
-            <motion.span animate={{ rotate: [0, 180, 180, 360] }} transition={{ repeat: Infinity, duration: 2.4 }}>
-              <IconHourglass size={40} style={{ color: 'var(--wait)' }} />
-            </motion.span>
-          </div>
-        )}
-      </ul>
 
-      <div className="card today-card">
-        <AudioHint segments={[p('jour'), { digits: String(today.length) }, { amount: earned }]} auto={false} />
-        <div className="today-stat">
-          <IconCheck size={24} className="ok-text" /> <b>{today.length}</b>
-        </div>
-        <div className="today-stat">
-          <b className="today-money">{earned.toLocaleString('fr-FR')}</b> F
-        </div>
-      </div>
-      <HistoryLink />
+        {active.length > 0 && (
+          <Section icon={<IconCourier size={26} />} title="En cours" count={active.length} tone="move" voice={[p('en_cours')]}>
+            <AnimatePresence initial={false}>
+              {active.map((course) => (
+                <motion.div key={course.id} initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
+                  <ActiveCourse course={course} onDelivered={setDelivered} />
+                </motion.div>
+              ))}
+            </AnimatePresence>
+          </Section>
+        )}
+
+        <Section icon={<IconBell size={26} />} title="Courses" count={open.length} voice={[p('courses_dispo')]}>
+          <ul className="open-courses">
+            {!ready && (
+              <div className="dots">
+                <span />
+                <span />
+                <span />
+              </div>
+            )}
+            <AnimatePresence initial={false}>
+              {open.map((o) => (
+                <motion.li
+                  key={o.id}
+                  layout
+                  variants={listItem}
+                  initial={{ opacity: 0, y: -50, scale: 0.92 }}
+                  animate={{ opacity: 1, y: 0, scale: 1, transition: { type: 'spring', stiffness: 420, damping: 22 } }}
+                  exit="exit"
+                >
+                  <OpenCourseCard course={o} />
+                </motion.li>
+              ))}
+            </AnimatePresence>
+            {ready && !open.length && (
+              <div className="card empty-state">
+                <motion.span animate={{ rotate: [0, 180, 180, 360] }} transition={{ repeat: Infinity, duration: 2.4 }}>
+                  <IconHourglass size={40} style={{ color: 'var(--wait)' }} />
+                </motion.span>
+              </div>
+            )}
+          </ul>
+        </Section>
+
+        {recent.length > 0 && (
+          <Section icon={<IconHistory size={26} />} title="Récent" voice={[p('recent')]} more="/historique">
+            <ul className="tx-list">
+              {recent.map((c) => (
+                <li key={c.id}>
+                  <CourseRow course={c} role="courier" />
+                </li>
+              ))}
+            </ul>
+          </Section>
+        )}
+      </main>
     </>
   )
 }
