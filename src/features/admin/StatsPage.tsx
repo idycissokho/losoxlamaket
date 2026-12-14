@@ -57,7 +57,7 @@ export function StatsPage() {
 
   return (
     <>
-      <Header back="/" />
+      <Header back="/admin" />
       <main className="screen">
         <div className="step-head">
           <IconBolt size={32} className="gold-text" />
@@ -229,7 +229,11 @@ function ConfigCard() {
     })
   }, [])
   const save = async () => {
-    await setDoc(doc(db, 'config', 'app'), { courseFee: Number(fee) || 0, newCourierCap: Number(cap) || 0, updatedAt: serverTimestamp() })
+    await setDoc(
+      doc(db, 'config', 'app'),
+      { courseFee: Number(fee) || 0, newCourierCap: Number(cap) || 0, updatedAt: serverTimestamp() },
+      { merge: true },
+    )
     setSaved(true)
     void playSound('success')
   }

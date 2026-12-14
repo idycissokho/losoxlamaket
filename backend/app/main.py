@@ -1,6 +1,7 @@
 """API PièceVite (FastAPI). Remplace les Cloud Functions pour rester sur l'offre gratuite de Firebase.
 Toute logique d'attribution, de code ou d'appel IA passe ici (CLAUDE.md §10.3, §15)."""
 
+import asyncio
 import hmac
 import logging
 
@@ -10,10 +11,12 @@ from fastapi.responses import JSONResponse
 from starlette.concurrency import run_in_threadpool
 
 from . import config
+from .auth import optional_uid
 from .errors import ApiError
 from .routes import CALLABLES, admin, courses, identify, media, requests, test_login  # noqa: F401  (enregistrement des appels)
 from .routes.courses import sweep_courses
 from .routes.requests import expire_requests
+from .services.events import record
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s %(message)s")
 log = logging.getLogger("piecevite")
@@ -55,9 +58,33 @@ async def call(name: str, request: Request) -> JSONResponse:
     except ValueError:  # corps vide ou JSON invalide
         body = {}
     data = body.get("data", body) if isinstance(body, dict) else {}
+    data = data if isinstance(data, dict) else {}
     # Le SDK Firestore est synchrone : on l'exécute hors de la boucle d'événements.
-    result = await run_in_threadpool(handler, request, data if isinstance(data, dict) else {})
+    try:
+        result = await run_in_threadpool(handler, request, data)
+    except ApiError as e:
+        _journal(name, request, data, error=e.status)
+        raise
+    _journal(name, request, data, result=result)
     return JSONResponse({"result": result})
+
+
+_pending: set[asyncio.Task] = set()
+
+
+def _journal(name: str, request: Request, data: dict, result=None, error: str | None = None) -> None:
+    """Journal du tableau de bord, en arrière-plan : la réponse part sans l'attendre."""
+
+    def run() -> None:
+        try:
+            uid = optional_uid(request)
+        except ApiError:
+            uid = None
+        record(name, uid, data, result, error)
+
+    task = asyncio.create_task(run_in_threadpool(run))
+    _pending.add(task)
+    task.add_done_callback(_pending.discard)
 
 
 @app.post("/tasks/expire")

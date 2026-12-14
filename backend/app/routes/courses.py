@@ -12,6 +12,7 @@ from ..errors import ApiError
 from ..firebase import DELETE_FIELD, SERVER_TIMESTAMP, Increment, db, log
 from ..logic.code import verify_code
 from ..logic.rules import COURIER_TIMEOUT_SECONDS, COURIER_WAIT_SECONDS, MAX_CODE_ATTEMPTS, can_carry, is_present, is_valid_stars, next_rating, tick_action
+from ..services.events import record_system
 from ..services.push import send_to_users
 from . import callable_
 from .util import config_value, get_or_404, require_id
@@ -118,6 +119,8 @@ def _apply_tick(tx, ref, req_ref, course_id: str, c: dict, action: str | None) -
 
 def _after_tick(course_id: str, c: dict, action: str | None) -> None:
     """Alertes après l'action (hors transaction)."""
+    if action:
+        record_system(f"auto_{action}", courseId=course_id, requestId=c.get("requestId"))
     if action in ("open", "remind"):
         _alert_couriers(course_id, c)
     if action in ("remind", "expire"):

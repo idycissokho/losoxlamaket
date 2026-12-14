@@ -50,4 +50,4 @@ def test_login(request: Request, data: dict) -> dict:
         uid = fb_auth.create_user(phone_number=phone).uid
         log.info("[auth] compte créé (phase de test) %s", uid)
     token = fb_auth.create_custom_token(uid)
-    return {"token": token.decode() if isinstance(token, bytes) else token}
+    return {"token": token.decode() if isinstance(token, bytes) else token, "uid": uid}

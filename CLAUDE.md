@@ -135,6 +135,7 @@ Chaque statut a **une couleur + une icône + un son** (voir §7).
 - [ ] Valider ou refuser les coursiers
 - [ ] Gérer le catalogue (marques, modèles, pièces, icônes, audios)
 - [ ] Voir les indicateurs du pilote (§11)
+- [ ] **Tableau de bord `/admin`** *(décision du porteur, déc. 2026)* : tout le système en direct, qui fait quoi et quand. Vue d'ensemble (chiffres du jour comparés à hier, en ligne par rôle, en cours / bloquées, 14 jours, par heure, pièces / modèles / boutiques), En direct (journal `events` en phrases, écrit par le serveur à chaque action), Transactions (filtres, détail : offres, étapes avec l'heure, journal), Utilisateurs (détail : transactions et actions), Coursiers (valider, suspendre, argent en main), Réglages (frais, plafond, connexion de test, validation des coursiers). Export CSV. Accès : compte au rôle `admin` (numéro + code ; e-mail + mot de passe plus tard).
 
 ### 5.2 Version 2
 - Paiement intégré Wave / Orange Money

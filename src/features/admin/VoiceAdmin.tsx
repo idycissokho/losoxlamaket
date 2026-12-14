@@ -41,7 +41,7 @@ export function VoiceAdmin() {
 
   return (
     <>
-      <Header back="/" />
+      <Header back="/admin" />
       <main className="screen">
         <div className="step-head">
           <IconMic size={32} className="gold-text" />

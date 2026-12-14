@@ -18,7 +18,7 @@ import { RequestFlow } from '../features/request/RequestFlow'
 import { RequestDetail } from '../features/request/RequestDetail'
 import { SellerHome } from '../features/seller/SellerHome'
 import { CourierHome } from '../features/courier/CourierHome'
-import { AdminHome } from '../features/admin/AdminHome'
+import { Dashboard } from '../features/dashboard/Dashboard'
 import { VoiceAdmin } from '../features/admin/VoiceAdmin'
 import { StatsPage } from '../features/admin/StatsPage'
 import { CatalogAdmin } from '../features/admin/CatalogAdmin'
@@ -148,6 +148,14 @@ function AppRoutes() {
           </RoleOnly>
         }
       />
+      <Route
+        path="/admin/*"
+        element={
+          <RoleOnly role="admin">
+            <Dashboard />
+          </RoleOnly>
+        }
+      />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   )
@@ -178,7 +186,7 @@ function Home() {
     case 'courier':
       return <CourierHome />
     case 'admin':
-      return <AdminHome />
+      return <Navigate to="/admin" replace />
   }
 }
 
