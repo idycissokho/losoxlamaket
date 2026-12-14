@@ -8,12 +8,12 @@ import type { PartRequest } from '../../lib/requests'
 import { playSound } from '../../lib/sounds'
 import { AudioHint } from '../../components/AudioHint'
 import { Avatar } from '../../components/Avatar'
-import { PartIcon } from '../../components/PartIcon'
 import { StatusPill } from '../../components/StatusPill'
-import { IconCheck, IconPlace } from '../../components/icons'
+import { IconCheck } from '../../components/icons'
 import { spring } from '../../motion/variants'
+import { RequestVisual } from './RequestVisual'
 
-export function PrepareCard({ request: r }: { request: PartRequest }) {
+export function PrepareCard({ request: r, partPhoto }: { request: PartRequest; partPhoto?: string | null }) {
   const { value: course } = useCourse(r.courseId)
   const { value: courier } = useUser(course?.courierUid)
   const [busy, setBusy] = useState(false)
@@ -33,18 +33,10 @@ export function PrepareCard({ request: r }: { request: PartRequest }) {
 
   return (
     <div className="card prepare-card">
-      <div className="prepare-top">
-        <span className="request-part">
-          <PartIcon part={r.partId} size={34} />
-        </span>
-        <span className="request-info">
-          <b>{r.modelName}</b>
-          <span className="place-chip">
-            <IconPlace size={18} /> {r.repairerPlace}
-          </span>
-        </span>
+      <div className="prepare-status">
         <StatusPill status={r.status} />
       </div>
+      <RequestVisual request={r} partPhoto={partPhoto} />
 
       {course?.courierUid && courier && course.status === 'prise' && (
         <div className="courier-coming">

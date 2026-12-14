@@ -38,14 +38,6 @@
 .inbox-card.is-fresh {
   border-color: var(--gold);
 }
-.inbox-top {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-.inbox-model {
-  font-size: 22px;
-}
 .place-chip {
   display: inline-flex;
   align-items: center;
@@ -59,29 +51,36 @@
   border: 2px solid var(--gold);
   border-radius: 14px;
 }
-.attachment-photo.is-small {
-  width: 72px;
-  height: 72px;
-}
 
 .respond-row {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
+  grid-template-columns: auto 1fr 1fr;
+  align-items: center;
+  gap: 8px;
 }
 .respond-ok {
   border-color: var(--ok);
-  color: var(--ok);
+  /* vert sur blanc = 3,5:1 : texte en --ink (AA), l'icône et la bordure gardent le vert */
+  color: var(--ink);
   min-height: 64px;
+  padding: 0 8px;
+  gap: 6px;
+}
+.respond-ok svg {
+  color: var(--ok);
 }
 .respond-no {
   border-color: var(--no);
   color: var(--no);
   min-height: 64px;
+  padding: 0 8px;
+  gap: 6px;
+  line-height: 1.1;
 }
 .my-offer {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 10px;
 }
 .offer-pill {
@@ -168,11 +167,6 @@
   flex-direction: column;
   align-items: stretch;
 }
-.prepare-top {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
 .courier-coming {
   display: flex;
   align-items: center;
@@ -194,4 +188,158 @@
 .amount small {
   font-size: 18px;
   color: var(--gold-deep);
+}
+
+/* ── Cartes de demande (refonte) ─────────────────────────────────── */
+.rv-photos {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.rv-sent {
+  flex: 0 0 auto;
+  width: 96px;
+  height: 96px;
+  border-radius: 16px;
+  border: 2px solid var(--gold);
+  overflow: hidden;
+  padding: 0;
+  background: var(--gold-soft);
+  cursor: zoom-in;
+}
+.rv-sent img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.rv-sent.is-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px dashed var(--gold-light);
+  background: var(--white);
+  color: var(--gold-light);
+  cursor: default;
+}
+.rv-model {
+  flex: 1;
+  display: flex;
+  justify-content: center;
+}
+.rv-part {
+  flex: 0 0 auto;
+  display: flex;
+  padding: 8px;
+  border-radius: 50%;
+  border: 3px solid var(--gold);
+  background: var(--white);
+  color: var(--gold-accent);
+}
+.rv-info {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.rv-names .rv-quality {
+  align-self: flex-start;
+  margin-top: 6px;
+}
+.rv-names {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.rv-model-name {
+  font-size: 22px;
+  font-weight: 900;
+  line-height: 1.1;
+}
+.rv-part-name {
+  font-size: var(--fs-body);
+  font-weight: 800;
+  color: var(--gold-deep);
+}
+.rv-quality {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 2px solid var(--gold);
+  font-size: var(--fs-label);
+  font-weight: 800;
+  color: var(--ink);
+  background: var(--white);
+}
+.rv-quality span {
+  color: var(--gold-accent);
+}
+.rv-place {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 104px;
+  padding: 10px 14px;
+  border-radius: var(--radius);
+  background: var(--gold-soft);
+  color: var(--gold-accent);
+}
+.rv-place-num {
+  font-size: 48px;
+  font-weight: 900;
+  line-height: 1;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.rv-zoom {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  border: none;
+  background: rgba(255, 255, 255, 0.96);
+  cursor: zoom-out;
+}
+.rv-zoom img {
+  max-width: 100%;
+  max-height: 100%;
+  border-radius: var(--radius);
+  border: 3px solid var(--gold);
+}
+.offer-price {
+  flex: 1;
+  min-width: 0;
+  justify-content: center;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  color: var(--ok);
+}
+.offer-price svg {
+  align-self: center;
+  flex-shrink: 0;
+}
+.offer-price-num {
+  font-size: 36px;
+  font-weight: 900;
+  line-height: 1;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.offer-price small {
+  font-size: 20px;
+  font-weight: 800;
+  color: var(--ink);
+}
+.prepare-status {
+  display: flex;
+  justify-content: flex-end;
 }
