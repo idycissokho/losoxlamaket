@@ -480,3 +480,12 @@
 .delivery-choice .no-courier-mark {
   color: var(--no);
 }
+
+/* Page de traitement d'une vente */
+.deal-done {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 120px;
+  overflow: hidden;
+}

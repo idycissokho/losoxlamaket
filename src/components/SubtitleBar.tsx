@@ -1,4 +1,5 @@
-// Bandeau du bas : texte wolof de l'écran (en grand) + français (en petit), toujours visible.
+// Bandeau du bas : texte wolof de l'écran (en grand) + français (en petit).
+// RETIRÉ de l'appli (décision du porteur, déc. 2026) : gardé pour la version avec les vraies voix.
 // Le haut-parleur lit le texte en wolof (enregistrements uniquement, §6 bis).
 import { useEffect, useRef, useSyncExternalStore } from 'react'
 import { AnimatePresence, motion } from 'motion/react'

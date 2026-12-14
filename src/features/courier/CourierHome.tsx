@@ -24,12 +24,11 @@ import { p } from '../../lib/phrases'
 import { playSound } from '../../lib/sounds'
 import { AlarmGate } from '../../components/AlarmGate'
 import { AudioHint } from '../../components/AudioHint'
-import { Confetti } from '../../components/Confetti'
 import { Header } from '../../components/Header'
 import { PartIcon } from '../../components/PartIcon'
 import { IconBell, IconCheck, IconClose, IconCourier, IconHistory, IconHourglass, IconPlace } from '../../components/icons'
 import { listItem, spring } from '../../motion/variants'
-import { ActiveCourse } from './ActiveCourse'
+import { useNavigate } from 'react-router'
 import './courier.css'
 import { RoleCard } from '../../components/RoleBadge'
 import { notifyLocal, VIBRATE } from '../../lib/notify'
@@ -76,7 +75,6 @@ export function CourierHome() {
 
 /** Accueil coursier, rangé comme Wave : carte du jour (gains + Disponible), En cours, Courses, Récent. */
 function CourierActive({ uid, available }: { uid: string; available: boolean }) {
-  const [delivered, setDelivered] = useState<number | null>(null)
   const { value: active } = useMyActiveCourses(uid)
   const { value: open, ready, now } = useFreshOpenCourses(true)
   const { value: history } = useCourierHistory(uid)
@@ -145,22 +143,6 @@ function CourierActive({ uid, available }: { uid: string; available: boolean }) 
           }
         />
         <AlarmGate />
-        <AnimatePresence>
-          {delivered !== null && <DeliveredBanner key="ok" amount={delivered} onDone={() => setDelivered(null)} />}
-        </AnimatePresence>
-
-        {active.length > 0 && (
-          <Section icon={<IconCourier size={26} />} title="En cours" count={active.length} tone="move" voice={[p('en_cours')]}>
-            <AnimatePresence initial={false}>
-              {active.map((course) => (
-                <motion.div key={course.id} initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
-                  <ActiveCourse course={course} onDelivered={setDelivered} />
-                </motion.div>
-              ))}
-            </AnimatePresence>
-          </Section>
-        )}
-
         <Section icon={<IconBell size={26} />} title="Courses" count={open.length} voice={[p('courses_dispo')]}>
           <ul className="open-courses">
             {!ready && (
@@ -194,6 +176,18 @@ function CourierActive({ uid, available }: { uid: string; available: boolean }) 
           </ul>
         </Section>
 
+        {active.length > 0 && (
+          <Section icon={<IconCourier size={26} />} title="En cours" count={active.length} tone="move" voice={[p('en_cours')]}>
+            <ul className="tx-list">
+              {active.map((course) => (
+                <li key={course.id}>
+                  <CourseRow course={course} role="courier" to={`/livraison/${course.id}`} />
+                </li>
+              ))}
+            </ul>
+          </Section>
+        )}
+
         {recent.length > 0 && (
           <Section icon={<IconHistory size={26} />} title="Récent" voice={[p('recent')]} more="/historique">
             <ul className="tx-list">
@@ -211,6 +205,7 @@ function CourierActive({ uid, available }: { uid: string; available: boolean }) 
 }
 
 function OpenCourseCard({ course: o, age }: { course: OpenCourse; age: number }) {
+  const nav = useNavigate()
   const [busy, setBusy] = useState(false)
   const voice: Segment[] = [p('course'), p('demci'), { name: o.sellerUid }, p('bereb'), { digits: o.pickupPlace }]
   if (o.dropoffPlace) voice.push(p('yobbu'), p('bereb'), { digits: o.dropoffPlace })
@@ -219,6 +214,8 @@ function OpenCourseCard({ course: o, age }: { course: OpenCourse; age: number })
     try {
       await claimCourse({ courseId: o.id })
       void playSound('success')
+      // La course se traite sur sa page ; finie, on revient à l'accueil.
+      nav(`/livraison/${o.id}`)
     } catch (e) {
       const code = e instanceof FirebaseError ? e.code : ''
       const msg = e instanceof Error ? e.message : ''
@@ -290,29 +287,5 @@ function OpenCourseCard({ course: o, age }: { course: OpenCourse; age: number })
         )}
       </motion.button>
     </div>
-  )
-}
-
-function DeliveredBanner({ amount, onDone }: { amount: number; onDone: () => void }) {
-  useEffect(() => {
-    const t = setTimeout(onDone, 3200)
-    return () => clearTimeout(t)
-  }, [onDone])
-  return (
-    <motion.div
-      className="card delivered-banner"
-      initial={{ opacity: 0, scale: 0.8 }}
-      animate={{ opacity: 1, scale: 1 }}
-      exit={{ opacity: 0 }}
-      transition={spring}
-    >
-      <Confetti />
-      <span className="check-burst">
-        <IconCheck size={44} />
-      </span>
-      <div className="amount">
-        {amount.toLocaleString('fr-FR')} <small>F</small>
-      </div>
-    </motion.div>
   )
 }

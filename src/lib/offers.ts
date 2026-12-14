@@ -149,7 +149,7 @@ export function useSellerInbox(brands: string[] | undefined): { requests: PartRe
 }
 
 /** Mes offres acceptées : pièces à préparer pour le coursier. */
-export function useSellerAccepted(uid: string | undefined): PartRequest[] {
+export function useSellerAccepted(uid: string | undefined): { list: PartRequest[]; ready: boolean } {
   const [state, setState] = useState<{ uid?: string; list: PartRequest[] }>({ list: [] })
   useEffect(() => {
     if (!uid) return
@@ -163,7 +163,8 @@ export function useSellerAccepted(uid: string | undefined): PartRequest[] {
       '[seller] acceptées',
     )
   }, [uid])
-  return state.uid === uid ? state.list : []
+  // ready : la première liste est arrivée (sinon toutes les ventes en cours passeraient pour « nouvelles »).
+  return state.uid === uid ? { list: state.list, ready: true } : { list: [], ready: false }
 }
 
 /** Ma réponse à une demande (pour afficher « déjà répondu »). */

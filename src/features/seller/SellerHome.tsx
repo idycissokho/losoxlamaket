@@ -3,24 +3,23 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { useSession } from '../../app/session'
-import { announce, type Segment } from '../../lib/audio'
-import { useBrands, useParts } from '../../lib/catalog'
-import { sendOffer, useMyOffer, useSellerAccepted, useSellerInbox, type Delivery, type Quality } from '../../lib/offers'
+import { announce } from '../../lib/audio'
+import { useBrands } from '../../lib/catalog'
+import { useSellerAccepted, useSellerInbox } from '../../lib/offers'
 import { PART_LABELS } from '../../lib/parts'
 import { p } from '../../lib/phrases'
-import type { Recording } from '../../lib/recorder'
-import type { PartRequest } from '../../lib/requests'
 import { playSound } from '../../lib/sounds'
 import { AlarmGate } from '../../components/AlarmGate'
 import { AudioHint } from '../../components/AudioHint'
 import { BrandBadge } from '../../components/BrandBadge'
 import { Header } from '../../components/Header'
-import { IconBell, IconCheck, IconClose, IconCourier, IconHistory, IconHourglass, IconSeller, IconSpeaker } from '../../components/icons'
+import { IconBell, IconCheck, IconHistory, IconHourglass } from '../../components/icons'
 import { listItem } from '../../motion/variants'
-import { OfferSheet } from './OfferSheet'
-import { PrepareCard } from './PrepareCard'
-import { RequestVisual } from './RequestVisual'
+import { SellerRequestRow, type Answer } from './SellerRows'
+import { useNavigate } from 'react-router'
+import { RequestRow } from '../../components/home/Rows'
 import './seller.css'
+import { newRequestAnnouncement } from './announce'
 import { setOnline } from '../../lib/presence'
 import { notifyLocal, VIBRATE } from '../../lib/notify'
 import { DayCard } from '../../components/home/DayCard'
@@ -28,25 +27,20 @@ import { Section } from '../../components/home/Section'
 import { CourseRow } from '../../components/home/Rows'
 import { isToday, useMyCourses } from '../../lib/courses'
 
-function newRequestAnnouncement(r: PartRequest): Segment[] {
-  return [p('nouvelle'), { tech: PART_LABELS[r.partId] ?? r.partId }, { tech: r.modelName }, p('bereb'), { digits: r.repairerPlace }]
-}
-
 export function SellerHome() {
   const { user, profile } = useSession()
   const { brands } = useBrands()
   const { requests, ready, isNew } = useSellerInbox(profile?.brands)
-  const accepted = useSellerAccepted(user?.uid)
-  const parts = useParts()
-  const partPhoto = (id: string) => parts.find((pt) => pt.id === id)?.photo
+  const { list: accepted, ready: acceptedReady } = useSellerAccepted(user?.uid)
+  const nav = useNavigate()
   const mine = brands.filter((b) => profile?.brands?.includes(b.id))
   const offline = profile?.online === false
   const { value: sales } = useMyCourses('sellerUid', user?.uid)
   const soldToday = sales.filter((c) => isToday(c.createdAt))
   const recent = sales.filter((c) => c.status === 'livree' || c.status === 'cloturee').slice(0, 3)
   // Ma réponse à chaque demande (remontée par les cartes) : sans réponse d'abord, « Pas en stock » retiré.
-  const [answers, setAnswers] = useState<Record<string, 'none' | 'priced' | 'no'>>({})
-  const onAnswer = useCallback((id: string, a: 'none' | 'priced' | 'no') => setAnswers((s) => (s[id] === a ? s : { ...s, [id]: a })), [])
+  const [answers, setAnswers] = useState<Record<string, Answer>>({})
+  const onAnswer = useCallback((id: string, a: Answer) => setAnswers((s) => (s[id] === a ? s : { ...s, [id]: a })), [])
   const rank = (id: string) => (answers[id] === 'priced' ? 1 : 0)
   const inbox = requests.filter((r) => answers[r.id] !== 'no').sort((a, b) => rank(a.id) - rank(b.id))
   const toAnswer = inbox.filter((r) => rank(r.id) === 0).length
@@ -81,6 +75,7 @@ export function SellerHome() {
   // Offre acceptée : « Préparez la pièce ».
   const acceptedSeen = useRef<Set<string> | null>(null)
   useEffect(() => {
+    if (!acceptedReady) return
     if (!acceptedSeen.current) {
       acceptedSeen.current = new Set(accepted.map((r) => r.id))
       return
@@ -99,7 +94,9 @@ export function SellerHome() {
       url: '/',
       vibrate: VIBRATE.deliverNow,
     })
-  }, [accepted])
+    // Le traitement se fait sur sa page, pas sur l'accueil.
+    nav(`/vente/${r.id}`)
+  }, [accepted, acceptedReady, nav])
 
   return (
     <>
@@ -157,7 +154,7 @@ export function SellerHome() {
               <AudioHint segments={[p('nouvelle')]} auto={false} />
             </div>
           ) : (
-            <ul className="inbox">
+            <ul className="tx-list">
               <AnimatePresence initial={false}>
                 {inbox.map((r) => (
                   <motion.li
@@ -172,7 +169,7 @@ export function SellerHome() {
                     }
                     exit="exit"
                   >
-                    <InboxCard request={r} fresh={fresh.has(r.id)} partPhoto={partPhoto(r.partId)} onAnswer={onAnswer} />
+                    <SellerRequestRow request={r} fresh={fresh.has(r.id)} onAnswer={onAnswer} />
                   </motion.li>
                 ))}
               </AnimatePresence>
@@ -182,9 +179,13 @@ export function SellerHome() {
 
         {accepted.length > 0 && (
           <Section icon={<IconCheck size={26} />} title="En cours" count={accepted.length} tone="ok" voice={[p('prepare')]}>
-            {accepted.map((r) => (
-              <PrepareCard key={r.id} request={r} partPhoto={partPhoto(r.partId)} />
-            ))}
+            <ul className="tx-list">
+              {accepted.map((r) => (
+                <li key={r.id}>
+                  <RequestRow request={r} to={`/vente/${r.id}`} noAmount />
+                </li>
+              ))}
+            </ul>
           </Section>
         )}
 
@@ -201,117 +202,5 @@ export function SellerHome() {
         )}
       </main>
     </>
-  )
-}
-
-function InboxCard({
-  request: r,
-  fresh,
-  partPhoto,
-  onAnswer,
-}: {
-  request: PartRequest
-  fresh: boolean
-  partPhoto?: string | null
-  onAnswer: (id: string, a: 'none' | 'priced' | 'no') => void
-}) {
-  const { user, profile } = useSession()
-  const myOffer = useMyOffer(r.id, user?.uid)
-  const answer = myOffer === undefined ? null : !myOffer ? 'none' : myOffer.available ? 'priced' : 'no'
-  useEffect(() => {
-    if (answer) onAnswer(r.id, answer)
-  }, [answer, r.id, onAnswer])
-  const [sheet, setSheet] = useState(false)
-  const [busy, setBusy] = useState(false)
-
-  const respond = async (o: { available: boolean; price?: number; quality?: Quality; delivery?: Delivery; voice?: Recording | null }) => {
-    if (!user || !profile) return
-    setBusy(true)
-    try {
-      await sendOffer({ requestId: r.id, seller: { uid: user.uid, name: profile.name, place: profile.place }, ...o })
-      setSheet(false)
-      void announce([p('offre_envoyee')], { alarm: 'success' })
-    } catch (e) {
-      console.error('[seller] offre', e)
-      void announce([p('erreur')], { alarm: 'error' })
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  return (
-    <div className={`card inbox-card${fresh ? ' alarm-pulse is-fresh' : ''}`}>
-      <RequestVisual request={r} partPhoto={partPhoto} />
-
-      {myOffer ? (
-        <div className="my-offer">
-          <CardVoice request={r} />
-          {myOffer.available ? (
-            <span className="offer-price is-ok">
-              <IconCheck size={26} />
-              <span className="offer-price-num">{myOffer.price?.toLocaleString('fr-FR')}</span>
-              <small>F</small>
-              {myOffer.delivery === 'seller' ? <IconSeller size={24} /> : myOffer.delivery === 'courier' ? <IconCourier size={24} /> : null}
-            </span>
-          ) : (
-            <span className="offer-pill is-no">
-              <IconClose size={20} /> Pas en stock
-            </span>
-          )}
-          <button type="button" className="btn btn-icon" aria-label="Modifier" onClick={() => setSheet(true)} disabled={busy}>
-            ✎
-          </button>
-        </div>
-      ) : (
-        <div className="respond-row">
-          <CardVoice request={r} />
-          <motion.button
-            type="button"
-            className="btn respond-ok"
-            whileTap={{ scale: 0.94 }}
-            disabled={busy || myOffer === undefined}
-            onClick={() => setSheet(true)}
-          >
-            <IconCheck size={26} /> Dispo
-          </motion.button>
-          <motion.button
-            type="button"
-            className="btn respond-no"
-            whileTap={{ scale: 0.94 }}
-            disabled={busy || myOffer === undefined}
-            onClick={() => {
-              void playSound('tap')
-              void respond({ available: false })
-            }}
-          >
-            <IconClose size={26} /> Pas en stock
-          </motion.button>
-        </div>
-      )}
-
-      <AnimatePresence>
-        {sheet && (
-          <OfferSheet
-            title={r.modelName}
-            initialPrice={myOffer?.price}
-            initialQuality={myOffer?.quality}
-            initialDelivery={myOffer?.delivery}
-            onClose={() => setSheet(false)}
-            onSend={(o) => respond({ available: true, ...o })}
-          />
-        )}
-      </AnimatePresence>
-    </div>
-  )
-}
-
-/** Écouter : la note vocale du réparateur si elle existe, sinon l'annonce wolof de la demande. */
-function CardVoice({ request: r }: { request: PartRequest }) {
-  return r.voiceNoteUrl ? (
-    <button type="button" className="btn btn-icon" aria-label="Écouter la note" onClick={() => void new Audio(r.voiceNoteUrl!).play()}>
-      <IconSpeaker size={26} className="gold-text" />
-    </button>
-  ) : (
-    <AudioHint segments={newRequestAnnouncement(r)} auto={false} />
   )
 }

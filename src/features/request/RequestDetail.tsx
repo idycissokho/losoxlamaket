@@ -1,7 +1,7 @@
 // Détail d'une demande : statut en direct, offres reçues, choix d'une offre, code de livraison.
 import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
-import { Link, useParams } from 'react-router'
+import { Link, useNavigate, useParams } from 'react-router'
 import { useSession } from '../../app/session'
 import { announce, type Segment } from '../../lib/audio'
 import { acceptOffer, offerTotal, useDeliveryCode, useOffers, type Offer } from '../../lib/offers'
@@ -51,6 +51,25 @@ export function RequestDetail() {
   const fee = useCourseFee()
   const code = useDeliveryCode(id, isOwner && !!request?.courseId)
   const lastStatus = useRef<RequestStatus | null>(null)
+  const nav = useNavigate()
+  // Demande finie pendant qu'il regarde : retour à l'accueil (après la note du coursier, ou tout de suite
+  // si le boutiquier a livré lui-même). Ouverte depuis l'historique, elle reste affichée.
+  const homeTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const goHome = (ms: number) => {
+    if (homeTimer.current) return
+    homeTimer.current = setTimeout(() => nav('/', { replace: true }), ms)
+  }
+  useEffect(() => () => void (homeTimer.current && clearTimeout(homeTimer.current)), [])
+  const finishSeen = useRef<RequestStatus | null>(null)
+  useEffect(() => {
+    if (!request || !isOwner) return
+    const prev = finishSeen.current
+    finishSeen.current = request.status
+    const done = (st: RequestStatus | null) => st === 'livree' || st === 'cloturee'
+    if (prev && !done(prev) && done(request.status) && !request.courierUid) {
+      if (!homeTimer.current) homeTimer.current = setTimeout(() => nav('/', { replace: true }), 4000)
+    }
+  }, [request, isOwner, nav])
   const seenOffers = useRef<Set<string> | null>(null)
 
   // Changement de statut en direct : son + annonce wolof.
@@ -117,7 +136,7 @@ export function RequestDetail() {
           <StatusPill status={request.status} large />
         </div>
 
-        {request.courierUid && <CourierTrack request={request} />}
+        {request.courierUid && <CourierTrack request={request} onRated={() => goHome(1500)} />}
         {request.courseId && !request.courierUid && <DeliveryStatus request={request} />}
 
         {code && !['livree', 'cloturee'].includes(request.status) && <CodeCard code={code} request={request} />}
