@@ -1368,3 +1368,6 @@
     animation: none;
   }
 }
+.quick-actions.is-two {
+  grid-template-columns: repeat(2, 1fr);
+}
