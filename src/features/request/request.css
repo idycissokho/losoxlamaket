@@ -236,6 +236,12 @@
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
+.offer-delivery {
+  display: inline-flex;
+  vertical-align: middle;
+  margin-left: 6px;
+  color: var(--gold-accent);
+}
 .offer-price small,
 .amount small {
   font-size: 18px;
@@ -689,6 +695,16 @@
 .delivery-status.is-seller {
   border-color: var(--ok);
   color: var(--ok);
+}
+.delivery-status.is-no {
+  border-color: var(--no);
+  color: var(--no);
+}
+.no-courier-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  color: var(--no);
 }
 .delivery-status .dots {
   flex: 1;

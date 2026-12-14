@@ -25,6 +25,8 @@ VIBRATE = {
     "paid": [80, 50, 200],
     "chooseDelivery": [300, 120, 300],
     "noCourier": [200, 100, 200, 100, 200],
+    "courierUnavailable": [400, 150, 400, 150, 400],
+    "deliverNow": [300, 120, 300],
     "sellerDelivering": [120, 60, 120],
 }
 
@@ -51,7 +53,7 @@ def build_message(kind: str, d: dict) -> dict:
         return {
             "kind": kind,
             "title": f"✅ {d.get('sellerName')} : {money(d.get('price'))}",
-            "body": f"📍 Place {d.get('place')}",
+            "body": ("🛵 " if d.get("delivery") == "courier" else "🏃 " if d.get("delivery") == "seller" else "") + f"📍 Place {d.get('place')}",
             "url": request_url,
             "tag": f"offer-{d.get('requestId')}",
         }
@@ -62,6 +64,16 @@ def build_message(kind: str, d: dict) -> dict:
             "kind": kind,
             "title": f"✅ {part(d.get('partId'))} · {d.get('modelName')}",
             "body": "🛵 ✕ → 🏃" if d.get("noCourier") else "🛵 …",
+            "url": "/",
+            "tag": f"course-{d.get('courseId')}",
+        }
+    if kind == "courierUnavailable":
+        return {"kind": kind, "title": "🛵 ✕", "body": f"📍 Place {d.get('place')}", "url": d.get("url") or "/", "tag": f"course-{d.get('courseId')}"}
+    if kind == "deliverNow":
+        return {
+            "kind": kind,
+            "title": f"✅ {part(d.get('partId'))} · {d.get('modelName')}",
+            "body": f"🏃 → 📍 Place {d.get('place')}",
             "url": "/",
             "tag": f"course-{d.get('courseId')}",
         }

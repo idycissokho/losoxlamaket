@@ -86,10 +86,14 @@ def offer_created(request: Request, data: dict) -> dict:
     res = run(db.transaction())
     if res:
         o, repairer = res
+        # Prix affiché au réparateur = ce qu'il paiera : pièce seule si le boutiquier apporte, + frais si coursier.
+        price = o.get("price") or 0
+        if o.get("delivery") == "courier":
+            price = amount_to_collect(float(price), config_value("courseFee", config.DEFAULT_COURSE_FEE))
         send_to_users(
             [repairer],
             "offer" if o.get("available") else "noStock",
-            {"requestId": request_id, "sellerName": o.get("sellerName"), "price": o.get("price"), "place": o.get("sellerPlace")},
+            {"requestId": request_id, "sellerName": o.get("sellerName"), "price": price, "place": o.get("sellerPlace"), "delivery": o.get("delivery")},
         )
     return {"ok": True}
 
@@ -108,13 +112,16 @@ def accept_offer(request: Request, data: dict) -> dict:
     # Nouveau client : le boutiquier choisit « Je livre » / « Coursier ». Ancien client (déjà en ligne, sans
     # ce paramètre) : la course part aux coursiers tout de suite, comme avant.
     choice = data.get("flow") == "choice"
-    # Nouveau client : coursiers actifs → course ouverte tout de suite ; aucun → le boutiquier le voit.
-    direct = (not choice) or bool(available_couriers(present_only=True))
-    no_courier = not direct
-    fee = config_value("courseFee", config.DEFAULT_COURSE_FEE)
-
     req_ref = db.document(f"requests/{request_id}")
     offer_ref = req_ref.collection("offers").document(offer_id)
+    # Choix fait par le boutiquier avec son prix : « seller » (il apporte lui-même) ou « courier ».
+    # Offre d'avant ce choix : coursiers actifs → course ouverte tout de suite ; aucun → le boutiquier choisit.
+    delivery = (offer_ref.get().to_dict() or {}).get("delivery")
+    by_seller = delivery == "seller"
+    present = [] if by_seller else available_couriers(present_only=True)
+    direct = not by_seller and ((not choice) or delivery == "courier" or bool(present))
+    no_courier = not by_seller and not present
+    fee = 0 if by_seller else config_value("courseFee", config.DEFAULT_COURSE_FEE)
     course_ref = db.collection("courses").document()
     code = generate_code()
 
@@ -147,9 +154,10 @@ def accept_offer(request: Request, data: dict) -> dict:
                 "dropoffPlace": r.get("repairerPlace"),
                 "partId": r.get("partId"),
                 "modelName": r.get("modelName"),
-                "status": "ouverte" if direct else "a_choisir",
-                "mode": "courier" if direct else None,
+                "status": "piece_recuperee" if by_seller else "ouverte" if direct else "a_choisir",
+                "mode": "seller" if by_seller else "courier" if direct else None,
                 "openedAt": SERVER_TIMESTAMP if direct else None,
+                "delivery": delivery,
                 "noCourier": no_courier,
                 "reminders": 0,
                 "fee": fee,
@@ -157,7 +165,7 @@ def accept_offer(request: Request, data: dict) -> dict:
                 "amountToCollect": total,
                 "paymentStatus": "pending",
                 "createdAt": SERVER_TIMESTAMP,
-                "pickedUpAt": None,
+                "pickedUpAt": SERVER_TIMESTAMP if by_seller else None,
                 "deliveredAt": None,
             },
         )
@@ -179,7 +187,7 @@ def accept_offer(request: Request, data: dict) -> dict:
                 },
             )
         update = {
-            "status": "course_ouverte" if direct else "offre_acceptee",
+            "status": "piece_recuperee" if by_seller else "course_ouverte" if direct else "offre_acceptee",
             "noCourier": no_courier,
             "acceptedOfferId": offer_id,
             "acceptedSellerUid": o.get("sellerUid"),
@@ -196,11 +204,19 @@ def accept_offer(request: Request, data: dict) -> dict:
             "modelName": r.get("modelName"),
             "fee": fee,
             "pickupPlace": o.get("sellerPlace"),
+            "dropoffPlace": r.get("repairerPlace"),
+            "sellerName": o.get("sellerName"),
         }
         return {"courseId": course_ref.id, "amountToCollect": total}, push
 
     result, push = run(db.transaction())
     log.info("[offers] offre acceptée %s/%s → %s", request_id, offer_id, result["courseId"])
+    if by_seller:
+        # Il l'a dit avec son prix : il apporte la pièce lui-même, aucun coursier n'est alerté.
+        base = {"courseId": result["courseId"], "requestId": request_id, "partId": push["partId"], "modelName": push["modelName"]}
+        send_to_users([push["sellerUid"]], "deliverNow", {**base, "place": push["dropoffPlace"]})
+        send_to_users([uid], "sellerDelivering", {**base, "sellerName": push["sellerName"], "place": push["pickupPlace"], "amount": result["amountToCollect"]})
+        return result
     if choice:
         # Boutiquier : pièce vendue ; « aucun coursier actif » s'il doit livrer lui-même.
         send_to_users(

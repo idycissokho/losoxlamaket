@@ -12,6 +12,7 @@ import { Avatar } from '../../components/Avatar'
 import { CourseRoute } from '../../components/CourseRoute'
 import { Stars } from '../../components/Stars'
 import { IconCheck, IconCourier } from '../../components/icons'
+import { notifyLocal } from '../../lib/notify'
 
 export function CourierTrack({ request }: { request: PartRequest }) {
   const { value: courier } = useUser(request.courierUid)
@@ -24,10 +25,17 @@ export function CourierTrack({ request }: { request: PartRequest }) {
   useEffect(() => {
     if (prev.current === request.status) return
     prev.current = request.status
-    if (request.status === 'course_prise' && request.courierUid)
+    const tag = `course-${request.courseId}`
+    const url = `/demandes/${request.id}`
+    if (request.status === 'course_prise' && request.courierUid) {
       void announce([p('vient'), { name: request.courierUid }], { alarm: 'course' })
-    if (request.status === 'livree') void announce([p('livree')], { alarm: 'delivered' })
-  }, [request.status, request.courierUid])
+      notifyLocal({ title: '🛵 →', body: request.modelName, tag, url })
+    }
+    if (request.status === 'livree') {
+      void announce([p('livree')], { alarm: 'delivered' })
+      notifyLocal({ title: '✅ 📦', body: request.modelName, tag, url })
+    }
+  }, [request.status, request.courierUid, request.id, request.courseId, request.modelName])
 
   const delivered = request.status === 'livree' || request.status === 'cloturee'
 

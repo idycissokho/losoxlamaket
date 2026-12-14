@@ -4,7 +4,8 @@ import { AnimatePresence, motion } from 'motion/react'
 import { useParams } from 'react-router'
 import { useSession } from '../../app/session'
 import { announce, type Segment } from '../../lib/audio'
-import { acceptOffer, useDeliveryCode, useOffers, type Offer } from '../../lib/offers'
+import { acceptOffer, offerTotal, useDeliveryCode, useOffers, type Offer } from '../../lib/offers'
+import { useCourseFee } from '../../lib/appConfig'
 import { PART_LABELS } from '../../lib/parts'
 import { p } from '../../lib/phrases'
 import { CANCELLABLE, cancelRequest, useRequest, type PartRequest, type RequestStatus } from '../../lib/requests'
@@ -14,20 +15,29 @@ import { DeliveryCode } from '../../components/DeliveryCode'
 import { Header } from '../../components/Header'
 import { PartIcon } from '../../components/PartIcon'
 import { StatusPill } from '../../components/StatusPill'
-import { IconCheck, IconClose, IconHourglass, IconPlace, IconSeller, IconSpeaker } from '../../components/icons'
+import { IconCheck, IconClose, IconCourier, IconHourglass, IconPlace, IconSeller, IconSpeaker } from '../../components/icons'
 import { cascade, listItem, spring } from '../../motion/variants'
 import { CourierTrack } from './CourierTrack'
 import { DeliveryStatus } from './DeliveryStatus'
 import './request.css'
 import { OnlineCount } from '../../components/OnlineCount'
+import { notifyLocal, VIBRATE } from '../../lib/notify'
 
 const STATUS_VOICE: Partial<Record<RequestStatus, Segment[]>> = {
   annulee: [p('annulee')],
   expiree: [p('expiree')],
 }
 
-const offerVoice = (o: Offer): Segment[] =>
-  o.available ? [{ name: o.sellerUid }, p('dispo'), { amount: o.price ?? 0 }] : [{ name: o.sellerUid }, p('indispo')]
+// Montant annoncé = ce que le réparateur paiera (pièce, + frais si un coursier l'apporte).
+const offerVoice = (o: Offer, fee: number): Segment[] =>
+  o.available
+    ? [
+        { name: o.sellerUid },
+        p('dispo'),
+        { amount: offerTotal(o, fee) },
+        ...(o.delivery === 'courier' ? [p('avec_coursier')] : o.delivery === 'seller' ? [p('livre_lui_meme')] : []),
+      ]
+    : [{ name: o.sellerUid }, p('indispo')]
 
 export function RequestDetail() {
   const { id } = useParams()
@@ -35,6 +45,7 @@ export function RequestDetail() {
   const { request, loading } = useRequest(id)
   const isOwner = !!request && request.repairerUid === user?.uid
   const offers = useOffers(isOwner ? id : undefined)
+  const fee = useCourseFee()
   const code = useDeliveryCode(id, isOwner && !!request?.courseId)
   const lastStatus = useRef<RequestStatus | null>(null)
   const seenOffers = useRef<Set<string> | null>(null)
@@ -56,8 +67,17 @@ export function RequestDetail() {
     }
     const added = offers.filter((o) => !seenOffers.current!.has(o.id))
     added.forEach((o) => seenOffers.current!.add(o.id))
-    if (added[0]) void announce(offerVoice(added[0]), { alarm: added[0].available ? 'offer' : 'error' })
-  }, [offers, request])
+    const o = added[0]
+    if (!o) return
+    void announce(offerVoice(o, fee), { alarm: o.available ? 'offer' : 'error' })
+    notifyLocal({
+      title: o.available ? `✅ ${o.sellerName} : ${offerTotal(o, fee).toLocaleString('fr-FR')} F` : `❌ ${o.sellerName}`,
+      body: `📍 Place ${o.sellerPlace}`,
+      tag: `offer-${id}`,
+      url: `/demandes/${id}`,
+      vibrate: VIBRATE.offer,
+    })
+  }, [offers, request, fee, id])
 
   if (loading || !request) {
     return (
@@ -141,7 +161,8 @@ export function RequestDetail() {
 
 function OffersSection({ request, offers }: { request: PartRequest; offers: Offer[] }) {
   const [accepting, setAccepting] = useState<string | null>(null)
-  const available = offers.filter((o) => o.available).sort((a, b) => (a.price ?? 0) - (b.price ?? 0))
+  const fee = useCourseFee()
+  const available = offers.filter((o) => o.available).sort((a, b) => offerTotal(a, fee) - offerTotal(b, fee))
   const unavailable = offers.filter((o) => !o.available)
 
   if (request.status === 'envoyee' && !available.length) {
@@ -194,13 +215,21 @@ function OffersSection({ request, offers }: { request: PartRequest; offers: Offe
                   </span>
                 </div>
                 <div className="offer-price">
-                  {o.price?.toLocaleString('fr-FR')} <small>F</small>
+                  {offerTotal(o, fee).toLocaleString('fr-FR')} <small>F</small>
+                  {o.delivery && (
+                    <span
+                      className={`offer-delivery is-${o.delivery}`}
+                      aria-label={o.delivery === 'courier' ? 'Avec coursier' : 'Il apporte'}
+                    >
+                      {o.delivery === 'courier' ? <IconCourier size={24} /> : <IconSeller size={24} />}
+                    </span>
+                  )}
                 </div>
                 <span className={`quality-badge ${o.quality === 'original' ? 'is-original' : ''}`}>
                   {o.quality === 'original' ? '★ Original' : '☆ Copie'}
                 </span>
                 <div className="offer-buttons">
-                  <AudioHint segments={offerVoice(o)} auto={false} />
+                  <AudioHint segments={offerVoice(o, fee)} auto={false} />
                   {o.voiceNoteUrl && (
                     <button
                       type="button"

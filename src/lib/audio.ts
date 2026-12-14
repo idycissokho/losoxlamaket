@@ -95,8 +95,11 @@ const remoteUrlCache = new Map<string, string | null>()
 const missingWarned = new Set<string>()
 
 /** À appeler lors d'un premier toucher : les navigateurs bloquent le son sinon. */
+let audioUnlocked = false
+/** Une seule fois (premier toucher) : rejoué ensuite, il couperait l'annonce en cours. */
 export function unlockAudio() {
-  if (!player) return
+  if (!player || audioUnlocked) return
+  audioUnlocked = true
   player.muted = true
   player.src = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA='
   player
