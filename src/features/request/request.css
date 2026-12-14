@@ -1,4 +1,11 @@
 /* Parcours de demande */
+.request-flow {
+  position: relative; /* repère de l'écran qui sort (AnimatePresence popLayout) */
+}
+/* L'écran qui sort ne doit plus rien recevoir : un toucher va toujours à l'écran qui entre. */
+.request-flow [data-motion-pop-id] {
+  pointer-events: none;
+}
 .request-flow .step-head {
   gap: 8px;
 }
@@ -133,6 +140,13 @@
 }
 .detail-model {
   font-size: 24px;
+}
+/* Le nom du modèle reste lisible : la pastille de statut passe à la ligne plutôt que de le couper. */
+.detail-card .request-info {
+  min-width: 140px;
+}
+.detail-card .request-info b {
+  white-space: normal;
 }
 .waiting-card {
   display: flex;
@@ -653,4 +667,49 @@
   background: var(--white);
   border-color: var(--gold);
   color: var(--gold-accent);
+}
+
+/* ── Livraison côté réparateur (boutiquier choisit / coursier / boutiquier livre) ── */
+.delivery-status {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border-width: 3px;
+}
+.delivery-status.is-wait {
+  border-color: var(--wait);
+  color: var(--wait);
+}
+.delivery-status.is-move {
+  border-color: var(--move);
+  color: var(--move);
+}
+.delivery-status.is-seller {
+  border-color: var(--ok);
+  color: var(--ok);
+}
+.delivery-status .dots {
+  flex: 1;
+}
+.delivery-status-text {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  color: var(--ink);
+}
+.delivery-status-text .label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--gold-accent);
+}
+.pay-amount {
+  font-size: 36px;
+  font-weight: 900;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+.pay-amount small {
+  font-size: 18px;
+  color: var(--gold-deep);
 }

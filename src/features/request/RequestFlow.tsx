@@ -137,7 +137,9 @@ export function RequestFlow() {
         </div>
 
         <LayoutGroup>
-          <AnimatePresence mode="wait">
+          {/* popLayout : le nouvel écran entre pendant que l'ancien sort (plus rapide, et un toucher pendant
+              l'entrée d'un écran ne peut plus bloquer le parcours comme avec mode="wait"). */}
+          <AnimatePresence mode="popLayout">
             {step === 'brand' && (
               <motion.div key="brand" variants={screen} initial="initial" animate="animate" exit="exit">
                 <Circle

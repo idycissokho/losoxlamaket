@@ -15,12 +15,14 @@ import { AlarmGate } from '../../components/AlarmGate'
 import { AudioHint } from '../../components/AudioHint'
 import { BrandBadge } from '../../components/BrandBadge'
 import { Header } from '../../components/Header'
-import { IconCheck, IconClose, IconHourglass, IconSeller, IconSpeaker } from '../../components/icons'
+import { IconCheck, IconClose, IconHourglass, IconSpeaker } from '../../components/icons'
 import { listItem } from '../../motion/variants'
 import { OfferSheet } from './OfferSheet'
 import { PrepareCard } from './PrepareCard'
 import { RequestVisual } from './RequestVisual'
 import './seller.css'
+import { RoleCard } from '../../components/RoleBadge'
+import { setOnline } from '../../lib/presence'
 
 function newRequestAnnouncement(r: PartRequest): Segment[] {
   return [p('nouvelle'), { tech: PART_LABELS[r.partId] ?? r.partId }, { tech: r.modelName }, p('bereb'), { digits: r.repairerPlace }]
@@ -34,6 +36,7 @@ export function SellerHome() {
   const parts = useParts()
   const partPhoto = (id: string) => parts.find((pt) => pt.id === id)?.photo
   const mine = brands.filter((b) => profile?.brands?.includes(b.id))
+  const offline = profile?.online === false
 
   // Nouvelles demandes (après le premier chargement) : alarme, puis annonce wolof, halo pulsé.
   const seen = useRef<Set<string> | null>(null)
@@ -47,12 +50,13 @@ export function SellerHome() {
     const added = requests.filter((r) => !seen.current!.has(r.id))
     if (!added.length) return
     added.forEach((r) => seen.current!.add(r.id))
-    void announce(newRequestAnnouncement(added[0]), { alarm: 'newRequest' })
+    // Hors ligne : pas d'alarme (la liste se met à jour quand même).
+    if (!offline) void announce(newRequestAnnouncement(added[0]), { alarm: 'newRequest' })
     const ids = new Set(added.map((r) => r.id))
     queueMicrotask(() => setFresh(ids))
     const t = setTimeout(() => setFresh(new Set()), 2400)
     return () => clearTimeout(t)
-  }, [requests, ready])
+  }, [requests, ready, offline])
 
   // Offre acceptée : « Préparez la pièce ».
   const acceptedSeen = useRef<Set<string> | null>(null)
@@ -64,17 +68,17 @@ export function SellerHome() {
     const added = accepted.filter((r) => !acceptedSeen.current!.has(r.id))
     added.forEach((r) => acceptedSeen.current!.add(r.id))
     if (added[0])
-      void announce([p('accepte'), p('prepare'), { tech: PART_LABELS[added[0].partId] ?? added[0].partId }], { alarm: 'course' })
+      // « Waajal pees bi » (préparez la pièce) + pièce + « Yaa koy yóbbu walla coursier ? »
+      void announce([p('prepare'), { tech: PART_LABELS[added[0].partId] ?? added[0].partId }, p('livraison_choix')], { alarm: 'course' })
   }, [accepted])
 
   return (
     <>
       <Header />
       <main className="screen">
+        <RoleCard />
         <div className="step-head">
-          <IconSeller size={36} className="gold-text" />
-          <h1 className="title">Place {profile?.place}</h1>
-          <div className="brand-row">
+          <div className="brand-row" aria-label="Mes marques">
             {mine.slice(0, 4).map((b) => (
               <BrandBadge key={b.id} brand={b} size={40} />
             ))}
@@ -95,7 +99,24 @@ export function SellerHome() {
           </section>
         )}
 
-        {!ready ? (
+        {offline && user && profile ? (
+          <div className="card empty-state offline-card">
+            <span className="online-dot" aria-hidden="true" />
+            <strong>Hors ligne</strong>
+            <motion.button
+              type="button"
+              className="btn btn-primary btn-wide"
+              whileTap={{ scale: 0.95 }}
+              onClick={async () => {
+                await setOnline(user.uid, profile, true)
+                void playSound('success')
+                void announce([p('en_ligne')])
+              }}
+            >
+              <span className="online-dot is-green" aria-hidden="true" /> En ligne
+            </motion.button>
+          </div>
+        ) : !ready ? (
           <div className="dots">
             <span />
             <span />

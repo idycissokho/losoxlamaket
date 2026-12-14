@@ -94,7 +94,17 @@ export function ModelCarousel({ items, onChoose }: Props) {
   })
   const tap = useCallback(
     (i: number) => {
+      // On choisit si la diapo touchée est l'active OU si elle est réellement au centre à l'instant du toucher
+      // (l'observateur peut avoir un temps de retard, et pendant l'entrée de l'écran la mesure bouge) :
+      // le gros téléphone du milieu répond toujours. Sinon on la ramène au centre.
       if (i === activeRef.current) return onChooseRef.current(items[i])
+      const root = scroller.current
+      const slide = root?.children[i] as HTMLElement | undefined
+      if (root && slide) {
+        const r = root.getBoundingClientRect()
+        const sr = slide.getBoundingClientRect()
+        if (Math.abs(sr.left + sr.width / 2 - (r.left + r.width / 2)) < sr.width / 2) return onChooseRef.current(items[i])
+      }
       scroller.current?.children[i]?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', inline: 'center', block: 'nearest' })
     },
     [items, reduce],

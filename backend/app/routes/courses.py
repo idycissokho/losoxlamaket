@@ -1,4 +1,7 @@
-"""Courses : attribution (verrou), remise, livraison par code, encaissement, note (CLAUDE.md §4, §10.3, §11)."""
+"""Courses : choix du boutiquier (Je livre / Coursier), attribution (verrou), relances, remise,
+livraison par code, encaissement, note (CLAUDE.md §4, §10.3, §11)."""
+
+from datetime import UTC, datetime
 
 from fastapi import Request
 from google.cloud import firestore
@@ -8,8 +11,8 @@ from ..auth import require_uid
 from ..errors import ApiError
 from ..firebase import DELETE_FIELD, SERVER_TIMESTAMP, Increment, db, log
 from ..logic.code import verify_code
-from ..logic.rules import MAX_CODE_ATTEMPTS, can_carry, is_valid_stars, next_rating
-from ..services.push import send_to_users
+from ..logic.rules import COURIER_WAIT_SECONDS, MAX_CODE_ATTEMPTS, can_carry, is_valid_stars, next_rating, tick_action
+from ..services.push import send_to_users, users_where
 from . import callable_
 from .util import config_value, get_or_404, require_id
 
@@ -22,6 +25,160 @@ def _course(tx, course_id: str):
 
 def _base(course_id: str, c: dict) -> dict:
     return {"courseId": course_id, "requestId": c.get("requestId"), "modelName": c.get("modelName")}
+
+
+def available_couriers() -> list[str]:
+    """Coursiers validés et « Disponible »."""
+    return [
+        u
+        for u in users_where(("role", "==", "courier"), ("courier.available", "==", True))
+        if (db.document(f"users/{u}").get().to_dict() or {}).get("courier", {}).get("status") == "active"
+    ]
+
+
+def _alert_couriers(course_id: str, c: dict) -> None:
+    send_to_users(available_couriers(), "course", {"courseId": course_id, "fee": c.get("fee"), "place": c.get("pickupPlace")})
+
+
+def _open_to_couriers(tx, ref, req_ref, course_id: str, c: dict, auto: bool) -> None:
+    """La course devient visible des coursiers (openCourses : où récupérer, pas encore où livrer, §10.3)."""
+    tx.update(ref, {"status": "ouverte", "mode": "courier", "openedAt": SERVER_TIMESTAMP, "reminders": 0, "autoOpened": auto})
+    tx.update(req_ref, {"status": "course_ouverte", "updatedAt": SERVER_TIMESTAMP})
+    tx.set(
+        db.document(f"openCourses/{course_id}"),
+        {
+            "sellerUid": c.get("sellerUid"),
+            "sellerName": c.get("sellerName"),
+            "pickupPlace": c.get("pickupPlace"),
+            "partId": c.get("partId"),
+            "fee": c.get("fee"),
+            "amountToCollect": c.get("amountToCollect"),
+            "createdAt": SERVER_TIMESTAMP,
+        },
+    )
+
+
+def _wait_seconds() -> int:
+    return config_value("courierWaitSeconds", COURIER_WAIT_SECONDS)
+
+
+@callable_("callCourier")
+def call_courier(request: Request, data: dict) -> dict:
+    """Le boutiquier choisit « Coursier » : la course part aux coursiers disponibles."""
+    uid = require_uid(request)
+    course_id = require_id(data.get("courseId"), "courseId")
+
+    @firestore.transactional
+    def run(tx):
+        ref, c, req_ref = _course(tx, course_id)
+        if c.get("sellerUid") != uid:
+            raise ApiError("permission-denied", "Ce n’est pas votre vente.")
+        if c.get("status") == "ouverte":
+            return c  # déjà ouverte (sans choix à temps) : rien à refaire
+        if c.get("status") != "a_choisir":
+            raise ApiError("failed-precondition", "Livraison déjà organisée.")
+        _open_to_couriers(tx, ref, req_ref, course_id, c, auto=False)
+        return c
+
+    c = run(db.transaction())
+    _alert_couriers(course_id, c)
+    return {"ok": True}
+
+
+@callable_("sellerDelivers")
+def seller_delivers(request: Request, data: dict) -> dict:
+    """Le boutiquier choisit « Je livre » (tant qu'aucun coursier n'a pris la course) : pas de frais de course,
+    il apporte la pièce et saisit le code du réparateur, comme un coursier."""
+    uid = require_uid(request)
+    course_id = require_id(data.get("courseId"), "courseId")
+
+    @firestore.transactional
+    def run(tx):
+        ref, c, req_ref = _course(tx, course_id)
+        if c.get("sellerUid") != uid:
+            raise ApiError("permission-denied", "Ce n’est pas votre vente.")
+        if c.get("status") not in ("a_choisir", "ouverte"):
+            raise ApiError("failed-precondition", "Un coursier a déjà pris la course.")
+        price = c.get("piecePrice") or 0
+        tx.update(
+            ref,
+            {"status": "piece_recuperee", "mode": "seller", "fee": 0, "amountToCollect": price, "pickedUpAt": SERVER_TIMESTAMP},
+        )
+        tx.update(req_ref, {"status": "piece_recuperee", "amountToCollect": price, "updatedAt": SERVER_TIMESTAMP})
+        tx.delete(db.document(f"openCourses/{course_id}"))
+        return c, price
+
+    c, price = run(db.transaction())
+    send_to_users(
+        [c.get("repairerUid")],
+        "sellerDelivering",
+        {**_base(course_id, c), "sellerName": c.get("sellerName"), "place": c.get("pickupPlace"), "amount": price},
+    )
+    return {"ok": True, "amountToCollect": price}
+
+
+@callable_("courseTick")
+def course_tick(request: Request, data: dict) -> dict:
+    """Appelé par les applis ouvertes du boutiquier et du réparateur quand leur minuteur arrive à 0
+    (pas de planificateur côté serveur). L'heure est vérifiée ici : appel en avance ou en double = rien."""
+    uid = require_uid(request)
+    course_id = require_id(data.get("courseId"), "courseId")
+    wait = _wait_seconds()
+
+    @firestore.transactional
+    def run(tx):
+        ref, c, req_ref = _course(tx, course_id)
+        if uid not in (c.get("sellerUid"), c.get("repairerUid")):
+            raise ApiError("permission-denied", "Ce n’est pas votre course.")
+        action = tick_action(c.get("status"), c.get("createdAt"), c.get("openedAt"), c.get("lastReminderAt"), datetime.now(UTC), wait)
+        if action == "open":
+            _open_to_couriers(tx, ref, req_ref, course_id, c, auto=True)
+        elif action == "remind":
+            tx.update(ref, {"reminders": (c.get("reminders") or 0) + 1, "lastReminderAt": SERVER_TIMESTAMP})
+        return action, c
+
+    action, c = run(db.transaction())
+    if action:
+        log.info("[courses] %s : %s", course_id, action)
+        _alert_couriers(course_id, c)
+    if action == "remind":
+        send_to_users([c.get("sellerUid")], "noCourier", {"courseId": course_id, "place": c.get("pickupPlace"), "url": "/"})
+        send_to_users(
+            [c.get("repairerUid")],
+            "noCourier",
+            {"courseId": course_id, "place": c.get("dropoffPlace"), "url": f"/demandes/{c.get('requestId')}"},
+        )
+    return {"action": action, "waitSeconds": wait}
+
+
+def sweep_courses() -> dict:
+    """Filet de sécurité de la tâche planifiée : courses oubliées quand aucune appli n'était ouverte."""
+    from google.cloud.firestore_v1.base_query import FieldFilter
+
+    done = 0
+    wait = _wait_seconds()
+    q = db.collection("courses").where(filter=FieldFilter("status", "in", ["a_choisir", "ouverte"])).limit(200)
+    for d in q.stream():
+        c = d.to_dict() or {}
+        if not tick_action(c.get("status"), c.get("createdAt"), c.get("openedAt"), c.get("lastReminderAt"), datetime.now(UTC), wait):
+            continue
+
+        @firestore.transactional
+        def run(tx, course_id=d.id):
+            ref, cur, req_ref = _course(tx, course_id)
+            action = tick_action(cur.get("status"), cur.get("createdAt"), cur.get("openedAt"), cur.get("lastReminderAt"), datetime.now(UTC), wait)
+            if action == "open":
+                _open_to_couriers(tx, ref, req_ref, course_id, cur, auto=True)
+            elif action == "remind":
+                tx.update(ref, {"reminders": (cur.get("reminders") or 0) + 1, "lastReminderAt": SERVER_TIMESTAMP})
+            return action, cur
+
+        action, cur = run(db.transaction())
+        if action:
+            _alert_couriers(d.id, cur)
+            done += 1
+    log.info("[courses] %d course(s) relancée(s)", done)
+    return {"courses": done}
 
 
 @callable_("claimCourse")
@@ -96,7 +253,8 @@ def deliver_course(request: Request, data: dict) -> dict:
         ref, c, req_ref = _course(tx, course_id)
         code_ref = ref.collection("private").document("code")
         secret = code_ref.get(transaction=tx).to_dict() or {}
-        if c.get("courierUid") != uid:
+        by_seller = c.get("mode") == "seller"
+        if uid != (c.get("sellerUid") if by_seller else c.get("courierUid")):
             raise ApiError("permission-denied", "Ce n’est pas votre course.")
         if c.get("status") != "piece_recuperee":
             raise ApiError("failed-precondition", "La pièce n’est pas encore récupérée.")
@@ -106,6 +264,11 @@ def deliver_course(request: Request, data: dict) -> dict:
         if not verify_code(code, course_id, secret.get("hash")):
             tx.update(code_ref, {"attempts": attempts + 1})
             return {"ok": False, "attemptsLeft": MAX_CODE_ATTEMPTS - attempts - 1}, c
+        if by_seller:
+            # Le boutiquier encaisse lui-même : livrée et payée d'un coup, pas de stats coursier.
+            tx.update(ref, {"status": "cloturee", "deliveredAt": SERVER_TIMESTAMP, "paidAt": SERVER_TIMESTAMP, "paymentStatus": "handed_to_seller"})
+            tx.update(req_ref, {"status": "cloturee", "updatedAt": SERVER_TIMESTAMP})
+            return {"ok": True, "amountToCollect": c.get("amountToCollect"), "fee": 0}, c
         tx.update(ref, {"status": "livree", "deliveredAt": SERVER_TIMESTAMP, "paymentStatus": "collected"})
         tx.update(req_ref, {"status": "livree", "updatedAt": SERVER_TIMESTAMP})
         tx.update(db.document(f"users/{uid}"), {"courier.deliveries": Increment(1), "courier.currentCourseId": DELETE_FIELD})
@@ -117,7 +280,8 @@ def deliver_course(request: Request, data: dict) -> dict:
         return result
     base = _base(course_id, c)
     send_to_users([c.get("repairerUid")], "delivered", {**base, "amount": c.get("amountToCollect"), "url": f"/demandes/{c.get('requestId')}"})
-    send_to_users([c.get("sellerUid")], "delivered", {**base, "amount": c.get("piecePrice"), "url": "/"})
+    if c.get("mode") != "seller":
+        send_to_users([c.get("sellerUid")], "delivered", {**base, "amount": c.get("piecePrice"), "url": "/"})
     return result
 
 

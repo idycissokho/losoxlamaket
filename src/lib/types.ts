@@ -25,6 +25,8 @@ export interface UserProfile {
   market?: string
   photoUrl?: string
   hasVoiceName: boolean
+  /** « En ligne » (boutiquier) : false = ne reçoit plus les alertes. Absent = en ligne. */
+  online?: boolean
   brands?: string[]
   courier?: CourierInfo
   createdAt?: unknown

@@ -72,6 +72,7 @@ Chaque statut a **une couleur + une icône + un son** (voir §7).
 - [ ] **Profil, une seule fois** : prénom, nom, photo (facultative pour réparateur et boutiquier, obligatoire pour coursier), rôle (3 grandes icônes), numéro de place, et pour le boutiquier les marques vendues (logos-silhouettes à cocher).
 - [ ] **Enregistrement du nom à voix haute** (2 s) pendant l'inscription : il sert dans les annonces en wolof (§6 bis).
 - [ ] Chaque étape est guidée par une phrase audio en wolof.
+- [ ] **Rôle toujours visible** : bandeau « Réparateur / Boutiquier / Coursier » (couleur + icône + nom + place + voix wolof) en haut de chaque accueil, rond du rôle dans l'en-tête, fiche de profil structurée (une ligne par information). Couleurs : réparateur `--move`, boutiquier `--ok`, coursier `--wait`.
 - [ ] **Session gardée sur le téléphone** : on ne redemande le numéro **qu'après une déconnexion** (bouton « Se déconnecter » dans le profil) ou un changement de téléphone.
 - [ ] Pas de mot de passe, pas d'e-mail.
 
@@ -106,11 +107,14 @@ Chaque statut a **une couleur + une icône + un son** (voir §7).
 - [ ] Réponse vocale possible
 - [ ] Voir quel coursier vient chercher la pièce (photo + nom)
 - [ ] Confirmer la remise au coursier
+- [ ] **Qui livre ?** Dès que le réparateur accepte le prix, le boutiquier choisit : **« Je livre »** (il apporte la pièce lui-même, encaisse et saisit le code, sans frais de course) ou **« Coursier »** (la course part aux coursiers). Sans choix en **60 s**, la course part automatiquement aux coursiers. *(Décision du porteur, déc. 2026 : la rapidité d'abord.)*
+- [ ] Si aucun coursier ne prend la course en **60 s**, relance : alarme chez le boutiquier et le réparateur (« Amagul coursier »), nouvelle alerte aux coursiers ; « Je livre » reste possible à tout moment.
+- [ ] Bouton **« En ligne / Hors ligne »** dans l'en-tête : hors ligne, plus d'alerte de nouvelle demande (ni push, ni alarme).
 
 **Coursier**
 - [ ] Inscription avec photo du visage, téléphone, parrain (boutiquier ou réparateur qui le connaît)
 - [ ] Compte actif seulement après validation par l'administrateur
-- [ ] Bouton Disponible / Pas disponible
+- [ ] Bouton Disponible / Pas disponible (le même réglage que « En ligne » dans l'en-tête)
 - [ ] Alerte sonore quand une course est ouverte ; le premier qui accepte la prend (verrou côté serveur)
 - [ ] Écran course : où récupérer (place du boutiquier), où livrer (place du réparateur)
 - [ ] Saisie du code de livraison pour clôturer

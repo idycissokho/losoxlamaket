@@ -68,6 +68,13 @@ describe('firestore.rules — users', () => {
   it('accepte un profil boutiquier valide', async () =>
     assert.equal(await put({ ...base(), role: S('seller'), brands: { arrayValue: { values: [S('apple')] } } }), 200))
   it('refuse de changer de rôle', async () => assert.equal(await put({ ...base(), role: S('repairer') }), 403))
+  it('le boutiquier se met hors ligne puis en ligne', async () => {
+    const seller = { ...base(), role: S('seller'), brands: { arrayValue: { values: [S('apple')] } } }
+    assert.equal(await put({ ...seller, online: { booleanValue: false } }), 200)
+    assert.equal(await put({ ...seller, online: { booleanValue: true } }), 200)
+  })
+  it('refuse un « en ligne » qui n’est pas vrai/faux', async () =>
+    assert.equal(await put({ ...base(), role: S('seller'), online: S('oui') }), 403))
 })
 
 describe('firestore.rules — catalogue', () => {

@@ -338,10 +338,36 @@
   align-items: center;
   gap: 10px;
 }
-.profile-place {
+.profile-card {
+  border-width: 2px;
+  border-top-width: 8px;
+}
+.profile-rows {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+}
+.profile-rows li {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 12px;
+  min-height: 56px;
+  border-top: 1px solid var(--gold-light);
+}
+.profile-row-label {
+  flex: 1;
+  font-size: 17px;
+  color: var(--ink);
+}
+.profile-row-value {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 800;
+  font-size: 18px;
 }
 .logout-btn {
   margin-top: auto;

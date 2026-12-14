@@ -12,6 +12,7 @@ from starlette.concurrency import run_in_threadpool
 from . import config
 from .errors import ApiError
 from .routes import CALLABLES, admin, courses, identify, media, requests  # noqa: F401  (enregistrement des appels)
+from .routes.courses import sweep_courses
 from .routes.requests import expire_requests
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s %(message)s")
@@ -65,4 +66,6 @@ async def task_expire(request: Request) -> dict:
     secret = request.headers.get("x-task-secret", "")
     if not config.TASK_SECRET or not hmac.compare_digest(secret, config.TASK_SECRET):
         raise ApiError("permission-denied", "Non autorisé.")
-    return await run_in_threadpool(expire_requests)
+    expired = await run_in_threadpool(expire_requests)
+    swept = await run_in_threadpool(sweep_courses)
+    return {**expired, **swept}

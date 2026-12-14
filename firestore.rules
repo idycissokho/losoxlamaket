@@ -22,7 +22,8 @@ service cloud.firestore {
         && d.lastName is string && d.lastName.size() <= 40
         && d.place is string && d.place.size() > 0 && d.place.size() <= 6
         && d.phone == request.auth.token.phone_number
-        && (!('brands' in d) || (d.brands is list && d.brands.size() <= 30));
+        && (!('brands' in d) || (d.brands is list && d.brands.size() <= 30))
+        && (!('online' in d) || d.online is bool);
     }
 
     match /users/{uid} {

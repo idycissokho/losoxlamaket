@@ -113,23 +113,6 @@
 .course-part span {
   color: var(--ink);
 }
-.collect {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-.collect-amount {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  border-color: var(--ok);
-}
-.collect-amount .amount {
-  font-size: 48px;
-}
-.delivery-digit.is-wrong {
-  border-color: var(--no);
-}
 .delivered-banner {
   position: relative;
   display: flex;

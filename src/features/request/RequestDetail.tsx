@@ -17,6 +17,7 @@ import { StatusPill } from '../../components/StatusPill'
 import { IconCheck, IconClose, IconHourglass, IconPlace, IconSeller, IconSpeaker } from '../../components/icons'
 import { cascade, listItem, spring } from '../../motion/variants'
 import { CourierTrack } from './CourierTrack'
+import { DeliveryStatus } from './DeliveryStatus'
 import './request.css'
 
 const STATUS_VOICE: Partial<Record<RequestStatus, Segment[]>> = {
@@ -92,6 +93,7 @@ export function RequestDetail() {
         </div>
 
         {request.courierUid && <CourierTrack request={request} />}
+        {request.courseId && !request.courierUid && <DeliveryStatus request={request} />}
 
         {code && !['livree', 'cloturee'].includes(request.status) && <CodeCard code={code} request={request} />}
 

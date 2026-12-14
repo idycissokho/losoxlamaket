@@ -1,11 +1,14 @@
 // Courses : lecture temps réel et actions (toutes côté serveur : CLAUDE.md §10.3).
 import { useEffect, useState } from 'react'
 import { collection, doc, limit, onSnapshot, orderBy, query, where, type Timestamp } from 'firebase/firestore'
-import { callable } from './api'
+import { callable, notifyServer } from './api'
 import { db } from './firebase'
 import type { UserProfile } from './types'
+import { listenWithRetry } from './listen'
 
-export type CourseStatus = 'ouverte' | 'prise' | 'piece_recuperee' | 'livree' | 'cloturee'
+// a_choisir : le boutiquier choisit « Je livre » ou « Coursier » (sans choix sous 60 s, les coursiers sont alertés).
+export type CourseStatus = 'a_choisir' | 'ouverte' | 'prise' | 'piece_recuperee' | 'livree' | 'cloturee'
+export type CourseMode = 'courier' | 'seller' | null
 
 export interface Course {
   id: string
@@ -21,6 +24,12 @@ export interface Course {
   partId: string
   modelName: string
   status: CourseStatus
+  /** Qui livre : un coursier, ou le boutiquier lui-même. */
+  mode?: CourseMode
+  openedAt?: Timestamp | null
+  lastReminderAt?: Timestamp | null
+  reminders?: number
+  autoOpened?: boolean
   fee: number
   piecePrice: number
   amountToCollect: number
@@ -55,10 +64,10 @@ export function useOpenCourses(enabled: boolean) {
   return useLive<OpenCourse[]>(
     enabled ? 'open' : null,
     (set) =>
-      onSnapshot(
+      listenWithRetry(
         query(collection(db, 'openCourses'), orderBy('createdAt', 'desc'), limit(20)),
         (snap) => set(snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<OpenCourse, 'id'>) }))),
-        (err) => console.error('[courses] ouvertes', err),
+        '[courses] ouvertes',
       ),
     [],
   )
@@ -125,6 +134,8 @@ export const deliverCourse = call<
   { courseId: string; code: string },
   { ok: true; amountToCollect: number; fee: number } | { ok: false; attemptsLeft: number }
 >('deliverCourse')
+export const callCourier = call<{ courseId: string }, { ok: boolean }>('callCourier')
+export const sellerDelivers = call<{ courseId: string }, { ok: boolean; amountToCollect: number }>('sellerDelivers')
 export const confirmPayment = call<{ courseId: string }, { ok: boolean }>('confirmPayment')
 export const rateCourier = call<{ courseId: string; stars: number }, { ok: boolean }>('rateCourier')
 export const setCourierStatus = call<{ uid: string; status: 'active' | 'suspended' | 'refused' }, { ok: boolean }>('setCourierStatus')
@@ -134,4 +145,37 @@ export function isToday(t: Timestamp | null | undefined): boolean {
   const d = t.toDate()
   const n = new Date()
   return d.getFullYear() === n.getFullYear() && d.getMonth() === n.getMonth() && d.getDate() === n.getDate()
+}
+
+/** Délai d'attente (affichage du compte à rebours) ; le serveur fait foi (courierWaitSeconds). */
+export const COURIER_WAIT_MS = 60_000
+
+/** Heure à laquelle courseTick doit être appelé : choix du boutiquier dépassé, ou coursier qui ne vient pas. */
+export function courseDeadline(c: Course | null): number | null {
+  if (!c) return null
+  const base = c.status === 'a_choisir' ? c.createdAt : c.status === 'ouverte' ? (c.lastReminderAt ?? c.openedAt) : null
+  return base ? base.toMillis() + COURIER_WAIT_MS : null
+}
+
+/** Pas de planificateur côté serveur : l'appli ouverte (boutiquier ou réparateur) réveille le serveur à
+ * l'échéance, puis toutes les 15 s tant que rien ne change (horloge du téléphone en avance, API endormie). */
+export function useCourseTick(course: Course | null): void {
+  const deadline = courseDeadline(course)
+  const id = course?.id
+  useEffect(() => {
+    if (!id || !deadline) return
+    let every: number | undefined
+    const fire = () => void notifyServer('courseTick', { courseId: id })
+    const first = window.setTimeout(
+      () => {
+        fire()
+        every = window.setInterval(fire, 15_000)
+      },
+      Math.max(0, deadline - Date.now()) + 1500,
+    )
+    return () => {
+      window.clearTimeout(first)
+      window.clearInterval(every)
+    }
+  }, [id, deadline])
 }

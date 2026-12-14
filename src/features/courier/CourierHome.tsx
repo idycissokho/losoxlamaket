@@ -21,6 +21,7 @@ import { IconCheck, IconClose, IconCourier, IconHourglass, IconPlace } from '../
 import { listItem, spring } from '../../motion/variants'
 import { ActiveCourse } from './ActiveCourse'
 import './courier.css'
+import { RoleCard } from '../../components/RoleBadge'
 
 export function CourierHome() {
   const { user, profile } = useSession()
@@ -42,6 +43,7 @@ export function CourierHome() {
       <>
         <Header />
         <main className="screen screen-center">
+          <RoleCard />
           {c.status === 'pending' ? (
             <motion.div animate={{ rotate: [0, 180, 180, 360] }} transition={{ repeat: Infinity, duration: 2.4 }}>
               <IconHourglass size={80} style={{ color: 'var(--wait)' }} />
@@ -60,6 +62,7 @@ export function CourierHome() {
     <>
       <Header />
       <main className="screen">
+        <RoleCard />
         <AlarmGate />
         <AnimatePresence>
           {delivered !== null && <DeliveredBanner key="ok" amount={delivered} onDone={() => setDelivered(null)} />}

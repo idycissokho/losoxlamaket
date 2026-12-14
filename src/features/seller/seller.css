@@ -343,3 +343,123 @@
   display: flex;
   justify-content: flex-end;
 }
+
+/* ── Livraison : Je livre / Coursier (choix 60 s, relances) ──────── */
+.delivery-choice,
+.courier-search,
+.seller-delivery {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 10px;
+  border-top: 2px dashed var(--gold-light);
+}
+.choice-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.choice-q {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 24px;
+  font-weight: 900;
+  color: var(--gold-accent);
+}
+.choice-buttons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.choice-btn {
+  min-height: 88px;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 20px;
+}
+.search-icon {
+  display: inline-flex;
+  color: var(--move);
+}
+.courier-search.is-late .search-icon {
+  color: var(--wait);
+}
+.courier-search.is-late {
+  border-top-color: var(--wait);
+}
+@keyframes countdown-drain {
+  from {
+    transform: scaleX(var(--from, 1));
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+.countdown {
+  height: 8px;
+  border-radius: 4px;
+  background: var(--gold-soft);
+  overflow: hidden;
+}
+.countdown span {
+  display: block;
+  height: 100%;
+  background: var(--gold);
+  transform-origin: left;
+  animation: countdown-drain linear forwards;
+}
+.seller-route {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  color: var(--gold-accent);
+}
+@keyframes arrow-nudge {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  50% {
+    transform: translateX(6px);
+  }
+}
+.route-arrow-h {
+  display: inline-block;
+  font-size: 30px;
+  font-weight: 900;
+  animation: arrow-nudge 1.2s ease-in-out infinite;
+}
+.seller-route-place {
+  font-size: 48px;
+  font-weight: 900;
+  line-height: 1;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+@media (prefers-reduced-motion: reduce) {
+  .route-arrow-h {
+    animation: none;
+  }
+  /* La barre porte une information (temps restant) et se vide lentement en ligne droite : on la garde. */
+  .countdown span {
+    animation-duration: var(--left, 60s) !important;
+  }
+}
+
+/* Boutiquier hors ligne : plus d'alarme, un seul bouton pour revenir. */
+.offline-card {
+  flex-direction: column;
+  gap: 12px;
+  font-size: 22px;
+}
+.offline-card > .online-dot {
+  width: 22px;
+  height: 22px;
+}
+.online-dot.is-green {
+  background: var(--ok);
+  border: 2px solid var(--white);
+}

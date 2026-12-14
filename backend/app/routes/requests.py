@@ -16,6 +16,7 @@ from ..logic.code import amount_to_collect, generate_code, hash_code
 from ..logic.status import is_expired
 from ..services.push import send_to_users, users_where
 from . import callable_
+from .courses import available_couriers
 from .util import config_value, require_id
 
 
@@ -47,7 +48,7 @@ def request_created(request: Request, data: dict) -> dict:
     if r.get("brandId") != "other":
         filters.append(("brands", "array_contains", r.get("brandId")))
     send_to_users(
-        users_where(*filters),
+        users_where(*filters, online_only=True),
         "newRequest",
         {"requestId": ref.id, "partId": r.get("partId"), "modelName": r.get("modelName"), "place": r.get("repairerPlace")},
     )
@@ -95,11 +96,15 @@ def offer_created(request: Request, data: dict) -> dict:
 
 @callable_("acceptOffer")
 def accept_offer(request: Request, data: dict) -> dict:
-    """Le réparateur choisit une offre : génère le code de livraison, ouvre la course.
+    """Le réparateur choisit une offre : génère le code de livraison et crée la course « a_choisir » :
+    le boutiquier décide « Je livre » ou « Coursier » (sans choix sous 60 s, courseTick alerte les coursiers).
     Le code en clair n'est lisible que par le réparateur (requests/{id}/private/delivery)."""
     uid = require_uid(request)
     request_id = require_id(data.get("requestId"), "requestId")
     offer_id = require_id(data.get("offerId"), "offerId")
+    # Nouveau client : le boutiquier choisit « Je livre » / « Coursier ». Ancien client (déjà en ligne, sans
+    # ce paramètre) : la course part aux coursiers tout de suite, comme avant.
+    choice = data.get("flow") == "choice"
     fee = config_value("courseFee", config.DEFAULT_COURSE_FEE)
 
     req_ref = db.document(f"requests/{request_id}")
@@ -136,7 +141,10 @@ def accept_offer(request: Request, data: dict) -> dict:
                 "dropoffPlace": r.get("repairerPlace"),
                 "partId": r.get("partId"),
                 "modelName": r.get("modelName"),
-                "status": "ouverte",
+                "status": "a_choisir" if choice else "ouverte",
+                "mode": None if choice else "courier",
+                "openedAt": None if choice else SERVER_TIMESTAMP,
+                "reminders": 0,
                 "fee": fee,
                 "piecePrice": piece_price,
                 "amountToCollect": total,
@@ -149,21 +157,22 @@ def accept_offer(request: Request, data: dict) -> dict:
         tx.set(req_ref.collection("private").document("delivery"), {"code": code, "courseId": course_ref.id, "createdAt": SERVER_TIMESTAMP})
         # Haché du code : jamais lisible par un client (10 000 codes possibles → force brute triviale sinon).
         tx.set(course_ref.collection("private").document("code"), {"hash": hash_code(code, course_ref.id), "attempts": 0})
-        # Résumé visible des coursiers actifs : où récupérer, pas encore où livrer (§10.3).
-        tx.set(
-            db.document(f"openCourses/{course_ref.id}"),
-            {
-                "sellerUid": o.get("sellerUid"),
-                "sellerName": o.get("sellerName"),
-                "pickupPlace": o.get("sellerPlace"),
-                "partId": r.get("partId"),
-                "fee": fee,
-                "amountToCollect": total,
-                "createdAt": SERVER_TIMESTAMP,
-            },
-        )
+        if not choice:
+            # Résumé visible des coursiers actifs : où récupérer, pas encore où livrer (§10.3).
+            tx.set(
+                db.document(f"openCourses/{course_ref.id}"),
+                {
+                    "sellerUid": o.get("sellerUid"),
+                    "sellerName": o.get("sellerName"),
+                    "pickupPlace": o.get("sellerPlace"),
+                    "partId": r.get("partId"),
+                    "fee": fee,
+                    "amountToCollect": total,
+                    "createdAt": SERVER_TIMESTAMP,
+                },
+            )
         update = {
-            "status": "course_ouverte",
+            "status": "offre_acceptee" if choice else "course_ouverte",
             "acceptedOfferId": offer_id,
             "acceptedSellerUid": o.get("sellerUid"),
             "courseId": course_ref.id,
@@ -173,16 +182,22 @@ def accept_offer(request: Request, data: dict) -> dict:
         if not r.get("firstOfferAt"):
             update["firstOfferAt"] = SERVER_TIMESTAMP
         tx.update(req_ref, update)
-        return {"courseId": course_ref.id, "amountToCollect": total, "pickupPlace": o.get("sellerPlace")}
+        push = {
+            "sellerUid": o.get("sellerUid"),
+            "partId": r.get("partId"),
+            "modelName": r.get("modelName"),
+            "fee": fee,
+            "pickupPlace": o.get("sellerPlace"),
+        }
+        return {"courseId": course_ref.id, "amountToCollect": total}, push
 
-    result = run(db.transaction())
+    result, push = run(db.transaction())
     log.info("[offers] offre acceptée %s/%s → %s", request_id, offer_id, result["courseId"])
-    couriers = [
-        u
-        for u in users_where(("role", "==", "courier"), ("courier.available", "==", True))
-        if (db.document(f"users/{u}").get().to_dict() or {}).get("courier", {}).get("status") == "active"
-    ]
-    send_to_users(couriers, "course", {"courseId": result["courseId"], "fee": fee, "place": result.pop("pickupPlace")})
+    if choice:
+        # Le boutiquier choisit : « Je livre » ou « Coursier » (les coursiers ne sont pas encore alertés).
+        send_to_users([push["sellerUid"]], "chooseDelivery", {"courseId": result["courseId"], "partId": push["partId"], "modelName": push["modelName"]})
+    else:
+        send_to_users(available_couriers(), "course", {"courseId": result["courseId"], "fee": push["fee"], "place": push["pickupPlace"]})
     return result
 
 
