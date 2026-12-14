@@ -1,6 +1,6 @@
 // Service worker PièceVite : coquille de l'appli + enregistrements wolof en cache
 // pour fonctionner avec une connexion faible (CLAUDE.md §6 bis).
-const VERSION = 'pv-v2'
+const VERSION = 'pv-v3'
 const SHELL = `${VERSION}-shell`
 const AUDIO = `${VERSION}-audio`
 
@@ -40,9 +40,11 @@ self.addEventListener('fetch', (e) => {
   }
 
   // Pages : réseau d'abord, cache si hors ligne.
+  // cache: 'no-cache' : toujours redemander au serveur (sinon le cache du navigateur garde l'ancienne
+  // version jusqu'à 1 h et une nouvelle version n'arrive pas chez tout le monde).
   if (req.mode === 'navigate') {
     e.respondWith(
-      fetch(req)
+      fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' })
         .then((res) => {
           const copy = res.clone()
           caches.open(SHELL).then((c) => c.put('/', copy))
