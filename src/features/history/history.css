@@ -1,0 +1,146 @@
+/* Historique et détail d'une course (traçabilité). */
+.history-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+.history-row,
+.detail-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--ink);
+  text-decoration: none;
+  min-height: var(--tap);
+}
+.history-info {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.history-date {
+  font-size: 15px;
+  color: var(--gold-deep);
+  font-variant-numeric: tabular-nums;
+}
+.history-side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+}
+.history-amount {
+  font-size: 20px;
+  font-variant-numeric: tabular-nums;
+}
+.course-detail {
+  display: grid;
+  gap: 12px;
+  align-content: start;
+}
+.detail-model {
+  font-size: 22px;
+}
+.detail-people {
+  display: grid;
+  gap: 10px;
+}
+.person {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.detail-money {
+  display: grid;
+  gap: 6px;
+  font-size: 19px;
+  font-variant-numeric: tabular-nums;
+}
+.money-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink);
+}
+.money-row.is-total {
+  border-top: 2px dashed var(--gold-light);
+  padding-top: 6px;
+  font-size: 28px;
+}
+.money-paid {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 800;
+  justify-self: start;
+  padding: 4px 12px;
+  border-radius: 999px;
+  border: 2px solid currentColor;
+}
+.money-paid.is-ok {
+  color: var(--ok);
+}
+.money-paid.is-wait {
+  color: var(--wait);
+}
+.timeline {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 0;
+}
+.timeline-step {
+  display: grid;
+  grid-template-columns: 40px 1fr auto;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  position: relative;
+}
+/* Trait vertical entre les étapes. */
+.timeline-step:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  left: 19px;
+  top: 38px;
+  height: 20px;
+  border-left: 2px dashed var(--gold-light);
+}
+.timeline-dot {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--gold-light);
+  color: var(--gold-deep);
+  background: var(--white);
+}
+.timeline-step.is-done .timeline-dot {
+  border-color: var(--ok);
+  color: var(--ok);
+}
+.timeline-step.is-next .timeline-dot {
+  border-color: var(--wait);
+  color: var(--wait);
+}
+.timeline-step.is-no .timeline-dot {
+  border-color: var(--no);
+  color: var(--no);
+}
+.timeline-step.is-todo {
+  opacity: 0.55;
+}
+.timeline-label {
+  font-weight: 800;
+}
+.timeline-time {
+  font-variant-numeric: tabular-nums;
+  color: var(--gold-deep);
+  font-weight: 700;
+}

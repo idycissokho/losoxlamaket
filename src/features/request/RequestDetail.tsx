@@ -1,7 +1,7 @@
 // Détail d'une demande : statut en direct, offres reçues, choix d'une offre, code de livraison.
 import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
-import { useParams } from 'react-router'
+import { Link, useParams } from 'react-router'
 import { useSession } from '../../app/session'
 import { announce, type Segment } from '../../lib/audio'
 import { acceptOffer, offerTotal, useDeliveryCode, useOffers, type Offer } from '../../lib/offers'
@@ -22,6 +22,9 @@ import { DeliveryStatus } from './DeliveryStatus'
 import './request.css'
 import { OnlineCount } from '../../components/OnlineCount'
 import { notifyLocal, VIBRATE } from '../../lib/notify'
+import { useCourse } from '../../lib/courses'
+import { CourseTimeline } from '../../components/CourseTimeline'
+import { IconHistory } from '../../components/icons'
 
 const STATUS_VOICE: Partial<Record<RequestStatus, Segment[]>> = {
   annulee: [p('annulee')],
@@ -120,6 +123,8 @@ export function RequestDetail() {
 
         {!request.courseId && <OffersSection request={request} offers={offers} />}
 
+        {request.courseId && <RequestTrace courseId={request.courseId} />}
+
         {(request.photoUrl || request.voiceNoteUrl) && (
           <div className="attachments">
             {request.photoUrl && <img src={request.photoUrl} alt="" className="attachment-photo" />}
@@ -216,15 +221,29 @@ function OffersSection({ request, offers }: { request: PartRequest; offers: Offe
                 </div>
                 <div className="offer-price">
                   {offerTotal(o, fee).toLocaleString('fr-FR')} <small>F</small>
-                  {o.delivery && (
-                    <span
-                      className={`offer-delivery is-${o.delivery}`}
-                      aria-label={o.delivery === 'courier' ? 'Avec coursier' : 'Il apporte'}
-                    >
-                      {o.delivery === 'courier' ? <IconCourier size={24} /> : <IconSeller size={24} />}
-                    </span>
-                  )}
                 </div>
+                {o.delivery && (
+                  // Détail avant le OK : pièce + coursier = total, ou « il apporte lui-même ».
+                  <div className={`offer-breakdown is-${o.delivery}`}>
+                    {o.delivery === 'courier' ? (
+                      <>
+                        <span className="bd-item">
+                          <PartIcon part={request.partId} size={22} /> {(o.price ?? 0).toLocaleString('fr-FR')}
+                        </span>
+                        <span className="bd-op">+</span>
+                        <span className="bd-item" aria-label="Coursier">
+                          <IconCourier size={22} /> {fee.toLocaleString('fr-FR')}
+                        </span>
+                        <span className="bd-op">=</span>
+                        <b className="bd-item">{offerTotal(o, fee).toLocaleString('fr-FR')} F</b>
+                      </>
+                    ) : (
+                      <span className="bd-item" aria-label="Il apporte">
+                        <IconSeller size={22} /> → <IconPlace size={20} /> {request.repairerPlace}
+                      </span>
+                    )}
+                  </div>
+                )}
                 <span className={`quality-badge ${o.quality === 'original' ? 'is-original' : ''}`}>
                   {o.quality === 'original' ? '★ Original' : '☆ Copie'}
                 </span>
@@ -303,5 +322,23 @@ function CodeCard({ code, request }: { code: string; request: PartRequest }) {
       )}
       <AudioHint segments={[p('accepte'), { digits: code }]} auto={false} />
     </motion.div>
+  )
+}
+
+/** Suivi de la vente pour le réparateur : chaque étape avec l'heure, et le détail complet d'un toucher. */
+function RequestTrace({ courseId }: { courseId: string }) {
+  const { value: course } = useCourse(courseId)
+  if (!course) return null
+  return (
+    <section className="card">
+      <div className="section-head">
+        <h2>Suivi</h2>
+        <AudioHint segments={[p('suivi')]} auto={false} />
+      </div>
+      <CourseTimeline course={course} />
+      <Link to={`/courses/${courseId}`} className="btn btn-wide">
+        <IconHistory size={24} /> Détail
+      </Link>
+    </section>
   )
 }

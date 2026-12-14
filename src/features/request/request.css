@@ -236,11 +236,32 @@
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
-.offer-delivery {
+.offer-breakdown {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: var(--radius);
+  background: var(--gold-soft);
+  font-weight: 800;
+  font-size: 17px;
+  font-variant-numeric: tabular-nums;
+}
+.offer-breakdown.is-courier {
+  border: 2px solid var(--move);
+}
+.offer-breakdown.is-seller {
+  border: 2px solid var(--ok);
+}
+.bd-item {
   display: inline-flex;
-  vertical-align: middle;
-  margin-left: 6px;
-  color: var(--gold-accent);
+  align-items: center;
+  gap: 4px;
+}
+.bd-op {
+  color: var(--gold-deep);
 }
 .offer-price small,
 .amount small {

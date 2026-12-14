@@ -121,6 +121,8 @@ Chaque statut a **une couleur + une icône + un son** (voir §7).
 - [ ] Écran course : où récupérer (place du boutiquier), où livrer (place du réparateur)
 - [ ] Saisie du code de livraison pour clôturer
 - [ ] Historique et total des courses du jour
+- [ ] Les courses ouvertes restent visibles même « Pas disponible » ; « Prendre » le remet disponible. Une course restée en mémoire alors qu'elle n'est plus à lui (finie, reprise, effacée) est retirée automatiquement (`courierSync`) : il ne reste jamais bloqué sans rien voir.
+- [ ] **Traçabilité** (tous les rôles) : « Historique » liste les ventes / courses ; toucher une ligne ouvre le détail : pièce, qualité, boutiquier, coursier, réparateur, places, pièce + course = total, payé ou non, et chaque étape avec son heure (demandée, prix accepté, coursier appelé, pris, récupérée, livrée, argent remis). Le réparateur voit ce suivi sur sa demande, et avant OK le détail du prix (pièce + coursier = total).
 
 **Administrateur**
 - [ ] Valider ou refuser les coursiers

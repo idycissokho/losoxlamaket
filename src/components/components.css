@@ -939,3 +939,13 @@
     transform: translateX(50%);
   }
 }
+
+.history-link-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.history-link {
+  flex: 1;
+  gap: 10px;
+}

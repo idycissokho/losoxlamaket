@@ -38,7 +38,14 @@ export interface Course {
   paymentStatus: 'pending' | 'collected' | 'handed_to_seller'
   createdAt: Timestamp | null
   takenAt?: Timestamp | null
+  pickedUpAt?: Timestamp | null
   deliveredAt?: Timestamp | null
+  paidAt?: Timestamp | null
+  expiredAt?: Timestamp | null
+  /** Historique : qualité vendue et heure de la demande (courses créées depuis déc. 2026). */
+  quality?: 'original' | 'copie' | null
+  requestedAt?: Timestamp | null
+  delivery?: 'seller' | 'courier' | null
 }
 
 export interface OpenCourse {
@@ -82,7 +89,11 @@ export function useCourse(id: string | null | undefined) {
       onSnapshot(
         doc(db, 'courses', id!),
         (snap) => set(snap.exists() ? ({ id: snap.id, ...snap.data() } as Course) : null),
-        (err) => console.error('[courses] course', err),
+        // Plus le droit de la lire (course d'un autre) : « aucune course » plutôt qu'un écran bloqué.
+        (err) => {
+          console.error('[courses] course', err)
+          set(null)
+        },
       ),
     null,
   )
@@ -96,6 +107,20 @@ export function useCourierHistory(uid: string | undefined) {
         query(collection(db, 'courses'), where('courierUid', '==', uid), orderBy('takenAt', 'desc'), limit(30)),
         (snap) => set(snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<Course, 'id'>) }))),
         (err) => console.error('[courses] historique', err),
+      ),
+    [],
+  )
+}
+
+/** Historique d'un acteur : ses courses (vendues, achetées ou livrées), les plus récentes d'abord. */
+export function useMyCourses(field: 'sellerUid' | 'repairerUid' | 'courierUid', uid: string | undefined) {
+  return useLive<Course[]>(
+    uid ? `mine:${field}:${uid}` : null,
+    (set) =>
+      listenWithRetry(
+        query(collection(db, 'courses'), where(field, '==', uid), orderBy('createdAt', 'desc'), limit(50)),
+        (snap) => set(snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<Course, 'id'>) }))),
+        '[courses] historique',
       ),
     [],
   )
@@ -137,6 +162,8 @@ export const deliverCourse = call<
   { ok: true; amountToCollect: number; fee: number } | { ok: false; attemptsLeft: number }
 >('deliverCourse')
 export const callCourier = call<{ courseId: string }, { ok: boolean }>('callCourier')
+/** Efface une course restée en mémoire alors qu'elle n'est plus au coursier (il revoit les courses ouvertes). */
+export const courierSync = call<Record<string, never>, { cleared: boolean }>('courierSync')
 export const sellerDelivers = call<{ courseId: string }, { ok: boolean; amountToCollect: number }>('sellerDelivers')
 export const confirmPayment = call<{ courseId: string }, { ok: boolean }>('confirmPayment')
 export const rateCourier = call<{ courseId: string; stars: number }, { ok: boolean }>('rateCourier')
