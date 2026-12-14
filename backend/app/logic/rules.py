@@ -1,5 +1,7 @@
 """Règles métier des courses (CLAUDE.md §11)."""
 
+from datetime import datetime
+
 # Nombre de livraisons sous lequel un coursier est « nouveau ».
 NEW_COURIER_DELIVERIES = 5
 MAX_CODE_ATTEMPTS = 5
@@ -20,3 +22,42 @@ def next_rating(avg: float | None, count: int | None, stars: int) -> tuple[float
 
 def is_valid_stars(stars: object) -> bool:
     return isinstance(stars, int) and not isinstance(stars, bool) and 1 <= stars <= 5
+
+
+# « En ligne » = appli ouverte récemment : le client écrit users.lastSeen toutes les 90 s.
+PRESENCE_WINDOW_SECONDS = 240
+
+
+def is_present(last_seen: datetime | None, now: datetime, window_s: float = PRESENCE_WINDOW_SECONDS) -> bool:
+    """L'utilisateur a-t-il l'appli ouverte ? Sans lastSeen (appli fermée depuis, ou ancienne version) :
+    absent. Mieux vaut dire « aucun coursier » au boutiquier que lui en promettre un qui est rentré chez lui."""
+    if last_seen is None:
+        return False
+    return (now - last_seen).total_seconds() <= window_s
+
+
+# Délai (s) avant d'alerter les coursiers si le boutiquier n'a pas choisi, puis entre deux relances
+# des coursiers quand personne ne prend la course (choix du porteur du projet : 60 s).
+COURIER_WAIT_SECONDS = 60
+
+
+def tick_action(
+    status: str,
+    created_at: datetime | None,
+    opened_at: datetime | None,
+    last_reminder_at: datetime | None,
+    now: datetime,
+    wait_s: float = COURIER_WAIT_SECONDS,
+) -> str | None:
+    """Que faire d'une course qui attend ? « open » : le boutiquier n'a pas choisi à temps, on alerte
+    les coursiers ; « remind » : aucun coursier ne l'a prise, on relance. Idempotent : l'heure de
+    référence avance à chaque action, un second appel rapproché ne fait rien."""
+
+    def elapsed(t: datetime | None) -> float:
+        return (now - t).total_seconds() if t else -1
+
+    if status == "a_choisir" and elapsed(created_at) >= wait_s:
+        return "open"
+    if status == "ouverte" and elapsed(last_reminder_at or opened_at) >= wait_s:
+        return "remind"
+    return None

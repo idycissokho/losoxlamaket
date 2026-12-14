@@ -22,7 +22,9 @@ service cloud.firestore {
         && d.lastName is string && d.lastName.size() <= 40
         && d.place is string && d.place.size() > 0 && d.place.size() <= 6
         && d.phone == request.auth.token.phone_number
-        && (!('brands' in d) || (d.brands is list && d.brands.size() <= 30));
+        && (!('brands' in d) || (d.brands is list && d.brands.size() <= 30))
+        && (!('online' in d) || d.online is bool)
+        && (!('lastSeen' in d) || d.lastSeen is timestamp);
     }
 
     match /users/{uid} {
@@ -64,7 +66,8 @@ service cloud.firestore {
     function isRole(r) { return signedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid)) && me().role == r; }
     function validNewRequest(d) {
       return d.keys().hasOnly(['repairerUid', 'repairerName', 'repairerPlace', 'brandId', 'modelId', 'modelName', 'partId',
-                               'photoUrl', 'voiceNoteUrl', 'status', 'createdAt', 'updatedAt'])
+                               'quality', 'photoUrl', 'voiceNoteUrl', 'status', 'createdAt', 'updatedAt'])
+        && d.get('quality', 'any') in ['original', 'copie', 'any']
         && d.repairerUid == request.auth.uid
         && d.status == 'envoyee'
         && d.brandId is string && d.brandId.size() <= 40

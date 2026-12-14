@@ -17,7 +17,9 @@ import { StatusPill } from '../../components/StatusPill'
 import { IconCheck, IconClose, IconHourglass, IconPlace, IconSeller, IconSpeaker } from '../../components/icons'
 import { cascade, listItem, spring } from '../../motion/variants'
 import { CourierTrack } from './CourierTrack'
+import { DeliveryStatus } from './DeliveryStatus'
 import './request.css'
+import { OnlineCount } from '../../components/OnlineCount'
 
 const STATUS_VOICE: Partial<Record<RequestStatus, Segment[]>> = {
   annulee: [p('annulee')],
@@ -92,6 +94,7 @@ export function RequestDetail() {
         </div>
 
         {request.courierUid && <CourierTrack request={request} />}
+        {request.courseId && !request.courierUid && <DeliveryStatus request={request} />}
 
         {code && !['livree', 'cloturee'].includes(request.status) && <CodeCard code={code} request={request} />}
 
@@ -154,6 +157,7 @@ function OffersSection({ request, offers }: { request: PartRequest; offers: Offe
         </div>
         {unavailable.length > 0 && <span className="no-count">✕ {unavailable.length}</span>}
         <AudioHint segments={[p('envoyee')]} auto={false} />
+        <OnlineCount role="seller" brandId={request.brandId} />
       </div>
     )
   }

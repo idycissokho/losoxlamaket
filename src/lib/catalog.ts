@@ -32,12 +32,16 @@ export interface Model {
   releaseYear: number | null
   camera: string | null
   requestCount: number
+  /** Photo du dos, détourée (WebP), ex. « /phones/apple-iphone-xr.webp ». Absente : silhouette SVG. */
+  photo?: string | null
 }
 
 export interface Part {
   id: string
   name: string
   order: number
+  /** Photo de la pièce, détourée (WebP). Absente : icône dessinée. */
+  photo?: string | null
 }
 
 /** Modèles d'une marque, les plus demandés en premier (§7.2). */
@@ -72,4 +76,30 @@ export function useParts(): Part[] {
 export async function getModel(id: string): Promise<Model | null> {
   const snap = await getDoc(doc(db, 'models', id))
   return snap.exists() ? { id: snap.id, ...(snap.data() as Omit<Model, 'id'>) } : null
+}
+
+// Un modèle n'est lu qu'une fois par session, même s'il apparaît sur plusieurs cartes (données mobiles chères).
+const modelCache = new Map<string, Promise<Model | null>>()
+
+/** Modèle du catalogue (photo, bloc caméra) pour un id ; null si absent ou « Autre ». */
+export function useModel(id: string | null | undefined): Model | null {
+  const [state, setState] = useState<{ id: string; model: Model | null } | null>(null)
+  useEffect(() => {
+    if (!id) return
+    let alive = true
+    let pending = modelCache.get(id)
+    if (!pending) {
+      pending = getModel(id).catch((e) => {
+        console.error('[catalog] modèle', e)
+        modelCache.delete(id)
+        return null
+      })
+      modelCache.set(id, pending)
+    }
+    void pending.then((model) => alive && setState({ id, model }))
+    return () => {
+      alive = false
+    }
+  }, [id])
+  return id && state?.id === id ? state.model : null
 }

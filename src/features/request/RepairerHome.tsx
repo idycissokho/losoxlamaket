@@ -12,6 +12,7 @@ import { Circle } from '../../components/Circle'
 import { NotifyButton } from '../../components/NotifyButton'
 import { IconBolt, IconCamera, IconHourglass, IconPhone } from '../../components/icons'
 import { spring } from '../../motion/variants'
+import { RoleCard } from '../../components/RoleBadge'
 
 export function RepairerHome() {
   const nav = useNavigate()
@@ -23,6 +24,7 @@ export function RepairerHome() {
     <>
       <Header />
       <main className="screen">
+        <RoleCard />
         <div className="step-head">
           <h1 className="title">Demander</h1>
           <AudioHint segments={[p('demander')]} />

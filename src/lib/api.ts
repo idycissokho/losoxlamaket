@@ -59,7 +59,7 @@ export function mediaUrl(path: string): string {
 
 /** Prévient le serveur d'un document écrit par l'appli (remplace les déclencheurs Firestore).
  *  Sans réseau, la tâche planifiée et l'acceptation d'offre rattrapent l'essentiel : on n'échoue pas. */
-export async function notifyServer(name: 'requestCreated' | 'offerCreated', data: Record<string, string>): Promise<void> {
+export async function notifyServer(name: 'requestCreated' | 'offerCreated' | 'courseTick', data: Record<string, string>): Promise<void> {
   for (let attempt = 0; attempt < 3; attempt++) {
     try {
       await callApi(name, data, { timeoutMs: 90_000 })

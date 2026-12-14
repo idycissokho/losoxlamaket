@@ -4,6 +4,7 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from '
 import { onAuthStateChanged, signOut, type User } from 'firebase/auth'
 import { doc, onSnapshot } from 'firebase/firestore'
 import { auth, db } from '../lib/firebase'
+import { usePresenceHeartbeat } from '../lib/presence'
 import { disablePush, refreshPushToken } from '../lib/push'
 import type { UserProfile } from '../lib/types'
 
@@ -51,6 +52,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   const profileReady = !user || snapshot?.uid === user.uid
   const profile = user && snapshot?.uid === user.uid ? snapshot.profile : null
+  // « En ligne » réel : l'appli ouverte le signale toutes les 90 s (users.lastSeen).
+  usePresenceHeartbeat(profile ? user?.uid : undefined)
 
   const value: Session = {
     loading: !authReady || !profileReady,

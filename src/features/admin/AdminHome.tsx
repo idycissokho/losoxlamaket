@@ -13,6 +13,7 @@ import { IconBolt, IconCheck, IconClose, IconCourier, IconMic, IconPhone, IconPl
 import { Link } from 'react-router'
 import { listItem, spring } from '../../motion/variants'
 import './admin.css'
+import { RoleCard } from '../../components/RoleBadge'
 
 export function AdminHome() {
   const { profile } = useSession()
@@ -36,6 +37,7 @@ export function AdminHome() {
     <>
       <Header />
       <main className="screen">
+        <RoleCard />
         <div className="step-head">
           <IconCourier size={34} className="gold-text" />
           <h1 className="title">Coursiers</h1>

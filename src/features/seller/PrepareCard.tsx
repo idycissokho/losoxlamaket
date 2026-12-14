@@ -1,22 +1,53 @@
-// Pièce vendue : coursier qui vient (photo + nom), remise, puis argent reçu (§5.1 Boutiquier, §11).
-import { useState } from 'react'
+// Pièce vendue : le boutiquier choisit « Je livre » ou « Coursier » (60 s, sinon coursiers alertés),
+// coursier qui vient (photo + nom), remise, puis argent reçu ; ou il livre lui-même avec le code (§5.1, §11).
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { motion } from 'motion/react'
 import { announce } from '../../lib/audio'
-import { confirmPayment, confirmPickup, useCourse, useUser } from '../../lib/courses'
+import {
+  callCourier,
+  confirmPayment,
+  confirmPickup,
+  courseDeadline,
+  COURIER_WAIT_MS,
+  sellerDelivers,
+  useCourse,
+  useCourseTick,
+  useUser,
+} from '../../lib/courses'
 import { p } from '../../lib/phrases'
 import type { PartRequest } from '../../lib/requests'
 import { playSound } from '../../lib/sounds'
 import { AudioHint } from '../../components/AudioHint'
 import { Avatar } from '../../components/Avatar'
-import { PartIcon } from '../../components/PartIcon'
 import { StatusPill } from '../../components/StatusPill'
-import { IconCheck, IconPlace } from '../../components/icons'
+import { CodeEntry } from '../../components/CodeEntry'
+import { IconCheck, IconCourier, IconHourglass, IconPlace, IconSeller } from '../../components/icons'
 import { spring } from '../../motion/variants'
+import { RequestVisual } from './RequestVisual'
+import { OnlineCount } from '../../components/OnlineCount'
 
-export function PrepareCard({ request: r }: { request: PartRequest }) {
+export function PrepareCard({ request: r, partPhoto }: { request: PartRequest; partPhoto?: string | null }) {
   const { value: course } = useCourse(r.courseId)
   const { value: courier } = useUser(course?.courierUid)
   const [busy, setBusy] = useState(false)
+  useCourseTick(course)
+
+  // Relance faute de coursier : alarme + « Amagul coursier » (une fois par relance).
+  const reminded = useRef(course?.reminders ?? 0)
+  useEffect(() => {
+    const n = course?.reminders ?? 0
+    if (n > reminded.current && course?.status === 'ouverte') void announce([p('pas_coursier')], { alarm: 'course' })
+    reminded.current = n
+  }, [course?.reminders, course?.status])
+
+  // Le choix arrive : le faire défiler au milieu de l'écran (les boutons ne restent pas sous le sous-titre).
+  const choiceRef = useRef<HTMLDivElement>(null)
+  const choosing = course?.status === 'a_choisir'
+  useEffect(() => {
+    if (!choosing) return
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    choiceRef.current?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' })
+  }, [choosing])
 
   const act = async (fn: () => Promise<unknown>, voice: Parameters<typeof announce>[0]) => {
     setBusy(true)
@@ -33,18 +64,98 @@ export function PrepareCard({ request: r }: { request: PartRequest }) {
 
   return (
     <div className="card prepare-card">
-      <div className="prepare-top">
-        <span className="request-part">
-          <PartIcon part={r.partId} size={34} />
-        </span>
-        <span className="request-info">
-          <b>{r.modelName}</b>
-          <span className="place-chip">
-            <IconPlace size={18} /> {r.repairerPlace}
-          </span>
-        </span>
+      <div className="prepare-status">
         <StatusPill status={r.status} />
       </div>
+      <RequestVisual request={r} partPhoto={partPhoto} />
+
+      {course?.status === 'a_choisir' && (
+        <div className={`delivery-choice${course.noCourier ? ' is-no-courier' : ''}`} ref={choiceRef}>
+          <div className="choice-head">
+            {course.noCourier ? (
+              // Aucun coursier actif : le boutiquier le voit tout de suite (0 en rouge) et livre lui-même.
+              <OnlineCount role="courier" />
+            ) : (
+              <span className="choice-q">
+                <IconSeller size={26} /> / <IconCourier size={26} />
+              </span>
+            )}
+            <AudioHint segments={[course.noCourier ? p('aucun_coursier') : p('livraison_choix')]} auto={false} />
+          </div>
+          <Countdown deadline={courseDeadline(course)} />
+          <div className="choice-buttons">
+            <motion.button
+              type="button"
+              className={`btn choice-btn${course.noCourier ? ' btn-primary' : ''}`}
+              whileTap={{ scale: 0.94 }}
+              transition={spring}
+              disabled={busy}
+              onClick={() => {
+                void playSound('tap')
+                void act(() => sellerDelivers({ courseId: course.id }), [p('saisir_code')])
+              }}
+            >
+              <IconSeller size={34} /> Je livre
+            </motion.button>
+            <motion.button
+              type="button"
+              className={`btn choice-btn${course.noCourier ? '' : ' btn-primary'}`}
+              whileTap={{ scale: 0.94 }}
+              transition={spring}
+              disabled={busy}
+              onClick={() => {
+                void playSound('tap')
+                void act(() => callCourier({ courseId: course.id }), [p('course')])
+              }}
+            >
+              <IconCourier size={34} /> Coursier
+            </motion.button>
+          </div>
+        </div>
+      )}
+
+      {course?.status === 'ouverte' && (
+        <div className={`courier-search${course.reminders ? ' is-late' : ''}`}>
+          <div className="choice-head">
+            <span className="search-icon">{course.reminders ? <IconHourglass size={30} /> : <IconCourier size={30} />}</span>
+            <div className="dots">
+              <span />
+              <span />
+              <span />
+            </div>
+            <AudioHint segments={[p(course.reminders ? 'pas_coursier' : 'course')]} auto={false} />
+          </div>
+          {!course.reminders && <Countdown deadline={courseDeadline(course)} />}
+          <OnlineCount role="courier" />
+          <motion.button
+            type="button"
+            className={`btn btn-wide${course.reminders ? ' btn-primary' : ''}`}
+            whileTap={{ scale: 0.95 }}
+            transition={spring}
+            disabled={busy}
+            onClick={() => {
+              void playSound('tap')
+              void act(() => sellerDelivers({ courseId: course.id }), [p('saisir_code')])
+            }}
+          >
+            <IconSeller size={28} /> Je livre
+          </motion.button>
+        </div>
+      )}
+
+      {course?.mode === 'seller' && course.status === 'piece_recuperee' && (
+        <div className="seller-delivery">
+          <div className="seller-route">
+            <IconSeller size={30} />
+            <span className="route-arrow-h" aria-hidden="true">
+              →
+            </span>
+            <IconPlace size={30} />
+            <span className="seller-route-place">{course.dropoffPlace}</span>
+          </div>
+          <CodeEntry courseId={course.id} amount={course.amountToCollect} onDelivered={() => {}} />
+        </div>
+      )}
 
       {course?.courierUid && courier && course.status === 'prise' && (
         <div className="courier-coming">
@@ -85,6 +196,26 @@ export function PrepareCard({ request: r }: { request: PartRequest }) {
           </motion.button>
         </div>
       )}
+    </div>
+  )
+}
+
+/** Temps restant avant l'action automatique : barre qui se vide (transform seulement, §7.3 bis).
+ * Le temps restant est posé hors rendu (effet) ; key={deadline} relance l'animation à chaque relance. */
+function Countdown({ deadline }: { deadline: number | null }) {
+  const bar = useRef<HTMLSpanElement>(null)
+  useLayoutEffect(() => {
+    const el = bar.current
+    if (!el || !deadline) return
+    const left = Math.max(0, deadline - Date.now())
+    el.style.setProperty('--from', String(Math.min(1, left / COURIER_WAIT_MS)))
+    el.style.setProperty('--left', `${left}ms`)
+    el.style.animationDuration = `${left}ms`
+  }, [deadline])
+  if (!deadline) return null
+  return (
+    <div className="countdown" aria-hidden="true">
+      <span key={deadline} ref={bar} />
     </div>
   )
 }

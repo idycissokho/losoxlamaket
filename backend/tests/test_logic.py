@@ -1,7 +1,9 @@
+from datetime import UTC, datetime, timedelta
+
 from app.logic.code import amount_to_collect, generate_code, hash_code, verify_code
 from app.logic.messages import build_message, money
 from app.logic.normalize import CatalogModel, normalize_result, parse_image
-from app.logic.rules import MAX_CODE_ATTEMPTS, can_carry, is_valid_stars, next_rating
+from app.logic.rules import COURIER_WAIT_SECONDS, MAX_CODE_ATTEMPTS, PRESENCE_WINDOW_SECONDS, can_carry, is_present, is_valid_stars, next_rating, tick_action
 from app.logic.stats import compute_stats
 from app.logic.status import is_expired
 
@@ -115,3 +117,40 @@ def test_pick_flash_model():
     assert pick_flash_model(names) == "gemini-3.6-flash"
     assert pick_flash_model(["models/gemini-3-flash"]) == "gemini-3-flash"
     assert pick_flash_model(["models/gemini-3.6-pro"]) is None
+
+
+def test_tick_action():
+    t0 = datetime(2026, 12, 14, 10, 0, tzinfo=UTC)
+    at = lambda s: t0 + timedelta(seconds=s)
+    # Le boutiquier n'a pas choisi : rien avant 60 s, coursiers alertés ensuite.
+    assert tick_action("a_choisir", t0, None, None, at(59)) is None
+    assert tick_action("a_choisir", t0, None, None, at(COURIER_WAIT_SECONDS)) == "open"
+    # Course ouverte sans preneur : relance toutes les 60 s, comptées depuis la dernière relance.
+    assert tick_action("ouverte", t0, at(10), None, at(69)) is None
+    assert tick_action("ouverte", t0, at(10), None, at(70)) == "remind"
+    assert tick_action("ouverte", t0, at(10), at(70), at(100)) is None
+    assert tick_action("ouverte", t0, at(10), at(70), at(130)) == "remind"
+    # Prise, livrée ou livrée par le boutiquier : plus rien à faire.
+    for status in ("prise", "piece_recuperee", "livree", "cloturee"):
+        assert tick_action(status, t0, at(1), None, at(600)) is None
+    assert tick_action("a_choisir", None, None, None, at(600)) is None
+
+
+def test_delivery_messages():
+    assert build_message("chooseDelivery", {"partId": "screen", "modelName": "iPhone XR", "courseId": "c"})["url"] == "/"
+    assert build_message("sellerDelivering", {"requestId": "r", "sellerName": "Fall", "place": "14", "courseId": "c"})["url"] == "/demandes/r"
+    assert "14" in build_message("noCourier", {"place": "14", "courseId": "c"})["body"]
+
+
+def test_is_present():
+    now = datetime(2026, 12, 14, 10, 0, tzinfo=UTC)
+    assert is_present(now - timedelta(seconds=30), now)
+    assert is_present(now - timedelta(seconds=PRESENCE_WINDOW_SECONDS), now)
+    assert not is_present(now - timedelta(seconds=PRESENCE_WINDOW_SECONDS + 1), now)
+    # Jamais vu (ancienne version, appli fermée) : absent.
+    assert not is_present(None, now)
+
+
+def test_choose_delivery_message_no_courier():
+    assert build_message("chooseDelivery", {"courseId": "c", "partId": "screen", "modelName": "iPhone XR", "noCourier": True})["body"] == "🛵 ✕ → 🏃"
+    assert build_message("chooseDelivery", {"courseId": "c", "partId": "screen", "modelName": "iPhone XR"})["body"] == "🛵 …"

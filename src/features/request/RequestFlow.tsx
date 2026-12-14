@@ -1,27 +1,31 @@
 // Demande guidée en cercle (CLAUDE.md §5.1, §7.2) : Marque → Modèle → Pièce → Photo/voix → Envoyer.
 // La tuile choisie glisse vers le centre (layoutId) ; l'anneau or se remplit à chaque étape.
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { AnimatePresence, LayoutGroup, motion } from 'motion/react'
 import { useNavigate, useSearchParams } from 'react-router'
 import { useSession } from '../../app/session'
 import { announce } from '../../lib/audio'
-import { getModel, useBrands, useModels, useParts, type Model } from '../../lib/catalog'
+import { getModel, useBrands, useModels, useParts, type Model, type Part } from '../../lib/catalog'
 import { compressImage } from '../../lib/image'
 import { PART_LABELS } from '../../lib/parts'
 import { p, type PhraseKey } from '../../lib/phrases'
 import type { Recording } from '../../lib/recorder'
-import { createRequest } from '../../lib/requests'
+import { createRequest, type WantedQuality } from '../../lib/requests'
 import { playSound } from '../../lib/sounds'
 import { AudioHint } from '../../components/AudioHint'
 import { BrandBadge, type Brand } from '../../components/BrandBadge'
 import { Circle } from '../../components/Circle'
+import { PartPhoto } from '../../components/PartPhoto'
 import { Header } from '../../components/Header'
 import { PartIcon } from '../../components/PartIcon'
-import { PhoneSilhouette } from '../../components/PhoneSilhouette'
+import { ModelPhoto } from '../../components/ModelPhoto'
 import { VoiceNote } from '../../components/VoiceNote'
-import { IconBack, IconBolt, IconCamera, IconCheck, IconClose, IconPhone } from '../../components/icons'
+import { IconBack, IconBolt, IconCamera, IconCheck, IconPhone } from '../../components/icons'
 import { screen, spring } from '../../motion/variants'
+import { ModelCarousel, type CarouselItem } from './ModelCarousel'
 import './request.css'
+import { OnlineCount } from '../../components/OnlineCount'
 
 type Step = 'brand' | 'model' | 'part' | 'send'
 const STEPS: Step[] = ['brand', 'model', 'part', 'send']
@@ -32,10 +36,9 @@ const STEP_PHRASE: Record<Step, PhraseKey> = {
   send: 'ajouter_infos',
 }
 const OTHER_BRAND: Brand = { id: 'other', name: '?', color: '#6B5A45' }
-const RING_MAX = 8
 
 /** Modèle choisi : du catalogue, ou « Autre / je ne sais pas » (la photo suffit, §8). */
-type ModelChoice = { id: string | null; name: string; camera: string | null }
+type ModelChoice = { id: string | null; name: string; camera: string | null; photo?: string | null }
 
 export function RequestFlow() {
   const { user, profile } = useSession()
@@ -52,6 +55,7 @@ export function RequestFlow() {
   const [partId, setPartId] = useState<string | null>(null)
   const [photo, setPhoto] = useState<Blob | null>(null)
   const [voice, setVoice] = useState<Recording | null>(null)
+  const [quality, setQuality] = useState<WantedQuality>('any')
   const [sending, setSending] = useState(false)
   const [sentId, setSentId] = useState<string | null>(null)
 
@@ -66,7 +70,7 @@ export function RequestFlow() {
       void getModel(modelId).then((m) => {
         if (!m) return
         setBrandId(m.brandId)
-        setModel({ id: m.id, name: m.name, camera: m.camera })
+        setModel({ id: m.id, name: m.name, camera: m.camera, photo: m.photo })
         if (part) setPartId(part)
         setStep(part ? 'send' : 'part')
       })
@@ -90,7 +94,8 @@ export function RequestFlow() {
   }
   const choosePart = (id: string) => {
     void playSound('tap')
-    setPartId(id)
+    // D'abord rendre la case choisie avec son layoutId, puis changer d'écran : la photo part de là.
+    flushSync(() => setPartId(id))
     setStep('send')
   }
 
@@ -106,6 +111,7 @@ export function RequestFlow() {
         modelId: model.id,
         modelName: model.name,
         partId,
+        quality,
         photo,
         voice,
       })
@@ -127,12 +133,14 @@ export function RequestFlow() {
           <button type="button" className="btn btn-icon" aria-label="Retour" onClick={goBack} disabled={sending}>
             <IconBack />
           </button>
-          <Breadcrumb brand={brand} model={model} partId={partId} />
+          <Breadcrumb brand={brand} partId={partId} />
           <AudioHint segments={[STEP_PHRASE[step]]} />
         </div>
 
         <LayoutGroup>
-          <AnimatePresence mode="wait">
+          {/* popLayout : le nouvel écran entre pendant que l'ancien sort (plus rapide, et un toucher pendant
+              l'entrée d'un écran ne peut plus bloquer le parcours comme avec mode="wait"). */}
+          <AnimatePresence mode="popLayout">
             {step === 'brand' && (
               <motion.div key="brand" variants={screen} initial="initial" animate="animate" exit="exit">
                 <Circle
@@ -158,32 +166,7 @@ export function RequestFlow() {
 
             {step === 'part' && model && (
               <motion.div key="part" variants={screen} initial="initial" animate="animate" exit="exit">
-                <Circle
-                  progress={progress}
-                  center={
-                    <motion.div layoutId={`model-${model.id ?? 'other'}`} className="center-model">
-                      <PhoneSilhouette camera={model.camera} size={96} />
-                      <span>{model.name}</span>
-                    </motion.div>
-                  }
-                  items={parts.map((pt) => ({
-                    id: pt.id,
-                    node: (
-                      <motion.button
-                        type="button"
-                        layoutId={`part-${pt.id}`}
-                        className={`part-tile${pt.id === partId ? ' is-selected' : ''}`}
-                        whileTap={{ scale: 0.94 }}
-                        transition={spring}
-                        onClick={() => choosePart(pt.id)}
-                        aria-label={PART_LABELS[pt.id] ?? pt.name}
-                      >
-                        <PartIcon part={pt.id} size={34} />
-                        <span>{PART_LABELS[pt.id] ?? pt.name}</span>
-                      </motion.button>
-                    ),
-                  }))}
-                />
+                <PartStep model={model} parts={parts} selected={partId} progress={progress} onChoose={choosePart} />
               </motion.div>
             )}
 
@@ -196,41 +179,21 @@ export function RequestFlow() {
                 exit={{ opacity: 0, y: -260, scale: 0.4, transition: { duration: 0.42, ease: [0.4, 0, 1, 1] } }}
                 className="send-step"
               >
-                <div className="card summary-card">
-                  <motion.div layoutId={`model-${model.id ?? 'other'}`} className="summary-model">
-                    <PhoneSilhouette camera={model.camera} size={88} />
-                  </motion.div>
-                  <div className="summary-text">
-                    <div className="summary-name">{model.name}</div>
-                    <motion.div layoutId={`part-${partId}`} className="summary-part">
-                      <PartIcon part={partId} size={30} /> {PART_LABELS[partId] ?? partId}
-                    </motion.div>
-                  </div>
-                </div>
-                <div className="extras">
-                  <PhotoAttach value={photo} onChange={setPhoto} />
-                  <VoiceNote value={voice} onChange={setVoice} />
-                </div>
-                <motion.button
-                  type="button"
-                  className="btn btn-primary btn-wide send-btn shimmer"
-                  whileTap={{ scale: 0.95 }}
-                  transition={spring}
-                  onClick={send}
-                  disabled={sending}
-                >
-                  {sending ? (
-                    <span className="dots">
-                      <span />
-                      <span />
-                      <span />
-                    </span>
-                  ) : (
-                    <>
-                      <IconBolt size={28} /> Envoyer
-                    </>
-                  )}
-                </motion.button>
+                <SendStep
+                  brandId={brandId}
+                  model={model}
+                  partId={partId}
+                  partPhoto={parts.find((pt) => pt.id === partId)?.photo}
+                  progress={progress}
+                  quality={quality}
+                  onQuality={setQuality}
+                  photo={photo}
+                  onPhoto={setPhoto}
+                  voice={voice}
+                  onVoice={setVoice}
+                  sending={sending}
+                  onSend={send}
+                />
               </motion.div>
             )}
 
@@ -275,7 +238,8 @@ function CenterBadge({ label, icon }: { label: string; icon: React.ReactNode }) 
   )
 }
 
-function Breadcrumb({ brand, model, partId }: { brand: Brand | null; model: ModelChoice | null; partId: string | null }) {
+// Le nom du modèle n'y figure plus : la carte du modèle et le récapitulatif l'affichent en grand.
+function Breadcrumb({ brand, partId }: { brand: Brand | null; partId: string | null }) {
   return (
     <div className="breadcrumb" aria-label="Choix">
       {brand && (
@@ -283,7 +247,6 @@ function Breadcrumb({ brand, model, partId }: { brand: Brand | null; model: Mode
           {brand.name}
         </span>
       )}
-      {model && brand?.id !== 'other' && <span className="crumb-text">{model.name}</span>}
       {partId && (
         <span className="crumb-text">
           <PartIcon part={partId} size={20} />
@@ -295,20 +258,20 @@ function Breadcrumb({ brand, model, partId }: { brand: Brand | null; model: Mode
 
 function ModelStep({ brand, progress, onChoose }: { brand: Brand; progress: number; onChoose: (m: ModelChoice) => void }) {
   const { models, loading } = useModels(brand.id)
-  const [all, setAll] = useState(false)
-  const toChoice = (m: Model): ModelChoice => ({ id: m.id, name: m.name, camera: m.camera })
-  const tile = (m: Model, size = 52) => (
-    <motion.button
-      type="button"
-      layoutId={`model-${m.id}`}
-      className="model-tile"
-      whileTap={{ scale: 0.94 }}
-      transition={spring}
-      onClick={() => onChoose(toChoice(m))}
-    >
-      <PhoneSilhouette camera={m.camera} size={size} />
-      <span>{m.name.replace(/^iPhone /, '')}</span>
-    </motion.button>
+  // Les plus demandés d'abord (§8) ; « Autre / je ne sais pas » en dernier : la photo suffira.
+  const items = useMemo<CarouselItem[]>(
+    () => [
+      ...models.map((m: Model) => ({
+        id: m.id,
+        name: m.name,
+        sub: m.releaseYear ? String(m.releaseYear) : undefined,
+        photo: m.photo,
+        camera: m.camera,
+        layoutId: `model-${m.id}`,
+      })),
+      { id: 'other', name: '?', camera: null, layoutId: 'model-other' },
+    ],
+    [models],
   )
   if (loading) {
     return (
@@ -319,36 +282,192 @@ function ModelStep({ brand, progress, onChoose }: { brand: Brand; progress: numb
       </div>
     )
   }
+  const choose = (it: CarouselItem) =>
+    onChoose(
+      it.id === 'other'
+        ? { id: null, name: `${brand.name} ?`, camera: null }
+        : { id: it.id, name: it.name, camera: it.camera ?? null, photo: it.photo },
+    )
+  return (
+    <div className="model-step">
+      <StepBar progress={progress} />
+      <ModelCarousel items={items} onChoose={choose} />
+    </div>
+  )
+}
+
+function StepBar({ progress }: { progress: number }) {
+  return (
+    <div className="step-bar" aria-hidden="true">
+      <span style={{ transform: `scaleX(${Math.max(progress, 0.08)})` }} />
+    </div>
+  )
+}
+
+/** Choix de la pièce : le modèle choisi en haut (arrivé par transition héros), grille de 2 colonnes de grandes photos. */
+function PartStep({
+  model,
+  parts,
+  selected,
+  progress,
+  onChoose,
+}: {
+  model: ModelChoice
+  parts: Part[]
+  selected: string | null
+  progress: number
+  onChoose: (id: string) => void
+}) {
+  return (
+    <div className="part-step">
+      <StepBar progress={progress} />
+      <div className="chosen-model">
+        <motion.div layoutId={`model-${model.id ?? 'other'}`} className="chosen-model-photo">
+          <ModelPhoto photo={model.photo} camera={model.camera} size={88} eager />
+        </motion.div>
+        <span className="chosen-model-name">{model.name}</span>
+      </div>
+      <div className="part-grid" role="list">
+        {parts.map((pt, i) => {
+          const label = PART_LABELS[pt.id] ?? pt.name
+          return (
+            <button
+              key={pt.id}
+              type="button"
+              role="listitem"
+              className="part-cell"
+              style={{ ['--i' as string]: Math.min(i, 8) }}
+              onClick={() => onChoose(pt.id)}
+              aria-label={label}
+            >
+              {/* layoutId sur la seule pièce choisie (posée juste avant le changement d'écran). */}
+              {pt.id === selected ? (
+                <motion.span layoutId={`part-${pt.id}`} className="part-cell-photo">
+                  <PartPhoto partId={pt.id} photo={pt.photo} size={76} />
+                </motion.span>
+              ) : (
+                <span className="part-cell-photo">
+                  <PartPhoto partId={pt.id} photo={pt.photo} size={76} />
+                </span>
+              )}
+              <span className="part-cell-label">{label}</span>
+            </button>
+          )
+        })}
+      </div>
+    </div>
+  )
+}
+
+const QUALITIES: { id: WantedQuality; icon: string; label: string }[] = [
+  { id: 'original', icon: '★', label: 'Original' },
+  { id: 'copie', icon: '☆', label: 'Copie' },
+  { id: 'any', icon: '★☆', label: 'Les deux' },
+]
+
+function recapPhotoHeight(): number {
+  if (typeof window === 'undefined') return 200
+  return Math.round(Math.min(260, Math.max(160, window.innerHeight * 0.26)))
+}
+
+/** Récapitulatif : grande photo du téléphone avec la pièce devant, 3 pastilles de qualité, un seul bouton doré. */
+function SendStep({
+  brandId,
+  model,
+  partId,
+  partPhoto,
+  progress,
+  quality,
+  onQuality,
+  photo,
+  onPhoto,
+  voice,
+  onVoice,
+  sending,
+  onSend,
+}: {
+  brandId: string | null
+  model: ModelChoice
+  partId: string
+  partPhoto?: string | null
+  progress: number
+  quality: WantedQuality
+  onQuality: (q: WantedQuality) => void
+  photo: Blob | null
+  onPhoto: (b: Blob | null) => void
+  voice: Recording | null
+  onVoice: (r: Recording | null) => void
+  sending: boolean
+  onSend: () => void
+}) {
+  const [h] = useState(recapPhotoHeight)
+  const partLabel = PART_LABELS[partId] ?? partId
   return (
     <>
-      <Circle
-        progress={progress}
-        center={
-          <motion.div layoutId={`brand-${brand.id}`}>
-            <BrandBadge brand={brand} size={112} />
+      <StepBar progress={progress} />
+      <div className="recap-visual">
+        <div className="recap-side">
+          <PhotoAttach value={photo} onChange={onPhoto} />
+        </div>
+        <div className="recap-phone">
+          <motion.div layoutId={`model-${model.id ?? 'other'}`} className="recap-model">
+            <ModelPhoto photo={model.photo} camera={model.camera} size={h} eager />
           </motion.div>
-        }
-        items={models.slice(0, RING_MAX).map((m) => ({ id: m.id, node: tile(m) }))}
-      />
-      <div className="model-actions">
-        {models.length > RING_MAX && (
-          <button type="button" className="btn" onClick={() => setAll((v) => !v)} aria-expanded={all}>
-            {all ? <IconClose size={22} /> : '+'} {all ? '' : models.length - RING_MAX}
-          </button>
-        )}
-        <button type="button" className="btn" onClick={() => onChoose({ id: null, name: `${brand.name} ?`, camera: null })}>
-          ? Autre
-        </button>
+          <motion.div layoutId={`part-${partId}`} className="recap-part">
+            <PartPhoto partId={partId} photo={partPhoto} size={Math.round(h * 0.36)} />
+          </motion.div>
+        </div>
+        <div className="recap-side">
+          <VoiceNote value={voice} onChange={onVoice} />
+        </div>
       </div>
-      <AnimatePresence>
-        {all && (
-          <motion.div className="model-grid" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 16 }}>
-            {models.slice(RING_MAX).map((m) => (
-              <div key={m.id}>{tile(m, 60)}</div>
-            ))}
-          </motion.div>
+      <div className="recap-names">
+        <span className="recap-model-name">{model.name}</span>
+        <span className="recap-part-name">{partLabel}</span>
+      </div>
+      <div className="recap-quality" role="radiogroup" aria-label="Qualité">
+        {QUALITIES.map((q) => (
+          <button
+            key={q.id}
+            type="button"
+            role="radio"
+            aria-checked={quality === q.id}
+            className={`quality-pill${quality === q.id ? ' is-selected' : ''}`}
+            onClick={() => {
+              void playSound('tap')
+              onQuality(q.id)
+            }}
+          >
+            <span className="quality-pill-icon" aria-hidden="true">
+              {quality === q.id ? <IconCheck size={18} /> : q.icon}
+            </span>
+            {q.label}
+          </button>
+        ))}
+        <AudioHint segments={[p('qualite')]} auto={false} />
+      </div>
+      {/* Avant d'envoyer : combien de boutiquiers de la marque sont là (0 → rouge, dit en wolof). */}
+      <OnlineCount role="seller" brandId={brandId} />
+      <motion.button
+        type="button"
+        className="btn btn-primary btn-wide send-btn shimmer"
+        whileTap={{ scale: 0.95 }}
+        transition={spring}
+        onClick={onSend}
+        disabled={sending}
+      >
+        {sending ? (
+          <span className="dots">
+            <span />
+            <span />
+            <span />
+          </span>
+        ) : (
+          <>
+            <IconBolt size={28} /> Demander
+          </>
         )}
-      </AnimatePresence>
+      </motion.button>
     </>
   )
 }

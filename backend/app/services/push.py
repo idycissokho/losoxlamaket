@@ -44,10 +44,14 @@ def send_to_users(uids: list[str | None], kind: str, data: dict) -> int:
         return 0
 
 
-def users_where(*filters) -> list[str]:
+def users_where(*filters, online_only: bool = False) -> list[str]:
+    """Utilisateurs qui correspondent aux filtres. online_only : sans ceux qui ont touché « Hors ligne »
+    (champ `online` à False ; un profil sans ce champ compte comme en ligne)."""
     from google.cloud.firestore_v1.base_query import FieldFilter
 
     q = db.collection("users")
     for f in filters:
         q = q.where(filter=FieldFilter(*f))
-    return [d.id for d in q.select([]).stream()]
+    if not online_only:
+        return [d.id for d in q.select([]).stream()]
+    return [d.id for d in q.select(["online"]).stream() if d.to_dict().get("online") is not False]

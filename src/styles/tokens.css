@@ -1,9 +1,11 @@
 /* Jetons de design PièceVite — blanc dominant, or en accent (CLAUDE.md §7.1). */
 :root {
   --gold: #d4af37;
-  --gold-light: #f3e3a6;
-  --gold-soft: #fbf1d3;
-  --gold-deep: #8a6a12; /* texte or sur blanc (contraste AA) */
+  --gold-light: #f3e3a6; /* anneaux, bordures douces (jamais du texte) */
+  --gold-soft: #fbf3da; /* or pâle : fonds doux */
+  --gold-accent: #9a7410; /* or profond : icônes, prix et chiffres ≥ 24 px (4,3:1 sur blanc) */
+  --gold-deep: #8c6a0f; /* texte doré courant : AA sur blanc (5,0:1) et sur or pâle (4,5:1) */
+  --on-gold: #2b1d0e; /* texte posé sur l'or (7,8:1) ; le blanc sur or ne fait que 2,1:1 */
   --white: #ffffff;
   --ink: #2b1d0e; /* texte uniquement, jamais en fond */
   --ink-soft: #5c4a35;

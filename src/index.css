@@ -103,9 +103,8 @@ img {
 }
 .btn-primary {
   background: var(--gold);
-  color: var(--white);
+  color: var(--on-gold);
   border-color: var(--gold);
-  text-shadow: 0 1px 1px rgba(43, 29, 14, 0.35);
 }
 .btn-wide {
   width: 100%;

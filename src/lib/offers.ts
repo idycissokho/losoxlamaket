@@ -5,6 +5,7 @@ import { callable, notifyServer, uploadMedia } from './api'
 import { db } from './firebase'
 import type { Recording } from './recorder'
 import type { PartRequest } from './requests'
+import { listenWithRetry } from './listen'
 
 export type Quality = 'original' | 'copie'
 
@@ -64,9 +65,12 @@ export function useOffers(requestId: string | undefined): Offer[] {
   return state.id === requestId ? state.offers : []
 }
 
-const acceptFn = callable<{ requestId: string; offerId: string }, { courseId: string; amountToCollect: number }>('acceptOffer')
+// flow « choice » : le boutiquier choisit « Je livre » ou « Coursier » (l'ancien client n'envoie rien).
+const acceptFn = callable<{ requestId: string; offerId: string; flow: 'choice' }, { courseId: string; amountToCollect: number }>(
+  'acceptOffer',
+)
 export function acceptOffer(requestId: string, offerId: string) {
-  return acceptFn({ requestId, offerId })
+  return acceptFn({ requestId, offerId, flow: 'choice' })
 }
 
 /** Code de livraison à 4 chiffres, lisible seulement par le réparateur. */
@@ -97,7 +101,7 @@ export function useSellerInbox(brands: string[] | undefined): { requests: PartRe
   useEffect(() => {
     const ids = key.split(',').filter(Boolean)
     const unsubs = ids.map((brandId) =>
-      onSnapshot(
+      listenWithRetry(
         query(collection(db, 'requests'), where('brandId', '==', brandId), where('status', 'in', OPEN)),
         (snap) =>
           setState((s) => ({
@@ -107,7 +111,7 @@ export function useSellerInbox(brands: string[] | undefined): { requests: PartRe
               [brandId]: snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<PartRequest, 'id'>) })),
             },
           })),
-        (err) => console.error('[seller] demandes', brandId, err),
+        `[seller] demandes ${brandId}`,
       ),
     )
     return () => unsubs.forEach((u) => u())
@@ -124,14 +128,14 @@ export function useSellerAccepted(uid: string | undefined): PartRequest[] {
   const [state, setState] = useState<{ uid?: string; list: PartRequest[] }>({ list: [] })
   useEffect(() => {
     if (!uid) return
-    return onSnapshot(
+    return listenWithRetry(
       query(
         collection(db, 'requests'),
         where('acceptedSellerUid', '==', uid),
         where('status', 'in', ['offre_acceptee', 'course_ouverte', 'course_prise', 'piece_recuperee', 'livree']),
       ),
       (snap) => setState({ uid, list: snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<PartRequest, 'id'>) })) }),
-      (err) => console.error('[seller] acceptées', err),
+      '[seller] acceptées',
     )
   }, [uid])
   return state.uid === uid ? state.list : []

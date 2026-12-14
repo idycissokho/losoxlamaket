@@ -1,6 +1,7 @@
 // Remplit le catalogue (marques, pièces, quelques modèles) dans l'émulateur Firestore.
 // Usage : npm run seed   (émulateurs démarrés). L'admin enrichira ensuite depuis l'appli.
 // Pour la prod : GOOGLE_APPLICATION_CREDENTIALS=… SEED_PROD=1 node scripts/seed-catalog.ts
+import { existsSync } from 'node:fs'
 import { initializeApp } from 'firebase-admin/app'
 import { getFirestore } from 'firebase-admin/firestore'
 
@@ -128,16 +129,24 @@ function cameraLayout(brandId: string, name: string): string {
   return 'square2'
 }
 
+// Photos détourées servies depuis public/ : on ne renseigne que celles qui existent (pas de 404 en 3G).
+const publicPhoto = (dir: string, id: string): string | null =>
+  existsSync(new URL(`../public/${dir}/${id}.webp`, import.meta.url)) ? `/${dir}/${id}.webp` : null
+
 const batch = db.batch()
 brands.forEach((b, order) => batch.set(db.doc(`brands/${b.id}`), { name: b.name, color: b.color, order }))
-parts.forEach((p) => batch.set(db.doc(`parts/${p.id}`), { name: partNames[p.id], icon: p.id, order: p.order }))
+parts.forEach((p) =>
+  batch.set(db.doc(`parts/${p.id}`), { name: partNames[p.id], icon: p.id, order: p.order, photo: publicPhoto('parts', p.id) }),
+)
 for (const m of models) {
-  batch.set(db.doc(`models/${m.brandId}-${slug(m.name)}`), {
+  const id = `${m.brandId}-${slug(m.name)}`
+  batch.set(db.doc(`models/${id}`), {
     brandId: m.brandId,
     name: m.name,
     aliases: m.aliases ?? [],
     releaseYear: m.releaseYear,
     silhouette: null,
+    photo: publicPhoto('phones', id),
     camera: cameraLayout(m.brandId, m.name),
     commonParts: m.brandId === 'apple' ? ['screen', 'battery', 'back_glass', 'charging_port'] : ['screen', 'battery', 'charging_port'],
     requestCount: 0,
