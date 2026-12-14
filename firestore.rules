@@ -134,6 +134,10 @@ service cloud.firestore {
     match /openCourses/{id} {
       allow read: if isActiveCourier() || isAdmin();
     }
+    // Journal du tableau de bord : écrit par le serveur seulement, lu par l'admin.
+    match /events/{id} {
+      allow read: if isAdmin();
+    }
     match /ratings/{id} {
       allow read: if isAdmin();
     }
@@ -150,10 +154,15 @@ service cloud.firestore {
     // Paramètres du pilote (frais de course, plafond des nouveaux coursiers) : admin.
     match /config/{doc} {
       allow read: if signedIn();
+      // Tableau de bord « Réglages » : écrit en fusion, chaque clé est facultative mais typée.
       allow write: if isAdmin()
-        && request.resource.data.keys().hasOnly(['courseFee', 'newCourierCap', 'updatedAt'])
-        && request.resource.data.courseFee is int && request.resource.data.courseFee >= 0 && request.resource.data.courseFee <= 10000
-        && request.resource.data.newCourierCap is int && request.resource.data.newCourierCap >= 0;
+        && request.resource.data.keys().hasOnly(['courseFee', 'newCourierCap', 'testLogin', 'autoApproveCouriers', 'updatedAt'])
+        && (!('courseFee' in request.resource.data)
+          || (request.resource.data.courseFee is int && request.resource.data.courseFee >= 0 && request.resource.data.courseFee <= 10000))
+        && (!('newCourierCap' in request.resource.data)
+          || (request.resource.data.newCourierCap is int && request.resource.data.newCourierCap >= 0))
+        && (!('testLogin' in request.resource.data) || request.resource.data.testLogin is bool)
+        && (!('autoApproveCouriers' in request.resource.data) || request.resource.data.autoApproveCouriers is bool);
     }
 
     match /brands/{id} { allow read: if true; allow write: if isAdmin(); }

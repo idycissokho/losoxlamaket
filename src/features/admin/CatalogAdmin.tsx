@@ -26,7 +26,7 @@ export function CatalogAdmin() {
   const brand = brands.find((b) => b.id === brandId) ?? null
   return (
     <>
-      <Header back="/" />
+      <Header back="/admin" />
       <main className="screen">
         <div className="step-head">
           <IconPhone size={32} className="gold-text" />

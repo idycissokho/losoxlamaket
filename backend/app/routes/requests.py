@@ -14,6 +14,7 @@ from ..errors import ApiError
 from ..firebase import SERVER_TIMESTAMP, Increment, db, log, ms
 from ..logic.code import amount_to_collect, generate_code, hash_code
 from ..logic.status import is_expired
+from ..services.events import record_system
 from ..services.push import send_to_users, users_where
 from . import callable_
 from .courses import available_couriers, open_summary
@@ -269,6 +270,7 @@ def expire_requests() -> dict:
         created = ms(d.get("createdAt"))
         if created is not None and is_expired("envoyee", created, now, minutes):
             batch.update(d.reference, {"status": "expiree", "updatedAt": SERVER_TIMESTAMP})
+            record_system("auto_request_expired", requestId=d.id)
             expired += 1
     if expired or recovered:
         batch.commit()
