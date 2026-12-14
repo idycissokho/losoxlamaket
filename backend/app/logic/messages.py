@@ -61,7 +61,7 @@ def build_message(kind: str, d: dict) -> dict:
         return {
             "kind": kind,
             "title": f"✅ {part(d.get('partId'))} · {d.get('modelName')}",
-            "body": "🏃 / 🛵 ?",
+            "body": "🛵 ✕ → 🏃" if d.get("noCourier") else "🛵 …",
             "url": "/",
             "tag": f"course-{d.get('courseId')}",
         }

@@ -24,6 +24,7 @@ import { CodeEntry } from '../../components/CodeEntry'
 import { IconCheck, IconCourier, IconHourglass, IconPlace, IconSeller } from '../../components/icons'
 import { spring } from '../../motion/variants'
 import { RequestVisual } from './RequestVisual'
+import { OnlineCount } from '../../components/OnlineCount'
 
 export function PrepareCard({ request: r, partPhoto }: { request: PartRequest; partPhoto?: string | null }) {
   const { value: course } = useCourse(r.courseId)
@@ -69,18 +70,23 @@ export function PrepareCard({ request: r, partPhoto }: { request: PartRequest; p
       <RequestVisual request={r} partPhoto={partPhoto} />
 
       {course?.status === 'a_choisir' && (
-        <div className="delivery-choice" ref={choiceRef}>
+        <div className={`delivery-choice${course.noCourier ? ' is-no-courier' : ''}`} ref={choiceRef}>
           <div className="choice-head">
-            <span className="choice-q">
-              <IconSeller size={26} /> / <IconCourier size={26} />
-            </span>
-            <AudioHint segments={[p('livraison_choix')]} auto={false} />
+            {course.noCourier ? (
+              // Aucun coursier actif : le boutiquier le voit tout de suite (0 en rouge) et livre lui-même.
+              <OnlineCount role="courier" />
+            ) : (
+              <span className="choice-q">
+                <IconSeller size={26} /> / <IconCourier size={26} />
+              </span>
+            )}
+            <AudioHint segments={[course.noCourier ? p('aucun_coursier') : p('livraison_choix')]} auto={false} />
           </div>
           <Countdown deadline={courseDeadline(course)} />
           <div className="choice-buttons">
             <motion.button
               type="button"
-              className="btn choice-btn"
+              className={`btn choice-btn${course.noCourier ? ' btn-primary' : ''}`}
               whileTap={{ scale: 0.94 }}
               transition={spring}
               disabled={busy}
@@ -93,7 +99,7 @@ export function PrepareCard({ request: r, partPhoto }: { request: PartRequest; p
             </motion.button>
             <motion.button
               type="button"
-              className="btn btn-primary choice-btn"
+              className={`btn choice-btn${course.noCourier ? '' : ' btn-primary'}`}
               whileTap={{ scale: 0.94 }}
               transition={spring}
               disabled={busy}
@@ -120,6 +126,7 @@ export function PrepareCard({ request: r, partPhoto }: { request: PartRequest; p
             <AudioHint segments={[p(course.reminders ? 'pas_coursier' : 'course')]} auto={false} />
           </div>
           {!course.reminders && <Countdown deadline={courseDeadline(course)} />}
+          <OnlineCount role="courier" />
           <motion.button
             type="button"
             className={`btn btn-wide${course.reminders ? ' btn-primary' : ''}`}

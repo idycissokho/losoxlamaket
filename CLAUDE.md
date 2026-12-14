@@ -107,9 +107,10 @@ Chaque statut a **une couleur + une icône + un son** (voir §7).
 - [ ] Réponse vocale possible
 - [ ] Voir quel coursier vient chercher la pièce (photo + nom)
 - [ ] Confirmer la remise au coursier
-- [ ] **Qui livre ?** Dès que le réparateur accepte le prix, le boutiquier choisit : **« Je livre »** (il apporte la pièce lui-même, encaisse et saisit le code, sans frais de course) ou **« Coursier »** (la course part aux coursiers). Sans choix en **60 s**, la course part automatiquement aux coursiers. *(Décision du porteur, déc. 2026 : la rapidité d'abord.)*
+- [ ] **Personne n'attend** *(décision du porteur, déc. 2026)* : dès que le réparateur accepte le prix, s'il y a des **coursiers actifs** (appli ouverte, « Disponible »), la course leur part **tout de suite** ; le boutiquier peut quand même dire **« Je livre »**. S'il n'y a **aucun coursier actif**, le boutiquier le voit aussitôt (coursier + « 0 » en rouge, phrase wolof) et livre lui-même (encaisse, saisit le code, sans frais de course) ; sans choix en 60 s, la course part quand même aux coursiers.
 - [ ] Si aucun coursier ne prend la course en **60 s**, relance : alarme chez le boutiquier et le réparateur (« Amagul coursier »), nouvelle alerte aux coursiers ; « Je livre » reste possible à tout moment.
 - [ ] Bouton **« En ligne / Hors ligne »** dans l'en-tête : hors ligne, plus d'alerte de nouvelle demande (ni push, ni alarme).
+- [ ] **Présence réelle** : l'appli ouverte écrit `users.lastSeen` toutes les 90 s ; « en ligne » = « En ligne » choisi **et** vu il y a moins de 4 min. Le réparateur voit **combien de boutiquiers de la marque sont en ligne** avant d'envoyer et pendant l'attente des prix (0 → rouge + « Amul boutiquier bu ci ligne ») ; boutiquier et réparateur voient combien de coursiers sont en ligne pendant la recherche.
 
 **Coursier**
 - [ ] Inscription avec photo du visage, téléphone, parrain (boutiquier ou réparateur qui le connaît)

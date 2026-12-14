@@ -30,6 +30,8 @@ export interface Course {
   lastReminderAt?: Timestamp | null
   reminders?: number
   autoOpened?: boolean
+  /** Aucun coursier actif quand le réparateur a accepté. */
+  noCourier?: boolean
   fee: number
   piecePrice: number
   amountToCollect: number

@@ -675,3 +675,44 @@
     animation: none;
   }
 }
+
+/* ── Combien sont en ligne (boutiquiers, coursiers) ── */
+.online-count {
+  display: inline-flex;
+  align-items: center;
+  align-self: center;
+  gap: 8px;
+  min-height: 56px;
+  padding: 4px 6px 4px 16px;
+  border: 2px solid var(--ok);
+  border-radius: 999px;
+  background: var(--white);
+  color: var(--ink);
+}
+.online-count > svg {
+  color: var(--ok);
+}
+.online-count.is-none {
+  border-color: var(--no);
+}
+.online-count.is-none > svg {
+  color: var(--no);
+}
+.online-count .online-dot.is-live {
+  background: var(--ok);
+}
+.online-count.is-none .online-dot {
+  background: var(--no);
+}
+.online-count-n {
+  font-size: 28px;
+  font-weight: 900;
+  min-width: 1ch;
+  padding-right: 10px;
+}
+.online-count-x {
+  font-size: 24px;
+  font-weight: 900;
+  color: var(--no);
+  margin-left: -6px;
+}

@@ -3,7 +3,7 @@ from datetime import UTC, datetime, timedelta
 from app.logic.code import amount_to_collect, generate_code, hash_code, verify_code
 from app.logic.messages import build_message, money
 from app.logic.normalize import CatalogModel, normalize_result, parse_image
-from app.logic.rules import COURIER_WAIT_SECONDS, MAX_CODE_ATTEMPTS, can_carry, is_valid_stars, next_rating, tick_action
+from app.logic.rules import COURIER_WAIT_SECONDS, MAX_CODE_ATTEMPTS, PRESENCE_WINDOW_SECONDS, can_carry, is_present, is_valid_stars, next_rating, tick_action
 from app.logic.stats import compute_stats
 from app.logic.status import is_expired
 
@@ -140,3 +140,17 @@ def test_delivery_messages():
     assert build_message("chooseDelivery", {"partId": "screen", "modelName": "iPhone XR", "courseId": "c"})["url"] == "/"
     assert build_message("sellerDelivering", {"requestId": "r", "sellerName": "Fall", "place": "14", "courseId": "c"})["url"] == "/demandes/r"
     assert "14" in build_message("noCourier", {"place": "14", "courseId": "c"})["body"]
+
+
+def test_is_present():
+    now = datetime(2026, 12, 14, 10, 0, tzinfo=UTC)
+    assert is_present(now - timedelta(seconds=30), now)
+    assert is_present(now - timedelta(seconds=PRESENCE_WINDOW_SECONDS), now)
+    assert not is_present(now - timedelta(seconds=PRESENCE_WINDOW_SECONDS + 1), now)
+    # Jamais vu (ancienne version, appli fermée) : absent.
+    assert not is_present(None, now)
+
+
+def test_choose_delivery_message_no_courier():
+    assert build_message("chooseDelivery", {"courseId": "c", "partId": "screen", "modelName": "iPhone XR", "noCourier": True})["body"] == "🛵 ✕ → 🏃"
+    assert build_message("chooseDelivery", {"courseId": "c", "partId": "screen", "modelName": "iPhone XR"})["body"] == "🛵 …"

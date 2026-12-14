@@ -121,6 +121,8 @@ export const PHRASES = {
   disponible: { wo: 'Maa ngi fi', fr: 'Disponible', validated: false },
   en_ligne: { wo: 'Yaa ngi ci ligne', fr: 'En ligne', validated: false },
   pas_en_ligne: { wo: 'Génn nga ci ligne', fr: 'Hors ligne', validated: false },
+  aucun_boutiquier: { wo: 'Amul boutiquier bu ci ligne', fr: 'Aucun boutiquier en ligne', validated: false },
+  aucun_coursier: { wo: 'Amul coursier bu ci ligne, yaa koy yóbbu', fr: 'Aucun coursier actif, livrez vous-même', validated: false },
   valider: { wo: 'Nangu', fr: 'Valider', validated: false },
   notifications: { wo: 'Bësal fii ngir xam lu xew, sa appli tëj', fr: 'Activer les notifications', validated: false },
 } as const satisfies Record<string, Phrase>

@@ -96,8 +96,11 @@ def offer_created(request: Request, data: dict) -> dict:
 
 @callable_("acceptOffer")
 def accept_offer(request: Request, data: dict) -> dict:
-    """Le réparateur choisit une offre : génère le code de livraison et crée la course « a_choisir » :
-    le boutiquier décide « Je livre » ou « Coursier » (sans choix sous 60 s, courseTick alerte les coursiers).
+    """Le réparateur choisit une offre : génère le code de livraison et crée la course.
+    Personne n'attend : s'il y a des coursiers actifs (appli ouverte), la course leur part tout de suite
+    (le boutiquier peut quand même dire « Je livre ») ; sinon elle reste « a_choisir » avec noCourier :
+    le boutiquier voit « aucun coursier actif » et livre lui-même (ou, sans choix sous 60 s, courseTick
+    alerte les coursiers qui seraient revenus).
     Le code en clair n'est lisible que par le réparateur (requests/{id}/private/delivery)."""
     uid = require_uid(request)
     request_id = require_id(data.get("requestId"), "requestId")
@@ -105,6 +108,9 @@ def accept_offer(request: Request, data: dict) -> dict:
     # Nouveau client : le boutiquier choisit « Je livre » / « Coursier ». Ancien client (déjà en ligne, sans
     # ce paramètre) : la course part aux coursiers tout de suite, comme avant.
     choice = data.get("flow") == "choice"
+    # Nouveau client : coursiers actifs → course ouverte tout de suite ; aucun → le boutiquier le voit.
+    direct = (not choice) or bool(available_couriers(present_only=True))
+    no_courier = not direct
     fee = config_value("courseFee", config.DEFAULT_COURSE_FEE)
 
     req_ref = db.document(f"requests/{request_id}")
@@ -141,9 +147,10 @@ def accept_offer(request: Request, data: dict) -> dict:
                 "dropoffPlace": r.get("repairerPlace"),
                 "partId": r.get("partId"),
                 "modelName": r.get("modelName"),
-                "status": "a_choisir" if choice else "ouverte",
-                "mode": None if choice else "courier",
-                "openedAt": None if choice else SERVER_TIMESTAMP,
+                "status": "ouverte" if direct else "a_choisir",
+                "mode": "courier" if direct else None,
+                "openedAt": SERVER_TIMESTAMP if direct else None,
+                "noCourier": no_courier,
                 "reminders": 0,
                 "fee": fee,
                 "piecePrice": piece_price,
@@ -157,7 +164,7 @@ def accept_offer(request: Request, data: dict) -> dict:
         tx.set(req_ref.collection("private").document("delivery"), {"code": code, "courseId": course_ref.id, "createdAt": SERVER_TIMESTAMP})
         # Haché du code : jamais lisible par un client (10 000 codes possibles → force brute triviale sinon).
         tx.set(course_ref.collection("private").document("code"), {"hash": hash_code(code, course_ref.id), "attempts": 0})
-        if not choice:
+        if direct:
             # Résumé visible des coursiers actifs : où récupérer, pas encore où livrer (§10.3).
             tx.set(
                 db.document(f"openCourses/{course_ref.id}"),
@@ -172,7 +179,8 @@ def accept_offer(request: Request, data: dict) -> dict:
                 },
             )
         update = {
-            "status": "offre_acceptee" if choice else "course_ouverte",
+            "status": "course_ouverte" if direct else "offre_acceptee",
+            "noCourier": no_courier,
             "acceptedOfferId": offer_id,
             "acceptedSellerUid": o.get("sellerUid"),
             "courseId": course_ref.id,
@@ -194,9 +202,13 @@ def accept_offer(request: Request, data: dict) -> dict:
     result, push = run(db.transaction())
     log.info("[offers] offre acceptée %s/%s → %s", request_id, offer_id, result["courseId"])
     if choice:
-        # Le boutiquier choisit : « Je livre » ou « Coursier » (les coursiers ne sont pas encore alertés).
-        send_to_users([push["sellerUid"]], "chooseDelivery", {"courseId": result["courseId"], "partId": push["partId"], "modelName": push["modelName"]})
-    else:
+        # Boutiquier : pièce vendue ; « aucun coursier actif » s'il doit livrer lui-même.
+        send_to_users(
+            [push["sellerUid"]],
+            "chooseDelivery",
+            {"courseId": result["courseId"], "partId": push["partId"], "modelName": push["modelName"], "noCourier": no_courier},
+        )
+    if direct:
         send_to_users(available_couriers(), "course", {"courseId": result["courseId"], "fee": push["fee"], "place": push["pickupPlace"]})
     return result
 

@@ -24,6 +24,18 @@ def is_valid_stars(stars: object) -> bool:
     return isinstance(stars, int) and not isinstance(stars, bool) and 1 <= stars <= 5
 
 
+# « En ligne » = appli ouverte récemment : le client écrit users.lastSeen toutes les 90 s.
+PRESENCE_WINDOW_SECONDS = 240
+
+
+def is_present(last_seen: datetime | None, now: datetime, window_s: float = PRESENCE_WINDOW_SECONDS) -> bool:
+    """L'utilisateur a-t-il l'appli ouverte ? Sans lastSeen (appli fermée depuis, ou ancienne version) :
+    absent. Mieux vaut dire « aucun coursier » au boutiquier que lui en promettre un qui est rentré chez lui."""
+    if last_seen is None:
+        return False
+    return (now - last_seen).total_seconds() <= window_s
+
+
 # Délai (s) avant d'alerter les coursiers si le boutiquier n'a pas choisi, puis entre deux relances
 # des coursiers quand personne ne prend la course (choix du porteur du projet : 60 s).
 COURIER_WAIT_SECONDS = 60

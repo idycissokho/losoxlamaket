@@ -27,6 +27,8 @@ export interface UserProfile {
   hasVoiceName: boolean
   /** « En ligne » (boutiquier) : false = ne reçoit plus les alertes. Absent = en ligne. */
   online?: boolean
+  /** Dernier signe de vie de l'appli ouverte (toutes les 90 s). */
+  lastSeen?: { toMillis: () => number }
   brands?: string[]
   courier?: CourierInfo
   createdAt?: unknown

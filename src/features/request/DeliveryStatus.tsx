@@ -7,6 +7,7 @@ import { p } from '../../lib/phrases'
 import type { PartRequest } from '../../lib/requests'
 import { AudioHint } from '../../components/AudioHint'
 import { IconCourier, IconHourglass, IconSeller } from '../../components/icons'
+import { OnlineCount } from '../../components/OnlineCount'
 
 export function DeliveryStatus({ request }: { request: PartRequest }) {
   const { value: course } = useCourse(request.courseId)
@@ -70,6 +71,7 @@ export function DeliveryStatus({ request }: { request: PartRequest }) {
           <span />
         </div>
         <AudioHint segments={[p(late ? 'pas_coursier' : 'course')]} auto={false} />
+        <OnlineCount role="courier" />
       </div>
     )
   }

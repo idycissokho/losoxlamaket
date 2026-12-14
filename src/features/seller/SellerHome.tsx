@@ -67,9 +67,11 @@ export function SellerHome() {
     }
     const added = accepted.filter((r) => !acceptedSeen.current!.has(r.id))
     added.forEach((r) => acceptedSeen.current!.add(r.id))
-    if (added[0])
-      // « Waajal pees bi » (préparez la pièce) + pièce + « Yaa koy yóbbu walla coursier ? »
-      void announce([p('prepare'), { tech: PART_LABELS[added[0].partId] ?? added[0].partId }, p('livraison_choix')], { alarm: 'course' })
+    const r = added[0]
+    if (!r) return
+    // « Waajal pees bi » (préparez la pièce) + pièce ; sans coursier actif : « Amul coursier…, yaa koy yóbbu ».
+    const part = { tech: PART_LABELS[r.partId] ?? r.partId }
+    void announce(r.noCourier ? [p('prepare'), part, p('aucun_coursier')] : [p('prepare'), part], { alarm: 'course' })
   }, [accepted])
 
   return (

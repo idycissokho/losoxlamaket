@@ -19,6 +19,7 @@ import { cascade, listItem, spring } from '../../motion/variants'
 import { CourierTrack } from './CourierTrack'
 import { DeliveryStatus } from './DeliveryStatus'
 import './request.css'
+import { OnlineCount } from '../../components/OnlineCount'
 
 const STATUS_VOICE: Partial<Record<RequestStatus, Segment[]>> = {
   annulee: [p('annulee')],
@@ -156,6 +157,7 @@ function OffersSection({ request, offers }: { request: PartRequest; offers: Offe
         </div>
         {unavailable.length > 0 && <span className="no-count">✕ {unavailable.length}</span>}
         <AudioHint segments={[p('envoyee')]} auto={false} />
+        <OnlineCount role="seller" brandId={request.brandId} />
       </div>
     )
   }

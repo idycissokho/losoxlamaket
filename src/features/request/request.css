@@ -150,6 +150,7 @@
 }
 .waiting-card {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
@@ -672,6 +673,7 @@
 /* ── Livraison côté réparateur (boutiquier choisit / coursier / boutiquier livre) ── */
 .delivery-status {
   display: flex;
+  flex-wrap: wrap; /* le compteur de coursiers passe à la ligne sur petit écran */
   align-items: center;
   gap: 12px;
   border-width: 3px;

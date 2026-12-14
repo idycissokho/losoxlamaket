@@ -11,8 +11,8 @@ from ..auth import require_uid
 from ..errors import ApiError
 from ..firebase import DELETE_FIELD, SERVER_TIMESTAMP, Increment, db, log
 from ..logic.code import verify_code
-from ..logic.rules import COURIER_WAIT_SECONDS, MAX_CODE_ATTEMPTS, can_carry, is_valid_stars, next_rating, tick_action
-from ..services.push import send_to_users, users_where
+from ..logic.rules import COURIER_WAIT_SECONDS, MAX_CODE_ATTEMPTS, can_carry, is_present, is_valid_stars, next_rating, tick_action
+from ..services.push import send_to_users
 from . import callable_
 from .util import config_value, get_or_404, require_id
 
@@ -27,13 +27,27 @@ def _base(course_id: str, c: dict) -> dict:
     return {"courseId": course_id, "requestId": c.get("requestId"), "modelName": c.get("modelName")}
 
 
-def available_couriers() -> list[str]:
-    """Coursiers validés et « Disponible »."""
-    return [
-        u
-        for u in users_where(("role", "==", "courier"), ("courier.available", "==", True))
-        if (db.document(f"users/{u}").get().to_dict() or {}).get("courier", {}).get("status") == "active"
-    ]
+def available_couriers(present_only: bool = False) -> list[str]:
+    """Coursiers validés et « Disponible ». present_only : seulement ceux qui ont l'appli ouverte
+    (lastSeen récent) : c'est ce qui décide « aucun coursier actif » pour le boutiquier."""
+    from google.cloud.firestore_v1.base_query import FieldFilter
+
+    now = datetime.now(UTC)
+    q = (
+        db.collection("users")
+        .where(filter=FieldFilter("role", "==", "courier"))
+        .where(filter=FieldFilter("courier.available", "==", True))
+        .select(["courier.status", "lastSeen"])
+    )
+    out = []
+    for d in q.stream():
+        u = d.to_dict() or {}
+        if (u.get("courier") or {}).get("status") != "active":
+            continue
+        if present_only and not is_present(u.get("lastSeen"), now):
+            continue
+        out.append(d.id)
+    return out
 
 
 def _alert_couriers(course_id: str, c: dict) -> None:

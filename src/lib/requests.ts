@@ -53,6 +53,8 @@ export interface PartRequest {
   amountToCollect?: number
   createdAt: Timestamp | null
   updatedAt: Timestamp | null
+  /** Offre acceptée sans coursier actif : le boutiquier livre lui-même (ou attend qu'un coursier revienne). */
+  noCourier?: boolean
 }
 
 export const CANCELLABLE: RequestStatus[] = ['envoyee', 'offres_recues']

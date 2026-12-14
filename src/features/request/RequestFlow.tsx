@@ -25,6 +25,7 @@ import { IconBack, IconBolt, IconCamera, IconCheck, IconPhone } from '../../comp
 import { screen, spring } from '../../motion/variants'
 import { ModelCarousel, type CarouselItem } from './ModelCarousel'
 import './request.css'
+import { OnlineCount } from '../../components/OnlineCount'
 
 type Step = 'brand' | 'model' | 'part' | 'send'
 const STEPS: Step[] = ['brand', 'model', 'part', 'send']
@@ -179,6 +180,7 @@ export function RequestFlow() {
                 className="send-step"
               >
                 <SendStep
+                  brandId={brandId}
                   model={model}
                   partId={partId}
                   partPhoto={parts.find((pt) => pt.id === partId)?.photo}
@@ -370,6 +372,7 @@ function recapPhotoHeight(): number {
 
 /** Récapitulatif : grande photo du téléphone avec la pièce devant, 3 pastilles de qualité, un seul bouton doré. */
 function SendStep({
+  brandId,
   model,
   partId,
   partPhoto,
@@ -383,6 +386,7 @@ function SendStep({
   sending,
   onSend,
 }: {
+  brandId: string | null
   model: ModelChoice
   partId: string
   partPhoto?: string | null
@@ -442,6 +446,8 @@ function SendStep({
         ))}
         <AudioHint segments={[p('qualite')]} auto={false} />
       </div>
+      {/* Avant d'envoyer : combien de boutiquiers de la marque sont là (0 → rouge, dit en wolof). */}
+      <OnlineCount role="seller" brandId={brandId} />
       <motion.button
         type="button"
         className="btn btn-primary btn-wide send-btn shimmer"

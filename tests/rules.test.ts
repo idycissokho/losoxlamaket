@@ -73,6 +73,11 @@ describe('firestore.rules — users', () => {
     assert.equal(await put({ ...seller, online: { booleanValue: false } }), 200)
     assert.equal(await put({ ...seller, online: { booleanValue: true } }), 200)
   })
+  it('accepte la présence (lastSeen horodaté), refuse un texte', async () => {
+    const seller = { ...base(), role: S('seller'), brands: { arrayValue: { values: [S('apple')] } } }
+    assert.equal(await put({ ...seller, lastSeen: { timestampValue: new Date().toISOString() } }), 200)
+    assert.equal(await put({ ...seller, lastSeen: S('maintenant') }), 403)
+  })
   it('refuse un « en ligne » qui n’est pas vrai/faux', async () =>
     assert.equal(await put({ ...base(), role: S('seller'), online: S('oui') }), 403))
 })
