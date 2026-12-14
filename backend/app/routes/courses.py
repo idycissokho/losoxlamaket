@@ -1,7 +1,7 @@
 """Courses : choix du boutiquier (Je livre / Coursier), attribution (verrou), relances, remise,
 livraison par code, encaissement, note (CLAUDE.md §4, §10.3, §11)."""
 
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 from fastapi import Request
 from google.cloud import firestore
@@ -236,7 +236,54 @@ def sweep_courses() -> dict:
         _after_tick(d.id, cur, action)
         done += bool(action)
     log.info("[courses] %d course(s) relancée(s)", done)
-    return {"courses": done}
+    return {"courses": done, "openCards": sweep_open_courses()}
+
+
+def sweep_open_courses() -> int:
+    """Cartes « course ouverte » plus vieilles que le délai (2 min) : la course expire (sans_coursier,
+    boutiquier et réparateur prévenus) ; si elle n'est plus ouverte (prise, livrée, effacée), la carte
+    orpheline est supprimée. Le coursier ne la revoit jamais (décision du porteur, déc. 2026)."""
+    from google.cloud.firestore_v1.base_query import FieldFilter
+
+    wait, timeout = _wait_seconds(), _timeout_seconds()
+    cutoff = datetime.now(UTC) - timedelta(seconds=timeout)
+    done = 0
+    for d in db.collection("openCourses").where(filter=FieldFilter("createdAt", "<=", cutoff)).limit(50).stream():
+        snap = db.document(f"courses/{d.id}").get()
+        if not snap.exists or (snap.to_dict() or {}).get("status") != "ouverte":
+            d.reference.delete()
+            done += 1
+            continue
+
+        @firestore.transactional
+        def run(tx, course_id=d.id):
+            ref, cur, req_ref = _course(tx, course_id)
+            if cur.get("status") != "ouverte":
+                tx.delete(db.document(f"openCourses/{course_id}"))
+                return None, cur
+            action = tick_action(cur.get("status"), cur.get("createdAt"), cur.get("openedAt"), cur.get("lastReminderAt"), datetime.now(UTC), wait, timeout)
+            if action != "expire" and not cur.get("openedAt"):
+                action = "expire"  # ancienne course sans heure d'ouverture : la carte est déjà trop vieille
+            _apply_tick(tx, ref, req_ref, course_id, cur, action)
+            return action, cur
+
+        action, cur = run(db.transaction())
+        _after_tick(d.id, cur, action)
+        done += 1
+    if done:
+        log.info("[courses] %d carte(s) de course ouverte retirée(s)", done)
+    return done
+
+
+@callable_("sweepOpenCourses")
+def sweep_open_courses_call(request: Request, data: dict) -> dict:
+    """L'appli du coursier l'appelle quand elle cache une course de plus de 2 min : sans attendre la
+    tâche planifiée (toutes les 10 min), la course sort de la file et boutiquier et réparateur sont prévenus."""
+    uid = require_uid(request)
+    user = db.document(f"users/{uid}").get().to_dict() or {}
+    if user.get("role") not in ("courier", "admin"):
+        raise ApiError("permission-denied", "Réservé aux coursiers.")
+    return {"removed": sweep_open_courses(), "timeoutSeconds": _timeout_seconds()}
 
 
 @callable_("claimCourse")
