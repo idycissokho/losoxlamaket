@@ -53,6 +53,10 @@ export interface OpenCourse {
   sellerUid: string
   sellerName: string
   pickupPlace: string
+  /** Détail montré avant de prendre (courses ouvertes depuis déc. 2026). */
+  repairerName?: string
+  dropoffPlace?: string
+  modelName?: string
   partId: string
   fee: number
   amountToCollect: number
@@ -112,6 +116,20 @@ export function useCourierHistory(uid: string | undefined) {
   )
 }
 
+/** Courses en cours du coursier (jusqu'à 3) : une course en cours ne cache plus les nouvelles. */
+export function useMyActiveCourses(uid: string | undefined) {
+  return useLive<Course[]>(
+    uid ? `active:${uid}` : null,
+    (set) =>
+      listenWithRetry(
+        query(collection(db, 'courses'), where('courierUid', '==', uid), where('status', 'in', ['prise', 'piece_recuperee'])),
+        (snap) => set(snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<Course, 'id'>) }))),
+        '[courses] en cours',
+      ),
+    [],
+  )
+}
+
 /** Historique d'un acteur : ses courses (vendues, achetées ou livrées), les plus récentes d'abord. */
 export function useMyCourses(field: 'sellerUid' | 'repairerUid' | 'courierUid', uid: string | undefined) {
   return useLive<Course[]>(
@@ -164,6 +182,8 @@ export const deliverCourse = call<
 export const callCourier = call<{ courseId: string }, { ok: boolean }>('callCourier')
 /** Efface une course restée en mémoire alors qu'elle n'est plus au coursier (il revoit les courses ouvertes). */
 export const courierSync = call<Record<string, never>, { cleared: boolean }>('courierSync')
+/** Le coursier abandonne avant d'avoir la pièce : la course repart aux autres. */
+export const releaseCourse = call<{ courseId: string }, { ok: boolean }>('releaseCourse')
 export const sellerDelivers = call<{ courseId: string }, { ok: boolean; amountToCollect: number }>('sellerDelivers')
 export const confirmPayment = call<{ courseId: string }, { ok: boolean }>('confirmPayment')
 export const rateCourier = call<{ courseId: string; stars: number }, { ok: boolean }>('rateCourier')

@@ -59,7 +59,8 @@ export function RequestDetail() {
     const prev = lastStatus.current
     lastStatus.current = request.status
     const voice = STATUS_VOICE[request.status]
-    if (prev && prev !== request.status && voice) void announce(voice, { alarm: 'error' })
+    if (prev === 'course_prise' && request.status === 'course_ouverte') void announce([p('coursier_parti')], { alarm: 'course' })
+    else if (prev && prev !== request.status && voice) void announce(voice, { alarm: 'error' })
   }, [request])
 
   // Nouvelle offre : « Boutique Fall, am na ko, 15 000 » / « …, amul ko ».

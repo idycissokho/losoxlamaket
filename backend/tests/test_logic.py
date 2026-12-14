@@ -174,3 +174,12 @@ def test_tick_expire_after_timeout():
     assert tick_action("ouverte", t0, t0, at(60), at(90)) is None
     assert tick_action("ouverte", t0, t0, at(60), at(COURIER_TIMEOUT_SECONDS)) == "expire"
     assert tick_action("sans_coursier", t0, t0, at(60), at(500)) is None
+
+
+def test_course_push_is_detailed():
+    from app.logic.messages import build_message
+
+    m = build_message("course", {"courseId": "c1", "fee": 500, "place": "52", "dropoff": "12", "partId": "battery", "modelName": "iPhone XS Max"})
+    assert m["title"] == "🛵 Course +500 F · Batterie iPhone XS Max"
+    assert m["body"] == "🏪 52 → 🔧 12"
+    assert m["tag"] == "course-c1"

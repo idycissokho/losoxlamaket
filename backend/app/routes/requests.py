@@ -16,7 +16,7 @@ from ..logic.code import amount_to_collect, generate_code, hash_code
 from ..logic.status import is_expired
 from ..services.push import send_to_users, users_where
 from . import callable_
-from .courses import available_couriers
+from .courses import available_couriers, open_summary
 from .util import config_value, require_id
 
 
@@ -179,15 +179,19 @@ def accept_offer(request: Request, data: dict) -> dict:
             # Résumé visible des coursiers actifs : où récupérer, pas encore où livrer (§10.3).
             tx.set(
                 db.document(f"openCourses/{course_ref.id}"),
-                {
-                    "sellerUid": o.get("sellerUid"),
-                    "sellerName": o.get("sellerName"),
-                    "pickupPlace": o.get("sellerPlace"),
-                    "partId": r.get("partId"),
-                    "fee": fee,
-                    "amountToCollect": total,
-                    "createdAt": SERVER_TIMESTAMP,
-                },
+                open_summary(
+                    {
+                        "sellerUid": o.get("sellerUid"),
+                        "sellerName": o.get("sellerName"),
+                        "pickupPlace": o.get("sellerPlace"),
+                        "repairerName": r.get("repairerName"),
+                        "dropoffPlace": r.get("repairerPlace"),
+                        "modelName": r.get("modelName"),
+                        "partId": r.get("partId"),
+                        "fee": fee,
+                        "amountToCollect": total,
+                    }
+                ),
             )
         update = {
             "status": "piece_recuperee" if by_seller else "course_ouverte" if direct else "offre_acceptee",
@@ -228,7 +232,18 @@ def accept_offer(request: Request, data: dict) -> dict:
             {"courseId": result["courseId"], "partId": push["partId"], "modelName": push["modelName"], "noCourier": no_courier},
         )
     if direct:
-        send_to_users(available_couriers(), "course", {"courseId": result["courseId"], "fee": push["fee"], "place": push["pickupPlace"]})
+        send_to_users(
+            available_couriers(),
+            "course",
+            {
+                "courseId": result["courseId"],
+                "fee": push["fee"],
+                "place": push["pickupPlace"],
+                "dropoff": push["dropoffPlace"],
+                "partId": push["partId"],
+                "modelName": push["modelName"],
+            },
+        )
     return result
 
 

@@ -10,31 +10,50 @@
 .open-course {
   position: relative;
   display: grid;
-  grid-template-columns: auto 1fr auto;
-  grid-template-areas: 'icon info fee' 'btn btn btn';
-  gap: 10px;
-  align-items: center;
-}
-.open-course .request-part {
-  grid-area: icon;
+  gap: 12px;
 }
 .open-course-info {
-  grid-area: info;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.oc-what {
+  flex: 1;
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  align-items: flex-start;
+  min-width: 0;
+}
+.oc-what b {
+  font-size: 20px;
+}
+.oc-money {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
 }
 .fee {
-  grid-area: fee;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   font-size: 24px;
   font-weight: 900;
   color: var(--ok);
 }
+.oc-collect {
+  font-size: 22px;
+  font-weight: 900;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
 .take-btn {
-  grid-area: btn;
   min-height: 64px;
   font-size: 20px;
+}
+.leave-btn {
+  gap: 4px;
+  color: var(--no);
+  border-color: var(--no);
 }
 .today-card {
   display: flex;

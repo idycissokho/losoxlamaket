@@ -1,31 +1,36 @@
 // Course en cours : trajet visuel boutique (Place 32) ── coursier ──▶ atelier (Place 14) en très gros (§9 bis),
 // puis montant à encaisser et saisie du code à 4 chiffres (§11).
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { motion } from 'motion/react'
 import { announce } from '../../lib/audio'
-import { courierSync, useCourse, useUser } from '../../lib/courses'
-import { useSession } from '../../app/session'
+import { releaseCourse, useUser, type Course } from '../../lib/courses'
 import { PART_LABELS } from '../../lib/parts'
 import { p } from '../../lib/phrases'
 import { AudioHint } from '../../components/AudioHint'
 import { CodeEntry } from '../../components/CodeEntry'
 import { PartIcon } from '../../components/PartIcon'
 import { CourseRoute } from '../../components/CourseRoute'
-import { IconSeller } from '../../components/icons'
+import { IconClose, IconCourier, IconSeller } from '../../components/icons'
 
-export function ActiveCourse({ courseId, onDelivered }: { courseId: string; onDelivered: (amount: number) => void }) {
-  const { value: course, ready } = useCourse(courseId)
-  const { value: seller } = useUser(course?.sellerUid)
-  const { value: repairer } = useUser(course?.repairerUid)
+export function ActiveCourse({ course, onDelivered }: { course: Course; onDelivered: (amount: number) => void }) {
+  const courseId = course.id
+  const { value: seller } = useUser(course.sellerUid)
+  const { value: repairer } = useUser(course.repairerUid)
   const announcedFor = useRef<string | null>(null)
-  const { user } = useSession()
+  const [leaving, setLeaving] = useState(false)
 
-  // Course qui n'est plus la sienne, finie ou effacée : le serveur la retire, il revoit les courses ouvertes.
-  const stale = ready && (!course || course.courierUid !== user?.uid || !['prise', 'piece_recuperee'].includes(course.status))
-  useEffect(() => {
-    if (!stale) return
-    void courierSync({}).catch((e) => console.warn('[coursier] sync', e))
-  }, [stale])
+  // Abandonner avant d'avoir la pièce : la course repart aux autres coursiers (alerte).
+  const leave = async () => {
+    setLeaving(true)
+    try {
+      await releaseCourse({ courseId })
+      void announce([p('abandonner')], { alarm: 'tap' })
+    } catch (e) {
+      console.error('[coursier] abandon', e)
+      void announce([p('erreur')], { alarm: 'error' })
+      setLeaving(false)
+    }
+  }
 
   // Annonce à chaque étape : « Demal ci … bërëb … » puis « Yóbbu ko ci … bërëb … ».
   useEffect(() => {
@@ -35,16 +40,6 @@ export function ActiveCourse({ courseId, onDelivered }: { courseId: string; onDe
     if (course.status === 'piece_recuperee')
       void announce([p('yobbu'), { name: course.repairerUid }, p('bereb'), { digits: course.dropoffPlace }], { alarm: 'success' })
   }, [course])
-
-  if (!course) {
-    return (
-      <div className="dots">
-        <span />
-        <span />
-        <span />
-      </div>
-    )
-  }
 
   const pickedUp = course.status === 'piece_recuperee'
 
@@ -87,6 +82,17 @@ export function ActiveCourse({ courseId, onDelivered }: { courseId: string; onDe
             <span />
             <span />
           </div>
+          <motion.button
+            type="button"
+            className="btn leave-btn"
+            whileTap={{ scale: 0.94 }}
+            disabled={leaving}
+            onClick={leave}
+            aria-label="Abandonner"
+          >
+            <IconClose size={22} /> <IconCourier size={22} />
+          </motion.button>
+          <AudioHint segments={[p('abandonner')]} auto={false} />
         </div>
       ) : (
         <CodeEntry courseId={courseId} amount={course.amountToCollect} onDelivered={onDelivered} />
