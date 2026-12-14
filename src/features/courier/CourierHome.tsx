@@ -7,7 +7,16 @@ import { FirebaseError } from 'firebase/app'
 import { useSession } from '../../app/session'
 import { announce, type Segment } from '../../lib/audio'
 import { CourseRoute } from '../../components/CourseRoute'
-import { claimCourse, isToday, useCourierHistory, useMyActiveCourses, useOpenCourses, type OpenCourse } from '../../lib/courses'
+import {
+  claimCourse,
+  isToday,
+  OPEN_COURSE_TTL_S,
+  openCourseAge,
+  useCourierHistory,
+  useFreshOpenCourses,
+  useMyActiveCourses,
+  type OpenCourse,
+} from '../../lib/courses'
 import { autoApproveCouriers } from '../../lib/appConfig'
 import { db } from '../../lib/firebase'
 import { PART_LABELS } from '../../lib/parts'
@@ -69,7 +78,7 @@ export function CourierHome() {
 function CourierActive({ uid, available }: { uid: string; available: boolean }) {
   const [delivered, setDelivered] = useState<number | null>(null)
   const { value: active } = useMyActiveCourses(uid)
-  const { value: open, ready } = useOpenCourses(true)
+  const { value: open, ready, now } = useFreshOpenCourses(true)
   const { value: history } = useCourierHistory(uid)
   const today = history.filter((h) => isToday(h.deliveredAt) && (h.status === 'livree' || h.status === 'cloturee'))
   const earned = today.reduce((s, h) => s + (h.fee ?? 0), 0)
@@ -171,7 +180,7 @@ function CourierActive({ uid, available }: { uid: string; available: boolean }) 
                   animate={{ opacity: 1, y: 0, scale: 1, transition: { type: 'spring', stiffness: 420, damping: 22 } }}
                   exit="exit"
                 >
-                  <OpenCourseCard course={o} />
+                  <OpenCourseCard course={o} age={openCourseAge(o, now)} />
                 </motion.li>
               ))}
             </AnimatePresence>
@@ -201,7 +210,7 @@ function CourierActive({ uid, available }: { uid: string; available: boolean }) 
   )
 }
 
-function OpenCourseCard({ course: o }: { course: OpenCourse }) {
+function OpenCourseCard({ course: o, age }: { course: OpenCourse; age: number }) {
   const [busy, setBusy] = useState(false)
   const voice: Segment[] = [p('course'), p('demci'), { name: o.sellerUid }, p('bereb'), { digits: o.pickupPlace }]
   if (o.dropoffPlace) voice.push(p('yobbu'), p('bereb'), { digits: o.dropoffPlace })
@@ -225,6 +234,10 @@ function OpenCourseCard({ course: o }: { course: OpenCourse }) {
   }
   return (
     <div className="card open-course alarm-pulse">
+      {/* Temps restant : la barre se vide en 2 min, puis la course disparaît. */}
+      <span className="oc-timer" aria-hidden="true">
+        <span style={{ animationDuration: `${OPEN_COURSE_TTL_S}s`, animationDelay: `-${Math.max(0, age)}s` }} />
+      </span>
       {o.dropoffPlace ? (
         // Tout se lit en regardant : boutique (nom + place) ──▶ atelier (nom + place).
         <CourseRoute

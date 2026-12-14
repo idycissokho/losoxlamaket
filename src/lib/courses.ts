@@ -1,5 +1,5 @@
 // Courses : lecture temps réel et actions (toutes côté serveur : CLAUDE.md §10.3).
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { collection, doc, limit, onSnapshot, orderBy, query, where, type Timestamp } from 'firebase/firestore'
 import { callable, notifyServer } from './api'
 import { db } from './firebase'
@@ -84,6 +84,35 @@ export function useOpenCourses(enabled: boolean) {
       ),
     [],
   )
+}
+
+/** Une course ouverte que personne ne prend disparaît au bout de 2 min (décision du porteur, déc. 2026). */
+export const OPEN_COURSE_TTL_S = 120
+
+export function openCourseAge(o: OpenCourse, now: number): number {
+  return o.createdAt ? (now - o.createdAt.toMillis()) / 1000 : 0
+}
+
+/**
+ * Courses ouvertes encore valables : celles de plus de 2 min sont cachées aussitôt, et le serveur
+ * est prévenu (sweepOpenCourses) pour les retirer de la file sans attendre la tâche planifiée.
+ */
+export function useFreshOpenCourses(enabled: boolean) {
+  const { value, ready } = useOpenCourses(enabled)
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 5000)
+    return () => clearInterval(t)
+  }, [])
+  const fresh = value.filter((o) => openCourseAge(o, now) < OPEN_COURSE_TTL_S)
+  const stale = value.length - fresh.length
+  const lastSweep = useRef(0)
+  useEffect(() => {
+    if (!stale || Date.now() - lastSweep.current < 30_000) return
+    lastSweep.current = Date.now()
+    sweepOpenCourses({}).catch((e) => console.warn('[courses] nettoyage', e))
+  }, [stale, now])
+  return { value: fresh, ready, now }
 }
 
 export function useCourse(id: string | null | undefined) {
@@ -182,6 +211,8 @@ export const deliverCourse = call<
 export const callCourier = call<{ courseId: string }, { ok: boolean }>('callCourier')
 /** Efface une course restée en mémoire alors qu'elle n'est plus au coursier (il revoit les courses ouvertes). */
 export const courierSync = call<Record<string, never>, { cleared: boolean }>('courierSync')
+/** Retire de la file les courses ouvertes de plus de 2 min (le serveur vérifie l'heure). */
+export const sweepOpenCourses = call<Record<string, never>, { removed: number }>('sweepOpenCourses')
 /** Le coursier abandonne avant d'avoir la pièce : la course repart aux autres. */
 export const releaseCourse = call<{ courseId: string }, { ok: boolean }>('releaseCourse')
 export const sellerDelivers = call<{ courseId: string }, { ok: boolean; amountToCollect: number }>('sellerDelivers')

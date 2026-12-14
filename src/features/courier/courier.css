@@ -153,3 +153,32 @@
   justify-content: space-between;
   gap: 12px;
 }
+
+/* Temps restant d'une course ouverte (2 min) : la barre orange se vide, puis la course disparaît. */
+.oc-timer {
+  display: block;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--gold-soft);
+  overflow: hidden;
+}
+.oc-timer > span {
+  display: block;
+  height: 100%;
+  background: var(--wait);
+  transform-origin: left center;
+  animation: oc-timer linear forwards;
+}
+@keyframes oc-timer {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .oc-timer {
+    display: none;
+  }
+}
