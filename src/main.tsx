@@ -9,15 +9,19 @@ import { unlockSounds } from './lib/sounds'
 import { registerServiceWorker } from './lib/install'
 import { wakeApi } from './lib/api'
 
-// Premier toucher : débloque le son (règle des navigateurs).
+// N'importe quel toucher débloque le son (règle des navigateurs), pas seulement le bouton « Alarme » :
+// le téléphone le suspend souvent (écran éteint, autre appli), on le relance à chaque toucher et au retour.
 window.addEventListener(
   'pointerdown',
   () => {
     unlockSounds()
     unlockAudio()
   },
-  { once: true, capture: true },
+  { capture: true, passive: true },
 )
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) unlockSounds()
+})
 registerServiceWorker()
 wakeApi()
 

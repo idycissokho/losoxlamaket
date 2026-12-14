@@ -98,8 +98,9 @@ service cloud.firestore {
     function requestDoc(id) { return get(/databases/$(database)/documents/requests/$(id)).data; }
     function sellerCanSee(r) { return isRole('seller') && (r.brandId in me().brands || r.brandId == 'other'); }
     function validOffer(d, requestId) {
-      return d.keys().hasOnly(['sellerUid', 'sellerName', 'sellerPlace', 'available', 'price', 'quality', 'voiceNoteUrl', 'createdAt', 'updatedAt'])
+      return d.keys().hasOnly(['sellerUid', 'sellerName', 'sellerPlace', 'available', 'price', 'quality', 'voiceNoteUrl', 'createdAt', 'updatedAt', 'delivery'])
         && d.sellerUid == request.auth.uid
+        && (!('delivery' in d) || d.delivery == null || d.delivery in ['seller', 'courier'])
         && d.sellerName == me().name && d.sellerPlace == me().place
         && d.available is bool
         && (d.available == false || (d.price is int && d.price > 0 && d.price <= 2000000 && d.quality in ['original', 'copie']))

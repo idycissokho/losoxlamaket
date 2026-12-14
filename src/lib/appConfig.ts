@@ -1,4 +1,5 @@
 // Réglages de l'appli modifiables par l'admin (config/app).
+import { useEffect, useState } from 'react'
 import { doc, getDoc } from 'firebase/firestore'
 import { db } from './firebase'
 
@@ -11,4 +12,25 @@ export async function autoApproveCouriers(): Promise<boolean> {
   } catch {
     return false
   }
+}
+
+/** Frais de course (config/app.courseFee, 500 F par défaut), lus une fois par session. */
+let feeCache: Promise<number> | null = null
+export function courseFee(): Promise<number> {
+  feeCache ??= getDoc(doc(db, 'config', 'app'))
+    .then((snap) => Number(snap.get('courseFee') ?? 500))
+    .catch(() => 500)
+  return feeCache
+}
+
+export function useCourseFee(): number {
+  const [fee, setFee] = useState(500)
+  useEffect(() => {
+    let live = true
+    void courseFee().then((f) => live && setFee(f))
+    return () => {
+      live = false
+    }
+  }, [])
+  return fee
 }

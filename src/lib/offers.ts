@@ -1,5 +1,5 @@
 // Offres des boutiquiers (CLAUDE.md §5.1 Boutiquier / Réparateur, §10.2).
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { collection, doc, getDoc, onSnapshot, query, serverTimestamp, setDoc, where, type Timestamp } from 'firebase/firestore'
 import { callable, notifyServer, uploadMedia } from './api'
 import { db } from './firebase'
@@ -8,6 +8,8 @@ import type { PartRequest } from './requests'
 import { listenWithRetry } from './listen'
 
 export type Quality = 'original' | 'copie'
+/** Qui apporte la pièce, choisi par le boutiquier avec son prix. */
+export type Delivery = 'seller' | 'courier'
 
 export interface Offer {
   id: string
@@ -18,7 +20,13 @@ export interface Offer {
   price: number | null
   quality: Quality | null
   voiceNoteUrl: string | null
+  delivery?: Delivery | null
   createdAt: Timestamp | null
+}
+
+/** Ce que le réparateur paiera : la pièce seule si le boutiquier apporte, + frais de course si coursier. */
+export function offerTotal(o: Pick<Offer, 'price' | 'delivery'>, courseFee: number): number {
+  return (o.price ?? 0) + (o.delivery === 'courier' ? courseFee : 0)
 }
 
 export interface OfferInput {
@@ -27,6 +35,7 @@ export interface OfferInput {
   available: boolean
   price?: number
   quality?: Quality
+  delivery?: Delivery
   voice?: Recording | null
 }
 
@@ -46,6 +55,7 @@ export async function sendOffer(o: OfferInput): Promise<void> {
     price: o.available ? Math.round(o.price ?? 0) : null,
     quality: o.available ? (o.quality ?? 'original') : null,
     voiceNoteUrl,
+    delivery: o.available ? (o.delivery ?? null) : null,
     createdAt: existing?.exists() ? existing.get('createdAt') : serverTimestamp(),
     updatedAt: serverTimestamp(),
   })
@@ -95,22 +105,26 @@ const OPEN: PartRequest['status'][] = ['envoyee', 'offres_recues']
  * Demandes ouvertes des marques vendues (+ « autre »). Une requête `==` par marque :
  * c'est ce que les règles Firestore savent prouver (brandId in me().brands).
  */
-export function useSellerInbox(brands: string[] | undefined): { requests: PartRequest[]; ready: boolean } {
-  const key = [...(brands ?? []), 'other'].sort().join(',')
+export function useSellerInbox(brands: string[] | undefined): { requests: PartRequest[]; ready: boolean; isNew: (id: string) => boolean } {
+  const key = [...new Set([...(brands ?? []), 'other'])].sort().join(',')
   const [state, setState] = useState<{ key: string; byBrand: Record<string, PartRequest[]> }>({ key: '', byBrand: {} })
+  // Demandes déjà là au premier chargement de CHAQUE marque : pas d'alarme pour elles. Par marque, pour qu'une
+  // marque dont l'écoute échoue (réseau, droits) ne bloque pas l'alarme des autres.
+  const baseline = useRef<{ brands: Set<string>; ids: Set<string> }>({ brands: new Set(), ids: new Set() })
   useEffect(() => {
     const ids = key.split(',').filter(Boolean)
     const unsubs = ids.map((brandId) =>
       listenWithRetry(
         query(collection(db, 'requests'), where('brandId', '==', brandId), where('status', 'in', OPEN)),
-        (snap) =>
-          setState((s) => ({
-            key,
-            byBrand: {
-              ...(s.key === key ? s.byBrand : {}),
-              [brandId]: snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<PartRequest, 'id'>) })),
-            },
-          })),
+        (snap) => {
+          const list = snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<PartRequest, 'id'>) }))
+          const b = baseline.current
+          if (!b.brands.has(brandId)) {
+            b.brands.add(brandId)
+            list.forEach((r) => b.ids.add(r.id))
+          }
+          setState((s) => ({ key, byBrand: { ...(s.key === key ? s.byBrand : {}), [brandId]: list } }))
+        },
         `[seller] demandes ${brandId}`,
       ),
     )
@@ -120,7 +134,8 @@ export function useSellerInbox(brands: string[] | undefined): { requests: PartRe
   const requests = Object.values(lists)
     .flat()
     .sort((a, b) => (b.createdAt?.toMillis() ?? Number.MAX_SAFE_INTEGER) - (a.createdAt?.toMillis() ?? Number.MAX_SAFE_INTEGER))
-  return { requests, ready: Object.keys(lists).length === key.split(',').length }
+  const isNew = useCallback((id: string) => !baseline.current.ids.has(id), [])
+  return { requests, ready: Object.keys(lists).length > 0, isNew }
 }
 
 /** Mes offres acceptées : pièces à préparer pour le coursier. */

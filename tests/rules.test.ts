@@ -252,8 +252,18 @@ describe(
         }),
         403,
       ))
-    it('le boutiquier de la marque répond disponible', async () =>
-      assert.equal(await commit(seller.token, `requests/${reqId}/offers/${seller.uid}`, offer(seller.uid), { exists: false }), 200))
+    it('refuse un mode de livraison inconnu', async () =>
+      assert.equal(
+        await commit(seller.token, `requests/${reqId}/offers/${seller.uid}`, offer(seller.uid, { delivery: S('moto') }), { exists: false }),
+        403,
+      ))
+    it('le boutiquier de la marque répond disponible (« Je livre »)', async () =>
+      assert.equal(
+        await commit(seller.token, `requests/${reqId}/offers/${seller.uid}`, offer(seller.uid, { delivery: S('seller') }), {
+          exists: false,
+        }),
+        200,
+      ))
     it('la demande passe en « offres_recues »', async () => {
       const ok = await waitFor(async () => {
         const r = await fetch(`${FS}/requests/${reqId}`, { headers: { authorization: `Bearer ${repairer.token}` } }).then(json)

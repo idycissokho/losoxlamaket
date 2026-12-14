@@ -21,11 +21,12 @@ import { AudioHint } from '../../components/AudioHint'
 import { Avatar } from '../../components/Avatar'
 import { StatusPill } from '../../components/StatusPill'
 import { CodeEntry } from '../../components/CodeEntry'
-import { IconCheck, IconCourier, IconHourglass, IconSeller } from '../../components/icons'
+import { IconCheck, IconClose, IconCourier, IconHourglass, IconSeller } from '../../components/icons'
 import { spring } from '../../motion/variants'
 import { RequestVisual } from './RequestVisual'
 import { OnlineCount } from '../../components/OnlineCount'
 import { CourseRoute } from '../../components/CourseRoute'
+import { notifyLocal, VIBRATE } from '../../lib/notify'
 
 export function PrepareCard({ request: r, partPhoto }: { request: PartRequest; partPhoto?: string | null }) {
   const { value: course } = useCourse(r.courseId)
@@ -42,9 +43,26 @@ export function PrepareCard({ request: r, partPhoto }: { request: PartRequest; p
     reminded.current = n
   }, [course?.reminders, course?.status])
 
+  // 2 min sans coursier : la course sort de la file ; alarme + « aucun coursier disponible ».
+  const prevStatus = useRef(course?.status)
+  useEffect(() => {
+    const st = course?.status
+    if (st === 'sans_coursier' && prevStatus.current && prevStatus.current !== st) {
+      void announce([p('coursier_indispo')], { alarm: 'error' })
+      notifyLocal({
+        title: '🛵 ✕',
+        body: `📍 Place ${course?.dropoffPlace}`,
+        tag: `course-${course?.id}`,
+        url: '/',
+        vibrate: VIBRATE.courierUnavailable,
+      })
+    }
+    prevStatus.current = st
+  }, [course?.status, course?.dropoffPlace, course?.id])
+
   // Le choix arrive : le faire défiler au milieu de l'écran (les boutons ne restent pas sous le sous-titre).
   const choiceRef = useRef<HTMLDivElement>(null)
-  const choosing = course?.status === 'a_choisir'
+  const choosing = course?.status === 'a_choisir' || course?.status === 'sans_coursier'
   useEffect(() => {
     if (!choosing) return
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -113,6 +131,46 @@ export function PrepareCard({ request: r, partPhoto }: { request: PartRequest; p
               <IconCourier size={34} /> Coursier
             </motion.button>
           </div>
+        </div>
+      )}
+
+      {course?.status === 'sans_coursier' && (
+        <div className="delivery-choice is-no-courier" ref={choiceRef} role="alert">
+          <div className="choice-head">
+            <span className="choice-q no-courier-mark">
+              <IconCourier size={30} /> <IconClose size={26} />
+            </span>
+            <AudioHint segments={[p('coursier_indispo')]} auto={false} />
+          </div>
+          <div className="choice-buttons">
+            <motion.button
+              type="button"
+              className="btn choice-btn btn-primary"
+              whileTap={{ scale: 0.94 }}
+              transition={spring}
+              disabled={busy}
+              onClick={() => {
+                void playSound('tap')
+                void act(() => sellerDelivers({ courseId: course.id }), [p('saisir_code')])
+              }}
+            >
+              <IconSeller size={34} /> Je livre
+            </motion.button>
+            <motion.button
+              type="button"
+              className="btn choice-btn"
+              whileTap={{ scale: 0.94 }}
+              transition={spring}
+              disabled={busy}
+              onClick={() => {
+                void playSound('tap')
+                void act(() => callCourier({ courseId: course.id }), [p('course')])
+              }}
+            >
+              <IconCourier size={34} /> Coursier
+            </motion.button>
+          </div>
+          <OnlineCount role="courier" />
         </div>
       )}
 

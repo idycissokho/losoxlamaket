@@ -22,6 +22,7 @@ import { listItem, spring } from '../../motion/variants'
 import { ActiveCourse } from './ActiveCourse'
 import './courier.css'
 import { RoleCard } from '../../components/RoleBadge'
+import { notifyLocal, VIBRATE } from '../../lib/notify'
 
 export function CourierHome() {
   const { user, profile } = useSession()
@@ -97,7 +98,15 @@ function Available({ uid, available }: { uid: string; available: boolean }) {
     const added = open.filter((o) => !seen.current!.has(o.id))
     added.forEach((o) => seen.current!.add(o.id))
     const o = added[0]
-    if (o) void announce([p('course'), p('demci'), { name: o.sellerUid }, p('bereb'), { digits: o.pickupPlace }], { alarm: 'course' })
+    if (!o) return
+    void announce([p('course'), p('demci'), { name: o.sellerUid }, p('bereb'), { digits: o.pickupPlace }], { alarm: 'course' })
+    notifyLocal({
+      title: `🏃 Course +${o.fee} F`,
+      body: `📍 Place ${o.pickupPlace}`,
+      tag: `course-${o.id}`,
+      url: '/',
+      vibrate: VIBRATE.course,
+    })
   }, [open, ready])
 
   const toggle = async () => {

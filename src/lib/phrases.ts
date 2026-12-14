@@ -123,6 +123,14 @@ export const PHRASES = {
   pas_en_ligne: { wo: 'Génn nga ci ligne', fr: 'Hors ligne', validated: false },
   aucun_boutiquier: { wo: 'Amul boutiquier bu ci ligne', fr: 'Aucun boutiquier en ligne', validated: false },
   aucun_coursier: { wo: 'Amul coursier bu ci ligne, yaa koy yóbbu', fr: 'Aucun coursier actif, livrez vous-même', validated: false },
+  // Brouillons à faire valider par un locuteur du marché (§6 bis).
+  coursier_indispo: {
+    wo: 'Amul coursier bu jël yóbbu bi. Yaa koy yóbbu walla nu woowaat',
+    fr: 'Aucun coursier disponible',
+    validated: false,
+  },
+  avec_coursier: { wo: 'ak coursier', fr: 'avec coursier', validated: false },
+  livre_lui_meme: { wo: 'moom ci boppam moo koy indi', fr: 'il apporte lui-même', validated: false },
   valider: { wo: 'Nangu', fr: 'Valider', validated: false },
   notifications: { wo: 'Bësal fii ngir xam lu xew, sa appli tëj', fr: 'Activer les notifications', validated: false },
 } as const satisfies Record<string, Phrase>

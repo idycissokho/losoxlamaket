@@ -7,7 +7,7 @@ import type { UserProfile } from './types'
 import { listenWithRetry } from './listen'
 
 // a_choisir : le boutiquier choisit « Je livre » ou « Coursier » (sans choix sous 60 s, les coursiers sont alertés).
-export type CourseStatus = 'a_choisir' | 'ouverte' | 'prise' | 'piece_recuperee' | 'livree' | 'cloturee'
+export type CourseStatus = 'a_choisir' | 'ouverte' | 'sans_coursier' | 'prise' | 'piece_recuperee' | 'livree' | 'cloturee'
 export type CourseMode = 'courier' | 'seller' | null
 
 export interface Course {

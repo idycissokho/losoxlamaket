@@ -41,6 +41,11 @@ def is_present(last_seen: datetime | None, now: datetime, window_s: float = PRES
 COURIER_WAIT_SECONDS = 60
 
 
+# Sans coursier au bout de ce délai (s), la course sort de la file des coursiers et le boutiquier
+# et le réparateur sont prévenus « coursier pas disponible » (choix du porteur du projet : 2 min).
+COURIER_TIMEOUT_SECONDS = 120
+
+
 def tick_action(
     status: str,
     created_at: datetime | None,
@@ -48,16 +53,22 @@ def tick_action(
     last_reminder_at: datetime | None,
     now: datetime,
     wait_s: float = COURIER_WAIT_SECONDS,
+    timeout_s: float = COURIER_TIMEOUT_SECONDS,
 ) -> str | None:
-    """Que faire d'une course qui attend ? « open » : le boutiquier n'a pas choisi à temps, on alerte
-    les coursiers ; « remind » : aucun coursier ne l'a prise, on relance. Idempotent : l'heure de
-    référence avance à chaque action, un second appel rapproché ne fait rien."""
+    """Que faire d'une course qui attend ?
+    « open » : (ancien parcours) le boutiquier n'a pas choisi à temps, on alerte les coursiers ;
+    « expire » : aucun coursier en timeout_s, la course sort de leur file ;
+    « remind » : aucun coursier depuis wait_s, on les relance.
+    Idempotent : l'heure de référence avance à chaque action, un second appel rapproché ne fait rien."""
 
     def elapsed(t: datetime | None) -> float:
         return (now - t).total_seconds() if t else -1
 
     if status == "a_choisir" and elapsed(created_at) >= wait_s:
         return "open"
-    if status == "ouverte" and elapsed(last_reminder_at or opened_at) >= wait_s:
-        return "remind"
+    if status == "ouverte":
+        if elapsed(opened_at) >= timeout_s:
+            return "expire"
+        if elapsed(last_reminder_at or opened_at) >= wait_s:
+            return "remind"
     return None

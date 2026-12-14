@@ -5,7 +5,7 @@ import { AnimatePresence, motion } from 'motion/react'
 import { useSession } from '../../app/session'
 import { announce, type Segment } from '../../lib/audio'
 import { useBrands, useParts } from '../../lib/catalog'
-import { sendOffer, useMyOffer, useSellerAccepted, useSellerInbox, type Quality } from '../../lib/offers'
+import { sendOffer, useMyOffer, useSellerAccepted, useSellerInbox, type Delivery, type Quality } from '../../lib/offers'
 import { PART_LABELS } from '../../lib/parts'
 import { p } from '../../lib/phrases'
 import type { Recording } from '../../lib/recorder'
@@ -15,7 +15,7 @@ import { AlarmGate } from '../../components/AlarmGate'
 import { AudioHint } from '../../components/AudioHint'
 import { BrandBadge } from '../../components/BrandBadge'
 import { Header } from '../../components/Header'
-import { IconCheck, IconClose, IconHourglass, IconSpeaker } from '../../components/icons'
+import { IconCheck, IconClose, IconCourier, IconHourglass, IconSeller, IconSpeaker } from '../../components/icons'
 import { listItem } from '../../motion/variants'
 import { OfferSheet } from './OfferSheet'
 import { PrepareCard } from './PrepareCard'
@@ -23,6 +23,7 @@ import { RequestVisual } from './RequestVisual'
 import './seller.css'
 import { RoleCard } from '../../components/RoleBadge'
 import { setOnline } from '../../lib/presence'
+import { notifyLocal, VIBRATE } from '../../lib/notify'
 
 function newRequestAnnouncement(r: PartRequest): Segment[] {
   return [p('nouvelle'), { tech: PART_LABELS[r.partId] ?? r.partId }, { tech: r.modelName }, p('bereb'), { digits: r.repairerPlace }]
@@ -31,32 +32,39 @@ function newRequestAnnouncement(r: PartRequest): Segment[] {
 export function SellerHome() {
   const { user, profile } = useSession()
   const { brands } = useBrands()
-  const { requests, ready } = useSellerInbox(profile?.brands)
+  const { requests, ready, isNew } = useSellerInbox(profile?.brands)
   const accepted = useSellerAccepted(user?.uid)
   const parts = useParts()
   const partPhoto = (id: string) => parts.find((pt) => pt.id === id)?.photo
   const mine = brands.filter((b) => profile?.brands?.includes(b.id))
   const offline = profile?.online === false
 
-  // Nouvelles demandes (après le premier chargement) : alarme, puis annonce wolof, halo pulsé.
-  const seen = useRef<Set<string> | null>(null)
+  // Nouvelles demandes (pas celles déjà là au chargement) : alarme, puis annonce wolof, halo pulsé.
+  // Appli en arrière-plan : notification du téléphone en plus (même tag que le push, pas de doublon).
+  const alerted = useRef<Set<string>>(new Set())
   const [fresh, setFresh] = useState<Set<string>>(new Set())
   useEffect(() => {
     if (!ready) return
-    if (!seen.current) {
-      seen.current = new Set(requests.map((r) => r.id))
-      return
-    }
-    const added = requests.filter((r) => !seen.current!.has(r.id))
+    const added = requests.filter((r) => isNew(r.id) && !alerted.current.has(r.id))
     if (!added.length) return
-    added.forEach((r) => seen.current!.add(r.id))
+    added.forEach((r) => alerted.current.add(r.id))
     // Hors ligne : pas d'alarme (la liste se met à jour quand même).
-    if (!offline) void announce(newRequestAnnouncement(added[0]), { alarm: 'newRequest' })
+    if (!offline) {
+      const r = added[0]
+      void announce(newRequestAnnouncement(r), { alarm: 'newRequest' })
+      notifyLocal({
+        title: `🔔 ${PART_LABELS[r.partId] ?? r.partId} · ${r.modelName}`,
+        body: `📍 Place ${r.repairerPlace}`,
+        tag: `req-${r.id}`,
+        url: '/',
+        vibrate: VIBRATE.newRequest,
+      })
+    }
     const ids = new Set(added.map((r) => r.id))
     queueMicrotask(() => setFresh(ids))
     const t = setTimeout(() => setFresh(new Set()), 2400)
     return () => clearTimeout(t)
-  }, [requests, ready, offline])
+  }, [requests, ready, offline, isNew])
 
   // Offre acceptée : « Préparez la pièce ».
   const acceptedSeen = useRef<Set<string> | null>(null)
@@ -72,6 +80,13 @@ export function SellerHome() {
     // « Waajal pees bi » (préparez la pièce) + pièce ; sans coursier actif : « Amul coursier…, yaa koy yóbbu ».
     const part = { tech: PART_LABELS[r.partId] ?? r.partId }
     void announce(r.noCourier ? [p('prepare'), part, p('aucun_coursier')] : [p('prepare'), part], { alarm: 'course' })
+    notifyLocal({
+      title: `✅ ${part.tech} · ${r.modelName}`,
+      body: `📍 Place ${r.repairerPlace}`,
+      tag: `course-${r.courseId}`,
+      url: '/',
+      vibrate: VIBRATE.deliverNow,
+    })
   }, [accepted])
 
   return (
@@ -164,7 +179,7 @@ function InboxCard({ request: r, fresh, partPhoto }: { request: PartRequest; fre
   const [sheet, setSheet] = useState(false)
   const [busy, setBusy] = useState(false)
 
-  const respond = async (o: { available: boolean; price?: number; quality?: Quality; voice?: Recording | null }) => {
+  const respond = async (o: { available: boolean; price?: number; quality?: Quality; delivery?: Delivery; voice?: Recording | null }) => {
     if (!user || !profile) return
     setBusy(true)
     try {
@@ -191,6 +206,7 @@ function InboxCard({ request: r, fresh, partPhoto }: { request: PartRequest; fre
               <IconCheck size={26} />
               <span className="offer-price-num">{myOffer.price?.toLocaleString('fr-FR')}</span>
               <small>F</small>
+              {myOffer.delivery === 'seller' ? <IconSeller size={24} /> : myOffer.delivery === 'courier' ? <IconCourier size={24} /> : null}
             </span>
           ) : (
             <span className="offer-pill is-no">
@@ -234,6 +250,7 @@ function InboxCard({ request: r, fresh, partPhoto }: { request: PartRequest; fre
             title={r.modelName}
             initialPrice={myOffer?.price}
             initialQuality={myOffer?.quality}
+            initialDelivery={myOffer?.delivery}
             onClose={() => setSheet(false)}
             onSend={(o) => respond({ available: true, ...o })}
           />

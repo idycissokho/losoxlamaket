@@ -3,7 +3,17 @@ from datetime import UTC, datetime, timedelta
 from app.logic.code import amount_to_collect, generate_code, hash_code, verify_code
 from app.logic.messages import build_message, money
 from app.logic.normalize import CatalogModel, normalize_result, parse_image
-from app.logic.rules import COURIER_WAIT_SECONDS, MAX_CODE_ATTEMPTS, PRESENCE_WINDOW_SECONDS, can_carry, is_present, is_valid_stars, next_rating, tick_action
+from app.logic.rules import (
+    COURIER_TIMEOUT_SECONDS,
+    COURIER_WAIT_SECONDS,
+    MAX_CODE_ATTEMPTS,
+    PRESENCE_WINDOW_SECONDS,
+    can_carry,
+    is_present,
+    is_valid_stars,
+    next_rating,
+    tick_action,
+)
 from app.logic.stats import compute_stats
 from app.logic.status import is_expired
 
@@ -125,11 +135,11 @@ def test_tick_action():
     # Le boutiquier n'a pas choisi : rien avant 60 s, coursiers alertés ensuite.
     assert tick_action("a_choisir", t0, None, None, at(59)) is None
     assert tick_action("a_choisir", t0, None, None, at(COURIER_WAIT_SECONDS)) == "open"
-    # Course ouverte sans preneur : relance toutes les 60 s, comptées depuis la dernière relance.
+    # Course ouverte sans preneur : relance à 60 s, puis à 120 s elle sort de la file des coursiers.
     assert tick_action("ouverte", t0, at(10), None, at(69)) is None
     assert tick_action("ouverte", t0, at(10), None, at(70)) == "remind"
     assert tick_action("ouverte", t0, at(10), at(70), at(100)) is None
-    assert tick_action("ouverte", t0, at(10), at(70), at(130)) == "remind"
+    assert tick_action("ouverte", t0, at(10), at(70), at(130)) == "expire"
     # Prise, livrée ou livrée par le boutiquier : plus rien à faire.
     for status in ("prise", "piece_recuperee", "livree", "cloturee"):
         assert tick_action(status, t0, at(1), None, at(600)) is None
@@ -154,3 +164,13 @@ def test_is_present():
 def test_choose_delivery_message_no_courier():
     assert build_message("chooseDelivery", {"courseId": "c", "partId": "screen", "modelName": "iPhone XR", "noCourier": True})["body"] == "🛵 ✕ → 🏃"
     assert build_message("chooseDelivery", {"courseId": "c", "partId": "screen", "modelName": "iPhone XR"})["body"] == "🛵 …"
+
+
+def test_tick_expire_after_timeout():
+    t0 = datetime(2026, 12, 14, 10, 0, tzinfo=UTC)
+    at = lambda s: t0 + timedelta(seconds=s)
+    # 60 s : relance ; 120 s : la course sort de la file (« coursier pas disponible »).
+    assert tick_action("ouverte", t0, t0, None, at(COURIER_WAIT_SECONDS)) == "remind"
+    assert tick_action("ouverte", t0, t0, at(60), at(90)) is None
+    assert tick_action("ouverte", t0, t0, at(60), at(COURIER_TIMEOUT_SECONDS)) == "expire"
+    assert tick_action("sans_coursier", t0, t0, at(60), at(500)) is None

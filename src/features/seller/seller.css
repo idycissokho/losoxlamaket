@@ -154,6 +154,52 @@
   font-size: 22px;
   color: var(--gold-deep);
 }
+/* Qui apporte la pièce : choix obligatoire, bien visible, avec le total payé par le réparateur. */
+.delivery-pick {
+  display: flex;
+  gap: 10px;
+  align-items: stretch;
+  border-radius: var(--radius);
+}
+.delivery-pick.is-missing {
+  animation: delivery-ask 1.6s ease-in-out infinite;
+}
+@keyframes delivery-ask {
+  50% {
+    transform: scale(1.02);
+  }
+}
+.delivery-tile {
+  flex: 1;
+  min-height: 84px;
+  border-radius: var(--radius);
+  border: 3px solid var(--gold-light);
+  background: var(--white);
+  color: var(--ink);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  font-weight: 800;
+}
+.delivery-tile.is-selected {
+  border-color: var(--gold);
+  background: var(--gold-soft);
+}
+.delivery-label {
+  font-size: 17px;
+}
+.delivery-total {
+  font-size: 15px;
+  color: var(--gold-deep);
+  font-variant-numeric: tabular-nums;
+}
+@media (prefers-reduced-motion: reduce) {
+  .delivery-pick.is-missing {
+    animation: none;
+  }
+}
 .offer-actions {
   display: flex;
   align-items: center;
@@ -430,4 +476,7 @@
 .online-dot.is-green {
   background: var(--ok);
   border: 2px solid var(--white);
+}
+.delivery-choice .no-courier-mark {
+  color: var(--no);
 }

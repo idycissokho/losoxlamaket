@@ -11,7 +11,7 @@ from ..auth import require_uid
 from ..errors import ApiError
 from ..firebase import DELETE_FIELD, SERVER_TIMESTAMP, Increment, db, log
 from ..logic.code import verify_code
-from ..logic.rules import COURIER_WAIT_SECONDS, MAX_CODE_ATTEMPTS, can_carry, is_present, is_valid_stars, next_rating, tick_action
+from ..logic.rules import COURIER_TIMEOUT_SECONDS, COURIER_WAIT_SECONDS, MAX_CODE_ATTEMPTS, can_carry, is_present, is_valid_stars, next_rating, tick_action
 from ..services.push import send_to_users
 from . import callable_
 from .util import config_value, get_or_404, require_id
@@ -56,7 +56,10 @@ def _alert_couriers(course_id: str, c: dict) -> None:
 
 def _open_to_couriers(tx, ref, req_ref, course_id: str, c: dict, auto: bool) -> None:
     """La course devient visible des coursiers (openCourses : où récupérer, pas encore où livrer, §10.3)."""
-    tx.update(ref, {"status": "ouverte", "mode": "courier", "openedAt": SERVER_TIMESTAMP, "reminders": 0, "autoOpened": auto})
+    tx.update(
+        ref,
+        {"status": "ouverte", "mode": "courier", "openedAt": SERVER_TIMESTAMP, "reminders": 0, "lastReminderAt": DELETE_FIELD, "autoOpened": auto},
+    )
     tx.update(req_ref, {"status": "course_ouverte", "updatedAt": SERVER_TIMESTAMP})
     tx.set(
         db.document(f"openCourses/{course_id}"),
@@ -76,9 +79,41 @@ def _wait_seconds() -> int:
     return config_value("courierWaitSeconds", COURIER_WAIT_SECONDS)
 
 
+def _timeout_seconds() -> int:
+    return config_value("courierTimeoutSeconds", COURIER_TIMEOUT_SECONDS)
+
+
+def _apply_tick(tx, ref, req_ref, course_id: str, c: dict, action: str | None) -> None:
+    if action == "open":
+        _open_to_couriers(tx, ref, req_ref, course_id, c, auto=True)
+    elif action == "remind":
+        tx.update(ref, {"reminders": (c.get("reminders") or 0) + 1, "lastReminderAt": SERVER_TIMESTAMP})
+    elif action == "expire":
+        # Personne n'a pris la course : elle sort de la file des coursiers ; le boutiquier choisit
+        # « Je livre » ou relance « Coursier ».
+        tx.update(ref, {"status": "sans_coursier", "expiredAt": SERVER_TIMESTAMP})
+        tx.update(req_ref, {"status": "offre_acceptee", "updatedAt": SERVER_TIMESTAMP})
+        tx.delete(db.document(f"openCourses/{course_id}"))
+
+
+def _after_tick(course_id: str, c: dict, action: str | None) -> None:
+    """Alertes après l'action (hors transaction)."""
+    if action in ("open", "remind"):
+        _alert_couriers(course_id, c)
+    if action in ("remind", "expire"):
+        kind = "courierUnavailable" if action == "expire" else "noCourier"
+        send_to_users([c.get("sellerUid")], kind, {"courseId": course_id, "place": c.get("pickupPlace"), "url": "/"})
+        send_to_users(
+            [c.get("repairerUid")],
+            kind,
+            {"courseId": course_id, "place": c.get("dropoffPlace"), "url": f"/demandes/{c.get('requestId')}"},
+        )
+
+
 @callable_("callCourier")
 def call_courier(request: Request, data: dict) -> dict:
-    """Le boutiquier choisit « Coursier » : la course part aux coursiers disponibles."""
+    """Le boutiquier choisit « Coursier » (ou le relance après « coursier pas disponible ») :
+    la course part aux coursiers disponibles."""
     uid = require_uid(request)
     course_id = require_id(data.get("courseId"), "courseId")
 
@@ -89,7 +124,7 @@ def call_courier(request: Request, data: dict) -> dict:
             raise ApiError("permission-denied", "Ce n’est pas votre vente.")
         if c.get("status") == "ouverte":
             return c  # déjà ouverte (sans choix à temps) : rien à refaire
-        if c.get("status") != "a_choisir":
+        if c.get("status") not in ("a_choisir", "sans_coursier"):
             raise ApiError("failed-precondition", "Livraison déjà organisée.")
         _open_to_couriers(tx, ref, req_ref, course_id, c, auto=False)
         return c
@@ -111,7 +146,7 @@ def seller_delivers(request: Request, data: dict) -> dict:
         ref, c, req_ref = _course(tx, course_id)
         if c.get("sellerUid") != uid:
             raise ApiError("permission-denied", "Ce n’est pas votre vente.")
-        if c.get("status") not in ("a_choisir", "ouverte"):
+        if c.get("status") not in ("a_choisir", "ouverte", "sans_coursier"):
             raise ApiError("failed-precondition", "Un coursier a déjà pris la course.")
         price = c.get("piecePrice") or 0
         tx.update(
@@ -137,31 +172,21 @@ def course_tick(request: Request, data: dict) -> dict:
     (pas de planificateur côté serveur). L'heure est vérifiée ici : appel en avance ou en double = rien."""
     uid = require_uid(request)
     course_id = require_id(data.get("courseId"), "courseId")
-    wait = _wait_seconds()
+    wait, timeout = _wait_seconds(), _timeout_seconds()
 
     @firestore.transactional
     def run(tx):
         ref, c, req_ref = _course(tx, course_id)
         if uid not in (c.get("sellerUid"), c.get("repairerUid")):
             raise ApiError("permission-denied", "Ce n’est pas votre course.")
-        action = tick_action(c.get("status"), c.get("createdAt"), c.get("openedAt"), c.get("lastReminderAt"), datetime.now(UTC), wait)
-        if action == "open":
-            _open_to_couriers(tx, ref, req_ref, course_id, c, auto=True)
-        elif action == "remind":
-            tx.update(ref, {"reminders": (c.get("reminders") or 0) + 1, "lastReminderAt": SERVER_TIMESTAMP})
+        action = tick_action(c.get("status"), c.get("createdAt"), c.get("openedAt"), c.get("lastReminderAt"), datetime.now(UTC), wait, timeout)
+        _apply_tick(tx, ref, req_ref, course_id, c, action)
         return action, c
 
     action, c = run(db.transaction())
     if action:
         log.info("[courses] %s : %s", course_id, action)
-        _alert_couriers(course_id, c)
-    if action == "remind":
-        send_to_users([c.get("sellerUid")], "noCourier", {"courseId": course_id, "place": c.get("pickupPlace"), "url": "/"})
-        send_to_users(
-            [c.get("repairerUid")],
-            "noCourier",
-            {"courseId": course_id, "place": c.get("dropoffPlace"), "url": f"/demandes/{c.get('requestId')}"},
-        )
+    _after_tick(course_id, c, action)
     return {"action": action, "waitSeconds": wait}
 
 
@@ -170,27 +195,26 @@ def sweep_courses() -> dict:
     from google.cloud.firestore_v1.base_query import FieldFilter
 
     done = 0
-    wait = _wait_seconds()
+    wait, timeout = _wait_seconds(), _timeout_seconds()
+
+    def action_of(c: dict) -> str | None:
+        return tick_action(c.get("status"), c.get("createdAt"), c.get("openedAt"), c.get("lastReminderAt"), datetime.now(UTC), wait, timeout)
+
     q = db.collection("courses").where(filter=FieldFilter("status", "in", ["a_choisir", "ouverte"])).limit(200)
     for d in q.stream():
-        c = d.to_dict() or {}
-        if not tick_action(c.get("status"), c.get("createdAt"), c.get("openedAt"), c.get("lastReminderAt"), datetime.now(UTC), wait):
+        if not action_of(d.to_dict() or {}):
             continue
 
         @firestore.transactional
         def run(tx, course_id=d.id):
             ref, cur, req_ref = _course(tx, course_id)
-            action = tick_action(cur.get("status"), cur.get("createdAt"), cur.get("openedAt"), cur.get("lastReminderAt"), datetime.now(UTC), wait)
-            if action == "open":
-                _open_to_couriers(tx, ref, req_ref, course_id, cur, auto=True)
-            elif action == "remind":
-                tx.update(ref, {"reminders": (cur.get("reminders") or 0) + 1, "lastReminderAt": SERVER_TIMESTAMP})
+            action = action_of(cur)
+            _apply_tick(tx, ref, req_ref, course_id, cur, action)
             return action, cur
 
         action, cur = run(db.transaction())
-        if action:
-            _alert_couriers(d.id, cur)
-            done += 1
+        _after_tick(d.id, cur, action)
+        done += bool(action)
     log.info("[courses] %d course(s) relancée(s)", done)
     return {"courses": done}
 
