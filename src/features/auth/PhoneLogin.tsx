@@ -1,9 +1,12 @@
-// Connexion comme WhatsApp : numéro (+221 prérempli) → code SMS à 6 chiffres.
+// Connexion comme WhatsApp : numéro (+221 prérempli) → code à 6 chiffres.
+// Phase de test (décision du porteur, déc. 2026) : pas de SMS, le serveur accepte le même code pour tous
+// (loginMode « test ») ; sinon vrai code SMS de Firebase.
 import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { useNavigate } from 'react-router'
 import { FirebaseError } from 'firebase/app'
-import { RecaptchaVerifier, signInWithPhoneNumber, type ConfirmationResult } from 'firebase/auth'
+import { RecaptchaVerifier, signInWithCustomToken, signInWithPhoneNumber, type ConfirmationResult } from 'firebase/auth'
+import { callable } from '../../lib/api'
 import { auth, USE_EMULATORS } from '../../lib/firebase'
 import { DevSmsCode } from './DevSmsCode'
 import { announce } from '../../lib/audio'
@@ -19,6 +22,20 @@ import { formatPhone } from '../../lib/format'
 const PHONE_LEN = 9 // 7X XXX XX XX
 const CODE_LEN = 6
 
+const loginMode = callable<Record<string, never>, { mode: 'test' | 'sms' }>('loginMode')
+const testLogin = callable<{ phone: string; code: string }, { token: string }>('testLogin')
+/** Une seule question par visite ; lancée dès l'écran du numéro (réveille l'API qui dort). */
+let modePromise: Promise<'test' | 'sms'> | null = null
+const getMode = () => {
+  modePromise ??= loginMode({})
+    .then((r) => r.mode)
+    .catch((e) => {
+      modePromise = null
+      throw e
+    })
+  return modePromise
+}
+
 export function PhoneLogin() {
   const [step, setStep] = useState<'phone' | 'code'>('phone')
   const [phone, setPhone] = useState('')
@@ -30,11 +47,21 @@ export function PhoneLogin() {
   const verifier = useRef<RecaptchaVerifier | null>(null)
 
   useEffect(() => () => verifier.current?.clear(), [])
+  useEffect(() => {
+    getMode().catch(() => {})
+  }, [])
 
   const sendCode = async () => {
     setBusy(true)
     setError(null)
     try {
+      if ((await getMode()) === 'test') {
+        // Phase de test : pas de SMS, on passe directement au code.
+        setConfirm(null)
+        setStep('code')
+        void playSound('success')
+        return
+      }
       verifier.current ??= new RecaptchaVerifier(auth, `recaptcha-${captchaKey}`, { size: 'invisible' })
       const res = await signInWithPhoneNumber(auth, `+221${phone}`, verifier.current)
       setConfirm(res)
@@ -90,14 +117,14 @@ export function PhoneLogin() {
             )}
           </motion.main>
         ) : (
-          <CodeStep key="code" phone={phone} confirm={confirm!} onBack={() => setStep('phone')} />
+          <CodeStep key="code" phone={phone} confirm={confirm} onBack={() => setStep('phone')} />
         )}
       </AnimatePresence>
     </>
   )
 }
 
-function CodeStep({ phone, confirm, onBack }: { phone: string; confirm: ConfirmationResult; onBack: () => void }) {
+function CodeStep({ phone, confirm, onBack }: { phone: string; confirm: ConfirmationResult | null; onBack: () => void }) {
   const [code, setCode] = useState('')
   const [busy, setBusy] = useState(false)
   const [wrong, setWrong] = useState(0)
@@ -106,8 +133,11 @@ function CodeStep({ phone, confirm, onBack }: { phone: string; confirm: Confirma
   const verify = (value: string) => {
     if (busy) return
     setBusy(true)
-    confirm
-      .confirm(value)
+    // Sans SMS (phase de test) : le serveur vérifie le code et renvoie un jeton de connexion.
+    const signIn = confirm
+      ? confirm.confirm(value)
+      : testLogin({ phone: `+221${phone}`, code: value }).then(({ token }) => signInWithCustomToken(auth, token))
+    signIn
       .then(() => {
         void playSound('success')
         nav('/', { replace: true })

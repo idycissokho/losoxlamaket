@@ -16,6 +16,10 @@ DEFAULT_COURSE_FEE = int(os.environ.get("DEFAULT_COURSE_FEE", "200"))
 NEW_COURIER_CAP = int(os.environ.get("NEW_COURIER_CAP", "50000"))
 REQUEST_EXPIRY_MINUTES = int(os.environ.get("REQUEST_EXPIRY_MINUTES", "20"))
 
+# Phase de test (décision du porteur, déc. 2026) : pas de SMS, le même code pour tous les numéros.
+# Vide = vraie connexion par SMS. Coupable aussi sans redéployer : config/app.testLogin = false.
+TEST_LOGIN_CODE = os.environ.get("TEST_LOGIN_CODE", "123456")
+
 # Secret partagé avec la tâche planifiée (GitHub Actions) qui appelle /tasks/expire.
 TASK_SECRET = os.environ.get("TASK_SECRET", "")
 

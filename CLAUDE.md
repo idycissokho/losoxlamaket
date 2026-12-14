@@ -75,6 +75,7 @@ Chaque statut a **une couleur + une icône + un son** (voir §7).
 - [ ] **Rôle toujours visible** : bandeau « Réparateur / Boutiquier / Coursier » (couleur + icône + nom + place + voix wolof) en haut de chaque accueil, rond du rôle dans l'en-tête, fiche de profil structurée (une ligne par information). Couleurs : réparateur `--move`, boutiquier `--ok`, coursier `--wait`.
 - [ ] **Session gardée sur le téléphone** : on ne redemande le numéro **qu'après une déconnexion** (bouton « Se déconnecter » dans le profil) ou un changement de téléphone.
 - [ ] Pas de mot de passe, pas d'e-mail.
+- [ ] **Phase de test : pas de SMS** *(décision du porteur, déc. 2026)* : n'importe quel numéro + le code **123456** ; le serveur (`testLogin`) retrouve le compte existant du numéro (même profil) ou le crée, et renvoie un jeton de connexion. ⚠️ Quiconque connaît un numéro entre sur ce compte : à couper avant l'ouverture au public (`TEST_LOGIN_CODE` vide sur Render, ou `config/app.testLogin = false`) ; l'appli repasse alors au vrai SMS.
 
 **Installer l'appli sur le téléphone (PWA)**
 - [ ] Bouton bien visible **« Ajouter à l'écran d'accueil »** (icône téléphone + flèche), sur l'accueil et dans le profil.

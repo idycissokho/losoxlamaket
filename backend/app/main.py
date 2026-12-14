@@ -11,7 +11,7 @@ from starlette.concurrency import run_in_threadpool
 
 from . import config
 from .errors import ApiError
-from .routes import CALLABLES, admin, courses, identify, media, requests  # noqa: F401  (enregistrement des appels)
+from .routes import CALLABLES, admin, courses, identify, media, requests, test_login  # noqa: F401  (enregistrement des appels)
 from .routes.courses import sweep_courses
 from .routes.requests import expire_requests
 
