@@ -12,7 +12,7 @@ GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "")
 # « auto » : le plus récent modèle Flash disponible pour la clé (les anciens sont retirés par Google).
 GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "auto")
 
-DEFAULT_COURSE_FEE = int(os.environ.get("DEFAULT_COURSE_FEE", "500"))
+DEFAULT_COURSE_FEE = int(os.environ.get("DEFAULT_COURSE_FEE", "200"))
 NEW_COURIER_CAP = int(os.environ.get("NEW_COURIER_CAP", "50000"))
 REQUEST_EXPIRY_MINUTES = int(os.environ.get("REQUEST_EXPIRY_MINUTES", "20"))
 

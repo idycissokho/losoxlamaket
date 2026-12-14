@@ -213,41 +213,66 @@ function OffersSection({ request, offers }: { request: PartRequest; offers: Offe
         <AnimatePresence initial={false}>
           {available.map((o, i) => (
             <motion.li key={o.id} layout variants={listItem} exit="exit">
-              <div className={`card offer-card${i === 0 ? ' is-best' : ''}`}>
-                <div className="offer-seller">
-                  <b>{o.sellerName}</b>
-                  <span className="place-chip">
-                    <IconPlace size={18} /> {o.sellerPlace}
+              {/* Comme le récapitulatif d'un paiement Wave : à qui (boutique, place), le détail ligne par ligne
+                  (pièce, livraison), le total en gros, puis un seul gros bouton « OK + montant ». */}
+              <div className={`card offer-card receipt${i === 0 ? ' is-best' : ''}`}>
+                <div className="rc-head">
+                  <span className="rc-avatar" aria-hidden="true">
+                    <IconSeller size={28} />
                   </span>
+                  <span className="rc-who">
+                    <b className="rc-name">{o.sellerName}</b>
+                    <span className="rc-place">
+                      <IconPlace size={18} /> Place <b>{o.sellerPlace}</b>
+                    </span>
+                  </span>
+                  {i === 0 && available.length > 1 && (
+                    <span className="rc-best">
+                      <IconCheck size={16} /> Moins cher
+                    </span>
+                  )}
                 </div>
-                <div className="offer-price">
-                  {offerTotal(o, fee).toLocaleString('fr-FR')} <small>F</small>
-                </div>
-                {o.delivery && (
-                  // Détail avant le OK : pièce + coursier = total, ou « il apporte lui-même ».
-                  <div className={`offer-breakdown is-${o.delivery}`}>
-                    {o.delivery === 'courier' ? (
-                      <>
-                        <span className="bd-item">
-                          <PartIcon part={request.partId} size={22} /> {(o.price ?? 0).toLocaleString('fr-FR')}
-                        </span>
-                        <span className="bd-op">+</span>
-                        <span className="bd-item" aria-label="Coursier">
-                          <IconCourier size={22} /> {fee.toLocaleString('fr-FR')}
-                        </span>
-                        <span className="bd-op">=</span>
-                        <b className="bd-item">{offerTotal(o, fee).toLocaleString('fr-FR')} F</b>
-                      </>
-                    ) : (
-                      <span className="bd-item" aria-label="Il apporte">
-                        <IconSeller size={22} /> → <IconPlace size={20} /> {request.repairerPlace}
+                <dl className="rc-lines">
+                  <div className="rc-line">
+                    <dt>
+                      <span className="rc-ico">
+                        <PartIcon part={request.partId} size={22} />
                       </span>
-                    )}
+                      {PART_LABELS[request.partId] ?? 'Pièce'}
+                      <span className={`rc-quality ${o.quality === 'original' ? 'is-original' : ''}`}>
+                        {o.quality === 'original' ? '★ Original' : '☆ Copie'}
+                      </span>
+                    </dt>
+                    <dd>{(o.price ?? 0).toLocaleString('fr-FR')} F</dd>
                   </div>
-                )}
-                <span className={`quality-badge ${o.quality === 'original' ? 'is-original' : ''}`}>
-                  {o.quality === 'original' ? '★ Original' : '☆ Copie'}
-                </span>
+                  {o.delivery === 'seller' ? (
+                    <div className="rc-line">
+                      <dt>
+                        <span className="rc-ico is-ok">
+                          <IconSeller size={22} />
+                        </span>
+                        Il apporte
+                      </dt>
+                      <dd className="is-free">0 F</dd>
+                    </div>
+                  ) : o.delivery === 'courier' ? (
+                    <div className="rc-line">
+                      <dt>
+                        <span className="rc-ico is-move">
+                          <IconCourier size={22} />
+                        </span>
+                        Coursier
+                      </dt>
+                      <dd>{fee.toLocaleString('fr-FR')} F</dd>
+                    </div>
+                  ) : null}
+                  <div className="rc-line rc-total">
+                    <dt>Total</dt>
+                    <dd>
+                      {offerTotal(o, fee).toLocaleString('fr-FR')} <small>F</small>
+                    </dd>
+                  </div>
+                </dl>
                 <div className="offer-buttons">
                   <AudioHint segments={offerVoice(o, fee)} auto={false} />
                   {o.voiceNoteUrl && (
@@ -276,7 +301,7 @@ function OffersSection({ request, offers }: { request: PartRequest; offers: Offe
                       </span>
                     ) : (
                       <>
-                        <IconCheck size={26} /> OK
+                        <IconCheck size={26} /> OK · {offerTotal(o, fee).toLocaleString('fr-FR')} F
                       </>
                     )}
                   </motion.button>
@@ -286,16 +311,21 @@ function OffersSection({ request, offers }: { request: PartRequest; offers: Offe
           ))}
           {unavailable.map((o) => (
             <motion.li key={o.id} layout variants={listItem} exit="exit">
-              <div className="card offer-card is-unavailable">
-                <div className="offer-seller">
-                  <b>{o.sellerName}</b>
-                  <span className="place-chip">
-                    <IconPlace size={18} /> {o.sellerPlace}
+              <div className="card offer-card receipt is-unavailable">
+                <div className="rc-head">
+                  <span className="rc-avatar" aria-hidden="true">
+                    <IconSeller size={28} />
+                  </span>
+                  <span className="rc-who">
+                    <b className="rc-name">{o.sellerName}</b>
+                    <span className="rc-place">
+                      <IconPlace size={18} /> Place <b>{o.sellerPlace}</b>
+                    </span>
+                  </span>
+                  <span className="offer-pill is-no">
+                    <IconClose size={18} /> Pas en stock
                   </span>
                 </div>
-                <span className="offer-pill is-no">
-                  <IconClose size={18} /> Pas en stock
-                </span>
               </div>
             </motion.li>
           ))}

@@ -224,7 +224,7 @@ function ConfigCard() {
   const [saved, setSaved] = useState(false)
   useEffect(() => {
     void getDoc(doc(db, 'config', 'app')).then((snap) => {
-      setFee(String(snap.get('courseFee') ?? 500))
+      setFee(String(snap.get('courseFee') ?? 200))
       setCap(String(snap.get('newCourierCap') ?? 50000))
     })
   }, [])

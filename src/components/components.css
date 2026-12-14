@@ -1371,3 +1371,43 @@
 .quick-actions.is-two {
   grid-template-columns: repeat(2, 1fr);
 }
+
+/* Accueil réparateur : un seul gros bouton « Commander » (l'arène s'ouvre au toucher). */
+.order-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.order-tap {
+  flex: 1;
+}
+.order-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  min-height: 84px;
+  border-radius: 999px;
+  background: var(--gold);
+  color: var(--on-gold);
+  font-size: 26px;
+  font-weight: 900;
+  text-decoration: none;
+  box-shadow: 0 6px 18px rgb(212 175 55 / 0.35);
+}
+.order-icon {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: var(--white);
+  color: var(--gold-accent);
+}
+.order-bolt {
+  position: absolute;
+  right: 8px;
+  top: 6px;
+  color: var(--wait);
+}
