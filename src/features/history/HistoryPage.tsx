@@ -1,70 +1,125 @@
-// Historique (boutiquier : ses ventes ; coursier : ses courses) : toucher une ligne ouvre tout le détail.
-import { AnimatePresence, motion } from 'motion/react'
-import { Link } from 'react-router'
+// Historique (onglet du bas), le même pour les 3 rôles, comme les transactions Wave :
+// groupé par jour (Aujourd'hui, Hier, date) avec le total du jour ; toucher une ligne → tout le détail.
+import { motion } from 'motion/react'
 import { useSession } from '../../app/session'
-import { useMyCourses } from '../../lib/courses'
-import { PART_LABELS } from '../../lib/parts'
+import { useMyCourses, type Course } from '../../lib/courses'
+import { courseAmount, groupByDay } from '../../lib/courseSteps'
 import { p } from '../../lib/phrases'
+import { useMyRequests, type PartRequest } from '../../lib/requests'
+import type { Role } from '../../lib/types'
 import { AudioHint } from '../../components/AudioHint'
-import { CourseStatusPill } from '../../components/CourseTimeline'
-import { fmtTime } from '../../lib/courseSteps'
 import { Header } from '../../components/Header'
-import { PartIcon } from '../../components/PartIcon'
+import { CourseRow, RequestRow } from '../../components/home/Rows'
 import { IconHistory } from '../../components/icons'
 import { cascade, listItem } from '../../motion/variants'
 import './history.css'
 
 export function HistoryPage() {
-  const { user, profile } = useSession()
-  const field = profile?.role === 'courier' ? 'courierUid' : profile?.role === 'repairer' ? 'repairerUid' : 'sellerUid'
-  const { value: courses, ready } = useMyCourses(field, user?.uid)
-  const money = (n: number) => n.toLocaleString('fr-FR')
+  const { profile } = useSession()
+  if (!profile) return null
   return (
     <>
-      <Header back="/" />
+      <Header />
       <main className="screen">
         <div className="step-head">
           <IconHistory size={34} className="gold-text" />
           <h1 className="title">Historique</h1>
           <AudioHint segments={[p('historique')]} auto={false} />
         </div>
-        {!ready ? (
-          <div className="dots">
-            <span />
-            <span />
-            <span />
-          </div>
-        ) : courses.length === 0 ? (
-          <div className="card empty-state">
-            <IconHistory size={40} className="gold-text" />
-          </div>
-        ) : (
-          <motion.ul className="history-list" variants={cascade} initial="initial" animate="animate">
-            <AnimatePresence initial={false}>
-              {courses.map((c) => (
-                <motion.li key={c.id} variants={listItem} exit="exit">
-                  <Link to={`/courses/${c.id}`} className="card history-row">
-                    <span className="request-part">
-                      <PartIcon part={c.partId} size={32} />
-                    </span>
-                    <span className="history-info">
-                      <b>{c.modelName}</b>
-                      <span className="label">{PART_LABELS[c.partId] ?? c.partId}</span>
-                      <span className="history-date">{fmtTime(c.createdAt)}</span>
-                    </span>
-                    <span className="history-side">
-                      <b className="history-amount">
-                        {money(profile?.role === 'courier' ? c.fee : profile?.role === 'seller' ? c.piecePrice : c.amountToCollect)} F
-                      </b>
-                      <CourseStatusPill status={c.status} />
-                    </span>
-                  </Link>
-                </motion.li>
-              ))}
-            </AnimatePresence>
-          </motion.ul>
-        )}
+        {profile.role === 'repairer' ? <RepairerHistory /> : <CourseHistory role={profile.role} />}
       </main>
     </>
+  )
+}
+
+function Empty() {
+  return (
+    <div className="card empty-state">
+      <IconHistory size={40} className="gold-text" />
+    </div>
+  )
+}
+
+function Loading() {
+  return (
+    <div className="dots">
+      <span />
+      <span />
+      <span />
+    </div>
+  )
+}
+
+function CourseHistory({ role }: { role: Role }) {
+  const { user } = useSession()
+  const field = role === 'courier' ? 'courierUid' : 'sellerUid'
+  const { value: courses, ready } = useMyCourses(field, user?.uid)
+  if (!ready) return <Loading />
+  if (!courses.length) return <Empty />
+  return (
+    <Days
+      groups={groupByDay(courses, (c) => c.createdAt)}
+      total={(items: Course[]) =>
+        items.filter((c) => c.status === 'livree' || c.status === 'cloturee').reduce((s, c) => s + courseAmount(c, role).value, 0)
+      }
+      sign="+"
+      row={(c: Course) => <CourseRow course={c} role={role} />}
+    />
+  )
+}
+
+function RepairerHistory() {
+  const { user } = useSession()
+  const { requests, loading } = useMyRequests(user?.uid)
+  if (loading) return <Loading />
+  if (!requests.length) return <Empty />
+  return (
+    <Days
+      groups={groupByDay(requests, (r) => r.createdAt)}
+      total={(items: PartRequest[]) =>
+        items.filter((r) => r.status === 'livree' || r.status === 'cloturee').reduce((s, r) => s + (r.amountToCollect ?? 0), 0)
+      }
+      sign="−"
+      row={(r: PartRequest) => <RequestRow request={r} />}
+    />
+  )
+}
+
+function Days<T extends { id: string }>({
+  groups,
+  total,
+  sign,
+  row,
+}: {
+  groups: { key: string; label: string; phrase: 'aujourdhui' | 'hier' | null; items: T[] }[]
+  total: (items: T[]) => number
+  sign: '+' | '−'
+  row: (x: T) => React.ReactNode
+}) {
+  return (
+    <motion.div className="history-days" variants={cascade} initial="initial" animate="animate">
+      {groups.map((g) => {
+        const t = total(g.items)
+        return (
+          <motion.section key={g.key} className="history-day" variants={listItem}>
+            <div className="history-day-head">
+              <h2>{g.label}</h2>
+              {g.phrase && <AudioHint segments={[p(g.phrase)]} auto={false} />}
+              {t > 0 && (
+                <b className={`history-day-total ${sign === '+' ? 'is-in' : 'is-out'}`}>
+                  {sign}
+                  {t.toLocaleString('fr-FR')} F
+                </b>
+              )}
+            </div>
+            <ul className="tx-list">
+              {g.items.map((x) => (
+                <li key={x.id}>{row(x)}</li>
+              ))}
+            </ul>
+          </motion.section>
+        )
+      })}
+    </motion.div>
   )
 }

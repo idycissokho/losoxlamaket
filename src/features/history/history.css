@@ -144,3 +144,31 @@
   color: var(--gold-deep);
   font-weight: 700;
 }
+
+.history-days {
+  display: grid;
+  gap: 18px;
+}
+.history-day {
+  display: grid;
+  gap: 8px;
+}
+.history-day-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.history-day-head h2 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 900;
+  text-transform: capitalize;
+}
+.history-day-total {
+  margin-left: auto;
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+}
+.history-day-total.is-in {
+  color: var(--ok);
+}

@@ -40,7 +40,7 @@ export function ProfilePage() {
   const courier = profile.courier ? COURIER_STATUS[profile.courier.status] : null
   return (
     <>
-      <Header back="/" profile={false} />
+      <Header profile={false} />
       <main className="screen">
         <div className="profile-card card" style={{ borderColor: meta.color }}>
           <div className="avatar-big" style={{ borderColor: meta.color }}>

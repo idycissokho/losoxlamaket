@@ -6,6 +6,7 @@ import { SessionProvider, useSession } from './session'
 import type { Role } from '../lib/types'
 import { Splash, SPLASH_KEY } from './Splash'
 import { SubtitleBar } from '../components/SubtitleBar'
+import { TabBar } from '../components/TabBar'
 import { Welcome } from '../features/auth/Welcome'
 import { PhoneLogin } from '../features/auth/PhoneLogin'
 import { ProfileWizard } from '../features/auth/ProfileWizard'
@@ -13,7 +14,6 @@ import { ProfilePage } from '../features/auth/ProfilePage'
 import { IdentifyScreen } from '../features/identify/IdentifyScreen'
 import { RepairerHome } from '../features/request/RepairerHome'
 import { RequestFlow } from '../features/request/RequestFlow'
-import { MyRequests } from '../features/request/MyRequests'
 import { RequestDetail } from '../features/request/RequestDetail'
 import { SellerHome } from '../features/seller/SellerHome'
 import { CourierHome } from '../features/courier/CourierHome'
@@ -32,6 +32,7 @@ export default function App() {
       <BrowserRouter>
         <AnimatePresence mode="wait">{splash ? <Splash key="splash" onDone={done} /> : <AppRoutes key="app" />}</AnimatePresence>
         <SubtitleBar />
+        <TabBar />
       </BrowserRouter>
     </SessionProvider>
   )
@@ -79,7 +80,7 @@ function AppRoutes() {
         path="/demandes"
         element={
           <RoleOnly role="repairer">
-            <MyRequests />
+            <HistoryPage />
           </RoleOnly>
         }
       />

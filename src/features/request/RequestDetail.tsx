@@ -86,7 +86,7 @@ export function RequestDetail() {
   if (loading || !request) {
     return (
       <>
-        <Header back="/demandes" />
+        <Header back="/historique" />
         <main className="screen screen-center">
           {loading ? (
             <div className="dots">
@@ -104,7 +104,7 @@ export function RequestDetail() {
 
   return (
     <>
-      <Header back="/demandes" />
+      <Header back="/historique" />
       <main className="screen">
         <div className="card detail-card">
           <span className="request-part is-large">
