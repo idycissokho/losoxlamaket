@@ -4,7 +4,7 @@ import { motion } from 'motion/react'
 import { useSession } from '../app/session'
 import { announce } from '../lib/audio'
 import { p } from '../lib/phrases'
-import { enablePush, pushState, type PushState } from '../lib/push'
+import { enablePush, pushState, sendPushTest, type PushState } from '../lib/push'
 import { playSound } from '../lib/sounds'
 import { AudioHint } from './AudioHint'
 import { IconBell, IconCheck } from './icons'
@@ -27,13 +27,16 @@ export function NotifyButton() {
     <div className="notify-row">
       <motion.button
         type="button"
-        className="btn btn-wide"
+        className="btn btn-primary btn-wide alarm-pulse"
         whileTap={{ scale: 0.95 }}
         onClick={async () => {
           try {
             const next = await enablePush(user.uid)
             setState(next)
-            if (next === 'granted') void playSound('success')
+            if (next === 'granted') {
+              void playSound('success')
+              if ((await sendPushTest()) > 0) void announce([p('notif_ok')])
+            }
           } catch (e) {
             console.error('[push]', e)
             void announce([p('erreur')], { alarm: 'error' })

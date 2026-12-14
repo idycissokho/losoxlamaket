@@ -124,6 +124,9 @@ export const PHRASES = {
   aucun_boutiquier: { wo: 'Amul boutiquier bu ci ligne', fr: 'Aucun boutiquier en ligne', validated: false },
   aucun_coursier: { wo: 'Amul coursier bu ci ligne, yaa koy yóbbu', fr: 'Aucun coursier actif, livrez vous-même', validated: false },
   // Brouillons à faire valider par un locuteur du marché (§6 bis).
+  abandonner: { wo: 'Bàyyi ko, keneen jël ko', fr: 'Laisser la course à un autre', validated: false },
+  coursier_parti: { wo: 'Coursier bi bàyyi na ko, ñu ngi seet keneen', fr: 'Le coursier a laissé, on cherche un autre', validated: false },
+  notif_ok: { wo: 'Notifications yi dox nañu', fr: 'Notifications activées', validated: false },
   historique: { wo: 'Li jàll', fr: 'Historique', validated: false },
   suivi: { wo: 'Fi mu tollu', fr: 'Suivi', validated: false },
   coursier_indispo: {

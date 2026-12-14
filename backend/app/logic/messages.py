@@ -28,6 +28,8 @@ VIBRATE = {
     "courierUnavailable": [400, 150, 400, 150, 400],
     "deliverNow": [300, 120, 300],
     "sellerDelivering": [120, 60, 120],
+    "courierLeft": [300, 120, 300],
+    "pushTest": [100, 50, 100],
 }
 
 
@@ -87,11 +89,17 @@ def build_message(kind: str, d: dict) -> dict:
             "url": request_url,
             "tag": f"course-{d.get('courseId')}",
         }
+    if kind == "pushTest":
+        return {"kind": kind, "title": "🔔 ✅ PièceVite", "body": "🔔 OK", "url": "/", "tag": "push-test"}
+    if kind == "courierLeft":
+        return {"kind": kind, "title": "🛵 ↩", "body": f"📍 Place {d.get('place')}", "url": d.get("url") or "/", "tag": f"course-{d.get('courseId')}"}
     if kind == "course":
+        what = f" · {part(d.get('partId'))} {d.get('modelName')}" if d.get("partId") else ""
+        route = f"🏪 {d.get('place')} → 🔧 {d.get('dropoff')}" if d.get("dropoff") else f"📍 Place {d.get('place')}"
         return {
             "kind": kind,
-            "title": f"🏃 Course +{money(d.get('fee'))}",
-            "body": f"📍 Place {d.get('place')}",
+            "title": f"🛵 Course +{money(d.get('fee'))}{what}",
+            "body": route,
             "url": "/",
             "tag": f"course-{d.get('courseId')}",
         }

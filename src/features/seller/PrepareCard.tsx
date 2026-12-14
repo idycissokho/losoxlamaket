@@ -47,6 +47,7 @@ export function PrepareCard({ request: r, partPhoto }: { request: PartRequest; p
   const prevStatus = useRef(course?.status)
   useEffect(() => {
     const st = course?.status
+    if (st === 'ouverte' && prevStatus.current === 'prise') void announce([p('coursier_parti')], { alarm: 'course' })
     if (st === 'sans_coursier' && prevStatus.current && prevStatus.current !== st) {
       void announce([p('coursier_indispo')], { alarm: 'error' })
       notifyLocal({

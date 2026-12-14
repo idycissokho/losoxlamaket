@@ -50,8 +50,39 @@ def available_couriers(present_only: bool = False) -> list[str]:
     return out
 
 
-def _alert_couriers(course_id: str, c: dict) -> None:
-    send_to_users(available_couriers(), "course", {"courseId": course_id, "fee": c.get("fee"), "place": c.get("pickupPlace")})
+MAX_ACTIVE_COURSES = 3
+
+
+def open_summary(c: dict) -> dict:
+    """Ce que les coursiers voient avant de prendre (décision du porteur, déc. 2026) : boutique et atelier
+    (nom + place), modèle, pièce, gain et montant à encaisser. Pas de numéro de téléphone."""
+    return {
+        "sellerUid": c.get("sellerUid"),
+        "sellerName": c.get("sellerName"),
+        "pickupPlace": c.get("pickupPlace"),
+        "repairerName": c.get("repairerName"),
+        "dropoffPlace": c.get("dropoffPlace"),
+        "modelName": c.get("modelName"),
+        "partId": c.get("partId"),
+        "fee": c.get("fee"),
+        "amountToCollect": c.get("amountToCollect"),
+        "createdAt": SERVER_TIMESTAMP,
+    }
+
+
+def course_push(course_id: str, c: dict) -> dict:
+    return {
+        "courseId": course_id,
+        "fee": c.get("fee"),
+        "place": c.get("pickupPlace"),
+        "dropoff": c.get("dropoffPlace"),
+        "partId": c.get("partId"),
+        "modelName": c.get("modelName"),
+    }
+
+
+def _alert_couriers(course_id: str, c: dict, exclude: str | None = None) -> None:
+    send_to_users([u for u in available_couriers() if u != exclude], "course", course_push(course_id, c))
 
 
 def _open_to_couriers(tx, ref, req_ref, course_id: str, c: dict, auto: bool) -> None:
@@ -61,18 +92,7 @@ def _open_to_couriers(tx, ref, req_ref, course_id: str, c: dict, auto: bool) -> 
         {"status": "ouverte", "mode": "courier", "openedAt": SERVER_TIMESTAMP, "reminders": 0, "lastReminderAt": DELETE_FIELD, "autoOpened": auto},
     )
     tx.update(req_ref, {"status": "course_ouverte", "updatedAt": SERVER_TIMESTAMP})
-    tx.set(
-        db.document(f"openCourses/{course_id}"),
-        {
-            "sellerUid": c.get("sellerUid"),
-            "sellerName": c.get("sellerName"),
-            "pickupPlace": c.get("pickupPlace"),
-            "partId": c.get("partId"),
-            "fee": c.get("fee"),
-            "amountToCollect": c.get("amountToCollect"),
-            "createdAt": SERVER_TIMESTAMP,
-        },
-    )
+    tx.set(db.document(f"openCourses/{course_id}"), open_summary(c))
 
 
 def _wait_seconds() -> int:
@@ -227,6 +247,8 @@ def claim_course(request: Request, data: dict) -> dict:
     cap = config_value("newCourierCap", config.NEW_COURIER_CAP)
     user_ref = db.document(f"users/{uid}")
 
+    active = len(_active_courses(uid))
+
     @firestore.transactional
     def run(tx):
         ref, c, req_ref = _course(tx, course_id)
@@ -234,9 +256,10 @@ def claim_course(request: Request, data: dict) -> dict:
         courier = user.get("courier") or {}
         if user.get("role") != "courier" or courier.get("status") != "active":
             raise ApiError("permission-denied", "Coursier non validé.")
+        # Plusieurs courses à la fois (jusqu'à 3) : une course en cours ne cache plus les nouvelles.
         # « Prendre » vaut « Disponible » : il a vu la course et la veut.
-        if _busy_with(tx, uid, courier.get("currentCourseId")):
-            raise ApiError("failed-precondition", "Vous avez déjà une course.")
+        if active >= MAX_ACTIVE_COURSES:
+            raise ApiError("failed-precondition", "Trop de courses en cours.")
         if c.get("status") != "ouverte":
             raise ApiError("already-exists", "Course déjà prise.")
         if not can_carry(courier.get("deliveries") or 0, c.get("amountToCollect") or 0, cap):
@@ -264,6 +287,69 @@ def _busy_with(tx, uid: str, course_id: str | None) -> bool:
     snap = db.document(f"courses/{course_id}").get(transaction=tx)
     c = snap.to_dict() if snap.exists else None
     return bool(c) and c.get("courierUid") == uid and c.get("status") in ("prise", "piece_recuperee")
+
+
+def _active_courses(uid: str) -> list:
+    from google.cloud.firestore_v1.base_query import FieldFilter
+
+    q = db.collection("courses").where(filter=FieldFilter("courierUid", "==", uid)).where(filter=FieldFilter("status", "in", ["prise", "piece_recuperee"]))
+    return list(q.select([]).stream())
+
+
+def _clear_current(tx, uid: str, course_id: str) -> dict:
+    """currentCourseId (ancien client) : effacé seulement s'il désigne cette course."""
+    snap = db.document(f"users/{uid}").get(transaction=tx)
+    current = ((snap.to_dict() or {}).get("courier") or {}).get("currentCourseId")
+    return {"courier.currentCourseId": DELETE_FIELD} if current == course_id else {}
+
+
+@callable_("releaseCourse")
+def release_course(request: Request, data: dict) -> dict:
+    """Le coursier abandonne une course avant d'avoir la pièce : elle repart aux autres coursiers
+    (alerte), le boutiquier et le réparateur sont prévenus. Personne ne reste bloqué."""
+    uid = require_uid(request)
+    course_id = require_id(data.get("courseId"), "courseId")
+
+    @firestore.transactional
+    def run(tx):
+        ref, c, req_ref = _course(tx, course_id)
+        if c.get("courierUid") != uid:
+            raise ApiError("permission-denied", "Ce n’est pas votre course.")
+        if c.get("status") != "prise":
+            raise ApiError("failed-precondition", "La pièce est déjà récupérée.")
+        clear = _clear_current(tx, uid, course_id)
+        tx.update(
+            ref,
+            {
+                "status": "ouverte",
+                "courierUid": None,
+                "courierName": DELETE_FIELD,
+                "takenAt": DELETE_FIELD,
+                "openedAt": SERVER_TIMESTAMP,
+                "reminders": 0,
+                "lastReminderAt": DELETE_FIELD,
+                "releasedBy": uid,
+            },
+        )
+        tx.update(req_ref, {"status": "course_ouverte", "courierUid": None, "updatedAt": SERVER_TIMESTAMP})
+        tx.set(db.document(f"openCourses/{course_id}"), open_summary(c))
+        if clear:
+            tx.update(db.document(f"users/{uid}"), clear)
+        return c
+
+    c = run(db.transaction())
+    _alert_couriers(course_id, c, exclude=uid)
+    base = _base(course_id, c)
+    send_to_users([c.get("sellerUid")], "courierLeft", {**base, "place": c.get("pickupPlace"), "url": "/"})
+    send_to_users([c.get("repairerUid")], "courierLeft", {**base, "place": c.get("dropoffPlace"), "url": f"/demandes/{c.get('requestId')}"})
+    return {"ok": True}
+
+
+@callable_("pushTest")
+def push_test(request: Request, data: dict) -> dict:
+    """Juste après « Activer » : une notification de test arrive sur le téléphone (preuve que ça marche)."""
+    uid = require_uid(request)
+    return {"sent": send_to_users([uid], "pushTest", {})}
 
 
 @callable_("courierSync")
@@ -323,6 +409,8 @@ def deliver_course(request: Request, data: dict) -> dict:
         code_ref = ref.collection("private").document("code")
         secret = code_ref.get(transaction=tx).to_dict() or {}
         by_seller = c.get("mode") == "seller"
+        # Toutes les lectures avant les écritures (règle des transactions Firestore).
+        clear = {} if by_seller else _clear_current(tx, uid, course_id)
         if uid != (c.get("sellerUid") if by_seller else c.get("courierUid")):
             raise ApiError("permission-denied", "Ce n’est pas votre course.")
         if c.get("status") != "piece_recuperee":
@@ -340,7 +428,7 @@ def deliver_course(request: Request, data: dict) -> dict:
             return {"ok": True, "amountToCollect": c.get("amountToCollect"), "fee": 0}, c
         tx.update(ref, {"status": "livree", "deliveredAt": SERVER_TIMESTAMP, "paymentStatus": "collected"})
         tx.update(req_ref, {"status": "livree", "updatedAt": SERVER_TIMESTAMP})
-        tx.update(db.document(f"users/{uid}"), {"courier.deliveries": Increment(1), "courier.currentCourseId": DELETE_FIELD})
+        tx.update(db.document(f"users/{uid}"), {"courier.deliveries": Increment(1), **clear})
         return {"ok": True, "amountToCollect": c.get("amountToCollect"), "fee": c.get("fee")}, c
 
     result, c = run(db.transaction())

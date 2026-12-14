@@ -5,8 +5,9 @@ import { AnimatePresence, motion } from 'motion/react'
 import { doc, updateDoc } from 'firebase/firestore'
 import { FirebaseError } from 'firebase/app'
 import { useSession } from '../../app/session'
-import { announce } from '../../lib/audio'
-import { claimCourse, isToday, useCourierHistory, useOpenCourses, type OpenCourse } from '../../lib/courses'
+import { announce, type Segment } from '../../lib/audio'
+import { CourseRoute } from '../../components/CourseRoute'
+import { claimCourse, isToday, useCourierHistory, useMyActiveCourses, useOpenCourses, type OpenCourse } from '../../lib/courses'
 import { autoApproveCouriers } from '../../lib/appConfig'
 import { db } from '../../lib/firebase'
 import { PART_LABELS } from '../../lib/parts'
@@ -69,13 +70,24 @@ export function CourierHome() {
         <AnimatePresence>
           {delivered !== null && <DeliveredBanner key="ok" amount={delivered} onDone={() => setDelivered(null)} />}
         </AnimatePresence>
-        {c.currentCourseId ? (
-          <ActiveCourse courseId={c.currentCourseId} onDelivered={setDelivered} />
-        ) : (
-          <Available uid={user.uid} available={c.available} />
-        )}
+        {/* Courses en cours en haut ; les nouvelles courses restent toujours visibles dessous. */}
+        <MyCourses uid={user.uid} onDelivered={setDelivered} />
+        <Available uid={user.uid} available={c.available} />
       </main>
     </>
+  )
+}
+
+function MyCourses({ uid, onDelivered }: { uid: string; onDelivered: (amount: number) => void }) {
+  const { value: active } = useMyActiveCourses(uid)
+  return (
+    <AnimatePresence initial={false}>
+      {active.map((course) => (
+        <motion.div key={course.id} initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
+          <ActiveCourse course={course} onDelivered={onDelivered} />
+        </motion.div>
+      ))}
+    </AnimatePresence>
   )
 }
 
@@ -178,6 +190,8 @@ function Available({ uid, available }: { uid: string; available: boolean }) {
 
 function OpenCourseCard({ course: o }: { course: OpenCourse }) {
   const [busy, setBusy] = useState(false)
+  const voice: Segment[] = [p('course'), p('demci'), { name: o.sellerUid }, p('bereb'), { digits: o.pickupPlace }]
+  if (o.dropoffPlace) voice.push(p('yobbu'), p('bereb'), { digits: o.dropoffPlace })
   const take = async () => {
     setBusy(true)
     try {
@@ -198,16 +212,37 @@ function OpenCourseCard({ course: o }: { course: OpenCourse }) {
   }
   return (
     <div className="card open-course alarm-pulse">
-      <span className="request-part">
-        <PartIcon part={o.partId} size={32} />
-      </span>
-      <div className="open-course-info">
-        <span className="label">{PART_LABELS[o.partId] ?? o.partId}</span>
+      {o.dropoffPlace ? (
+        // Tout se lit en regardant : boutique (nom + place) ──▶ atelier (nom + place).
+        <CourseRoute
+          from={{ name: o.sellerName, place: o.pickupPlace }}
+          to={{ name: o.repairerName, place: o.dropoffPlace }}
+          leg="pickup"
+          partId={o.partId}
+        />
+      ) : (
         <span className="place-chip is-big">
           <IconPlace size={22} /> {o.pickupPlace}
         </span>
+      )}
+      <div className="open-course-info">
+        <span className="request-part">
+          <PartIcon part={o.partId} size={30} />
+        </span>
+        <span className="oc-what">
+          {o.modelName && <b>{o.modelName}</b>}
+          <span className="label">{PART_LABELS[o.partId] ?? o.partId}</span>
+        </span>
+        <AudioHint segments={voice} auto={false} />
       </div>
-      <div className="fee">+{o.fee.toLocaleString('fr-FR')} F</div>
+      <div className="oc-money">
+        <span className="fee" aria-label="Gain">
+          <IconCourier size={22} /> +{o.fee.toLocaleString('fr-FR')} F
+        </span>
+        <span className="oc-collect" aria-label="À encaisser">
+          💵 {o.amountToCollect.toLocaleString('fr-FR')} F
+        </span>
+      </div>
       <motion.button
         type="button"
         className="btn btn-primary take-btn"

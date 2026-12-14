@@ -121,6 +121,8 @@ Chaque statut a **une couleur + une icône + un son** (voir §7).
 - [ ] Écran course : où récupérer (place du boutiquier), où livrer (place du réparateur)
 - [ ] Saisie du code de livraison pour clôturer
 - [ ] Historique et total des courses du jour
+- [ ] **Plusieurs courses à la fois (jusqu'à 3)** *(décision du porteur, déc. 2026)* : une course en cours ne cache jamais les nouvelles ; elles s'affichent dessous avec l'alarme. Carte détaillée : boutique (nom + place) ──▶ atelier (nom du réparateur + place), modèle, pièce, gain et montant à encaisser (pas de numéro de téléphone). Avant d'avoir la pièce, le coursier peut **abandonner** : la course repart aux autres coursiers, boutiquier et réparateur alertés.
+- [ ] Un seul toucher « Alarme » débloque le son **et** active les notifications ; le serveur envoie aussitôt une notification de test.
 - [ ] Les courses ouvertes restent visibles même « Pas disponible » ; « Prendre » le remet disponible. Une course restée en mémoire alors qu'elle n'est plus à lui (finie, reprise, effacée) est retirée automatiquement (`courierSync`) : il ne reste jamais bloqué sans rien voir.
 - [ ] **Traçabilité** (tous les rôles) : « Historique » liste les ventes / courses ; toucher une ligne ouvre le détail : pièce, qualité, boutiquier, coursier, réparateur, places, pièce + course = total, payé ou non, et chaque étape avec son heure (demandée, prix accepté, coursier appelé, pris, récupérée, livrée, argent remis). Le réparateur voit ce suivi sur sa demande, et avant OK le détail du prix (pièce + coursier = total).
 
@@ -351,7 +353,7 @@ ratings/{id}
 ```
 
 ### 10.3 Règles et sécurité
-- Règles Firestore par rôle : un réparateur ne lit que ses demandes ; un boutiquier lit les demandes ouvertes de ses marques ; un coursier ne voit les détails d'une course qu'après l'avoir prise.
+- Règles Firestore par rôle : un réparateur ne lit que ses demandes ; un boutiquier lit les demandes ouvertes de ses marques ; un coursier voit, avant de prendre, le résumé d'une course ouverte (noms, places, modèle, pièce, montants : décision du porteur, déc. 2026), et le reste seulement après l'avoir prise.
 - Attribution d'une course : **transaction côté serveur** (premier arrivé, une seule attribution).
 - Code de livraison : généré et vérifié côté serveur, jamais exposé au coursier avant la remise.
 - Pièce d'identité des coursiers : vérifiée par l'admin **sans stocker le numéro** si possible (juste « vérifiée le JJ/MM par X »).

@@ -2,6 +2,7 @@
 import { deleteToken, getMessaging, getToken, isSupported } from 'firebase/messaging'
 import { doc, serverTimestamp, setDoc } from 'firebase/firestore'
 import { app, db } from './firebase'
+import { callable } from './api'
 
 const VAPID_KEY = import.meta.env.VITE_FIREBASE_VAPID_KEY
 
@@ -41,4 +42,15 @@ async function saveToken(uid: string) {
 /** À la déconnexion : l'appareil ne doit plus recevoir les alertes de ce compte. */
 export async function disablePush(): Promise<void> {
   if ((await pushState()) === 'granted') await deleteToken(getMessaging(app)).catch(() => {})
+}
+
+/** Le serveur envoie une notification de test à ce téléphone : preuve que les alertes arriveront appli fermée. */
+const pushTestFn = callable<Record<string, never>, { sent: number }>('pushTest')
+export async function sendPushTest(): Promise<number> {
+  try {
+    return (await pushTestFn({})).sent
+  } catch (e) {
+    console.warn('[push] test', e)
+    return 0
+  }
 }
