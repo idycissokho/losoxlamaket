@@ -5,7 +5,8 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
 import { SessionProvider, useSession } from './session'
 import type { Role } from '../lib/types'
 import { Splash, SPLASH_KEY } from './Splash'
-import { SubtitleBar } from '../components/SubtitleBar'
+import { SellerDeal } from '../features/seller/SellerDeal'
+import { CourierDelivery } from '../features/courier/CourierDelivery'
 import { TabBar } from '../components/TabBar'
 import { Welcome } from '../features/auth/Welcome'
 import { PhoneLogin } from '../features/auth/PhoneLogin'
@@ -31,7 +32,6 @@ export default function App() {
     <SessionProvider>
       <BrowserRouter>
         <AnimatePresence mode="wait">{splash ? <Splash key="splash" onDone={done} /> : <AppRoutes key="app" />}</AnimatePresence>
-        <SubtitleBar />
         <TabBar />
       </BrowserRouter>
     </SessionProvider>
@@ -90,6 +90,22 @@ function AppRoutes() {
           <Member>
             <RequestDetail />
           </Member>
+        }
+      />
+      <Route
+        path="/vente/:id"
+        element={
+          <RoleOnly role="seller">
+            <SellerDeal />
+          </RoleOnly>
+        }
+      />
+      <Route
+        path="/livraison/:id"
+        element={
+          <RoleOnly role="courier">
+            <CourierDelivery />
+          </RoleOnly>
         }
       />
       <Route

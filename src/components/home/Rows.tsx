@@ -13,10 +13,10 @@ import { StatusPill } from '../StatusPill'
 
 const money = (n: number | null | undefined) => (n ?? 0).toLocaleString('fr-FR')
 
-export function CourseRow({ course: c, role }: { course: Course; role: Role }) {
+export function CourseRow({ course: c, role, to }: { course: Course; role: Role; to?: string }) {
   const { value, sign } = courseAmount(c, role)
   return (
-    <Link to={`/courses/${c.id}`} className="tx-row">
+    <Link to={to ?? `/courses/${c.id}`} className="tx-row">
       <span className="tx-icon">
         <PartIcon part={c.partId} size={28} />
       </span>
@@ -69,9 +69,20 @@ export function RequestSteps({ status }: { status: RequestStatus }) {
   )
 }
 
-export function RequestRow({ request: r, steps }: { request: PartRequest; steps?: boolean }) {
+export function RequestRow({
+  request: r,
+  steps,
+  to,
+  noAmount,
+}: {
+  request: PartRequest
+  steps?: boolean
+  /** Page à ouvrir (par défaut le suivi du réparateur). */
+  to?: string
+  noAmount?: boolean
+}) {
   return (
-    <Link to={`/demandes/${r.id}`} className={`tx-row${steps ? ' has-steps' : ''}`}>
+    <Link to={to ?? `/demandes/${r.id}`} className={`tx-row${steps ? ' has-steps' : ''}`}>
       <span className="tx-icon">
         <PartIcon part={r.partId} size={28} />
       </span>
@@ -81,7 +92,7 @@ export function RequestRow({ request: r, steps }: { request: PartRequest; steps?
         <span className="tx-time">{fmtTime(r.createdAt, false)}</span>
       </span>
       <span className="tx-side">
-        {r.amountToCollect ? <b className="tx-amount is-out">−{money(r.amountToCollect)} F</b> : null}
+        {r.amountToCollect && !noAmount ? <b className="tx-amount is-out">−{money(r.amountToCollect)} F</b> : null}
         <StatusPill status={r.status} />
       </span>
       {steps && <RequestSteps status={r.status} />}

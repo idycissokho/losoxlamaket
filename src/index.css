@@ -52,7 +52,7 @@ img {
   min-height: calc(100dvh - var(--header-h));
   display: flex;
   flex-direction: column;
-  padding: 16px 16px calc(var(--subtitle-h, 96px) + var(--tabbar-h, 0px) + 28px + env(safe-area-inset-bottom));
+  padding: 16px 16px calc(var(--subtitle-h, 0px) + var(--tabbar-h, 0px) + 28px + env(safe-area-inset-bottom));
   max-width: 560px;
   margin: 0 auto;
   gap: var(--gap);

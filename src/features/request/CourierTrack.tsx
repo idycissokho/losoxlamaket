@@ -14,7 +14,7 @@ import { Stars } from '../../components/Stars'
 import { IconCheck, IconCourier } from '../../components/icons'
 import { notifyLocal } from '../../lib/notify'
 
-export function CourierTrack({ request }: { request: PartRequest }) {
+export function CourierTrack({ request, onRated }: { request: PartRequest; onRated?: () => void }) {
   const { value: courier } = useUser(request.courierUid)
   const { value: course } = useCourse(request.courseId)
   const { value: seller } = useUser(course?.sellerUid)
@@ -45,6 +45,7 @@ export function CourierTrack({ request }: { request: PartRequest }) {
       await rateCourier({ courseId: request.courseId!, stars: n })
       setRated(true)
       void playSound('success')
+      onRated?.()
     } catch (e) {
       if (e instanceof FirebaseError && e.code === 'functions/already-exists') return setRated(true)
       console.error('[request] note', e)

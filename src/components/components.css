@@ -1411,3 +1411,32 @@
   top: 6px;
   color: var(--wait);
 }
+
+/* Pastilles des lignes boutiquier : « Nouveau » (à traiter) et « Attente » (prix envoyé). */
+.row-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 2px solid;
+  font-weight: 800;
+  font-size: 15px;
+  color: var(--ink);
+}
+.row-pill.is-new {
+  border-color: var(--gold);
+  background: var(--gold-soft);
+}
+.row-pill.is-new svg {
+  color: var(--gold-accent);
+}
+.row-pill.is-wait {
+  border-color: var(--wait);
+}
+.row-pill.is-wait svg {
+  color: var(--wait);
+}
+.tx-row.is-new {
+  border-color: var(--gold);
+}
