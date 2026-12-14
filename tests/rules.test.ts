@@ -3,7 +3,9 @@
 import { before, describe, it } from 'node:test'
 import assert from 'node:assert/strict'
 
-const PROJECT = 'demo-piecevite'
+// RULES_PROJECT : tester d'autres règles dans un projet isolé du même émulateur.
+const PROJECT = process.env.RULES_PROJECT ?? 'demo-piecevite'
+const AUTH_PROJECT = 'demo-piecevite' // l'émulateur Auth ne sert qu'un projet
 const AUTH = 'http://127.0.0.1:9099'
 const FS = `http://127.0.0.1:8080/v1/projects/${PROJECT}/databases/(default)/documents`
 const json = (r: Response) => r.json()
@@ -17,7 +19,7 @@ async function signIn(phone: string): Promise<{ uid: string; token: string }> {
       body: JSON.stringify(body),
     }).then(json)
   const { sessionInfo } = await post('accounts:sendVerificationCode', { phoneNumber: phone, recaptchaToken: 'x' })
-  const { verificationCodes } = await fetch(`${AUTH}/emulator/v1/projects/${PROJECT}/verificationCodes`).then(json)
+  const { verificationCodes } = await fetch(`${AUTH}/emulator/v1/projects/${AUTH_PROJECT}/verificationCodes`).then(json)
   const { code } = verificationCodes.find((c: { sessionInfo: string }) => c.sessionInfo === sessionInfo)
   const res = await post('accounts:signInWithPhoneNumber', { sessionInfo, code })
   return { uid: res.localId, token: res.idToken }
@@ -149,6 +151,10 @@ describe('firestore.rules — requests', () => {
     assert.equal(await commit(repairer.token, `requests/y${reqId}`, { ...request(), repairerPlace: S('99') }, { exists: false }), 403))
   it('refuse un statut initial autre que « envoyee »', async () =>
     assert.equal(await commit(repairer.token, `requests/z${reqId}`, { ...request(), status: S('livree') }, { exists: false }), 403))
+  it('accepte la qualité voulue (original / copie / any)', async () =>
+    assert.equal(await commit(repairer.token, `requests/q${reqId}`, { ...request(), quality: S('original') }, { exists: false }), 200))
+  it('refuse une qualité inconnue', async () =>
+    assert.equal(await commit(repairer.token, `requests/k${reqId}`, { ...request(), quality: S('neuf') }, { exists: false }), 403))
   it('le boutiquier de la marque lit la demande', async () => assert.equal(await getDoc(appleSeller.token, `requests/${reqId}`), 200))
   it('un boutiquier d’une autre marque ne la lit pas', async () =>
     assert.equal(await getDoc(samsungSeller.token, `requests/${reqId}`), 403))

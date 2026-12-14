@@ -51,7 +51,8 @@ service cloud.firestore {
     function isRole(r) { return signedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid)) && me().role == r; }
     function validNewRequest(d) {
       return d.keys().hasOnly(['repairerUid', 'repairerName', 'repairerPlace', 'brandId', 'modelId', 'modelName', 'partId',
-                               'photoUrl', 'voiceNoteUrl', 'status', 'createdAt', 'updatedAt'])
+                               'quality', 'photoUrl', 'voiceNoteUrl', 'status', 'createdAt', 'updatedAt'])
+        && d.get('quality', 'any') in ['original', 'copie', 'any']
         && d.repairerUid == request.auth.uid
         && d.status == 'envoyee'
         && d.brandId is string && d.brandId.size() <= 40

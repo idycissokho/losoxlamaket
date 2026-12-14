@@ -15,7 +15,11 @@ import {
 } from 'firebase/firestore'
 import { notifyServer, uploadMedia } from './api'
 import { db } from './firebase'
+import type { Quality } from './offers'
 import type { Recording } from './recorder'
+
+/** Qualité voulue par le réparateur : « any » = les deux conviennent (choix par défaut). */
+export type WantedQuality = Quality | 'any'
 
 export type RequestStatus =
   | 'envoyee'
@@ -38,6 +42,7 @@ export interface PartRequest {
   modelId: string | null
   modelName: string
   partId: string
+  quality?: WantedQuality
   photoUrl: string | null
   voiceNoteUrl: string | null
   status: RequestStatus
@@ -61,6 +66,7 @@ export interface NewRequest {
   modelId: string | null
   modelName: string
   partId: string
+  quality: WantedQuality
   photo: Blob | null
   voice: Recording | null
 }
@@ -80,6 +86,7 @@ export async function createRequest(r: NewRequest): Promise<string> {
     modelId: r.modelId,
     modelName: r.modelName,
     partId: r.partId,
+    quality: r.quality,
     photoUrl,
     voiceNoteUrl,
     status: 'envoyee',

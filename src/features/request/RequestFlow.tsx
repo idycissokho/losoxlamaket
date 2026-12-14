@@ -11,7 +11,7 @@ import { compressImage } from '../../lib/image'
 import { PART_LABELS } from '../../lib/parts'
 import { p, type PhraseKey } from '../../lib/phrases'
 import type { Recording } from '../../lib/recorder'
-import { createRequest } from '../../lib/requests'
+import { createRequest, type WantedQuality } from '../../lib/requests'
 import { playSound } from '../../lib/sounds'
 import { AudioHint } from '../../components/AudioHint'
 import { BrandBadge, type Brand } from '../../components/BrandBadge'
@@ -54,6 +54,7 @@ export function RequestFlow() {
   const [partId, setPartId] = useState<string | null>(null)
   const [photo, setPhoto] = useState<Blob | null>(null)
   const [voice, setVoice] = useState<Recording | null>(null)
+  const [quality, setQuality] = useState<WantedQuality>('any')
   const [sending, setSending] = useState(false)
   const [sentId, setSentId] = useState<string | null>(null)
 
@@ -109,6 +110,7 @@ export function RequestFlow() {
         modelId: model.id,
         modelName: model.name,
         partId,
+        quality,
         photo,
         voice,
       })
@@ -174,41 +176,20 @@ export function RequestFlow() {
                 exit={{ opacity: 0, y: -260, scale: 0.4, transition: { duration: 0.42, ease: [0.4, 0, 1, 1] } }}
                 className="send-step"
               >
-                <div className="card summary-card">
-                  <motion.div layoutId={`model-${model.id ?? 'other'}`} className="summary-model">
-                    <ModelPhoto photo={model.photo} camera={model.camera} size={88} eager />
-                  </motion.div>
-                  <div className="summary-text">
-                    <div className="summary-name">{model.name}</div>
-                    <motion.div layoutId={`part-${partId}`} className="summary-part">
-                      <PartIcon part={partId} size={30} /> {PART_LABELS[partId] ?? partId}
-                    </motion.div>
-                  </div>
-                </div>
-                <div className="extras">
-                  <PhotoAttach value={photo} onChange={setPhoto} />
-                  <VoiceNote value={voice} onChange={setVoice} />
-                </div>
-                <motion.button
-                  type="button"
-                  className="btn btn-primary btn-wide send-btn shimmer"
-                  whileTap={{ scale: 0.95 }}
-                  transition={spring}
-                  onClick={send}
-                  disabled={sending}
-                >
-                  {sending ? (
-                    <span className="dots">
-                      <span />
-                      <span />
-                      <span />
-                    </span>
-                  ) : (
-                    <>
-                      <IconBolt size={28} /> Envoyer
-                    </>
-                  )}
-                </motion.button>
+                <SendStep
+                  model={model}
+                  partId={partId}
+                  partPhoto={parts.find((pt) => pt.id === partId)?.photo}
+                  progress={progress}
+                  quality={quality}
+                  onQuality={setQuality}
+                  photo={photo}
+                  onPhoto={setPhoto}
+                  voice={voice}
+                  onVoice={setVoice}
+                  sending={sending}
+                  onSend={send}
+                />
               </motion.div>
             )}
 
@@ -371,6 +352,115 @@ function PartStep({
         })}
       </div>
     </div>
+  )
+}
+
+const QUALITIES: { id: WantedQuality; icon: string; label: string }[] = [
+  { id: 'original', icon: '★', label: 'Original' },
+  { id: 'copie', icon: '☆', label: 'Copie' },
+  { id: 'any', icon: '★☆', label: 'Les deux' },
+]
+
+function recapPhotoHeight(): number {
+  if (typeof window === 'undefined') return 200
+  return Math.round(Math.min(260, Math.max(160, window.innerHeight * 0.26)))
+}
+
+/** Récapitulatif : grande photo du téléphone avec la pièce devant, 3 pastilles de qualité, un seul bouton doré. */
+function SendStep({
+  model,
+  partId,
+  partPhoto,
+  progress,
+  quality,
+  onQuality,
+  photo,
+  onPhoto,
+  voice,
+  onVoice,
+  sending,
+  onSend,
+}: {
+  model: ModelChoice
+  partId: string
+  partPhoto?: string | null
+  progress: number
+  quality: WantedQuality
+  onQuality: (q: WantedQuality) => void
+  photo: Blob | null
+  onPhoto: (b: Blob | null) => void
+  voice: Recording | null
+  onVoice: (r: Recording | null) => void
+  sending: boolean
+  onSend: () => void
+}) {
+  const [h] = useState(recapPhotoHeight)
+  const partLabel = PART_LABELS[partId] ?? partId
+  return (
+    <>
+      <StepBar progress={progress} />
+      <div className="recap-visual">
+        <div className="recap-side">
+          <PhotoAttach value={photo} onChange={onPhoto} />
+        </div>
+        <div className="recap-phone">
+          <motion.div layoutId={`model-${model.id ?? 'other'}`} className="recap-model">
+            <ModelPhoto photo={model.photo} camera={model.camera} size={h} eager />
+          </motion.div>
+          <motion.div layoutId={`part-${partId}`} className="recap-part">
+            <PartPhoto partId={partId} photo={partPhoto} size={Math.round(h * 0.36)} />
+          </motion.div>
+        </div>
+        <div className="recap-side">
+          <VoiceNote value={voice} onChange={onVoice} />
+        </div>
+      </div>
+      <div className="recap-names">
+        <span className="recap-model-name">{model.name}</span>
+        <span className="recap-part-name">{partLabel}</span>
+      </div>
+      <div className="recap-quality" role="radiogroup" aria-label="Qualité">
+        {QUALITIES.map((q) => (
+          <button
+            key={q.id}
+            type="button"
+            role="radio"
+            aria-checked={quality === q.id}
+            className={`quality-pill${quality === q.id ? ' is-selected' : ''}`}
+            onClick={() => {
+              void playSound('tap')
+              onQuality(q.id)
+            }}
+          >
+            <span className="quality-pill-icon" aria-hidden="true">
+              {quality === q.id ? <IconCheck size={18} /> : q.icon}
+            </span>
+            {q.label}
+          </button>
+        ))}
+        <AudioHint segments={[p('qualite')]} auto={false} />
+      </div>
+      <motion.button
+        type="button"
+        className="btn btn-primary btn-wide send-btn shimmer"
+        whileTap={{ scale: 0.95 }}
+        transition={spring}
+        onClick={onSend}
+        disabled={sending}
+      >
+        {sending ? (
+          <span className="dots">
+            <span />
+            <span />
+            <span />
+          </span>
+        ) : (
+          <>
+            <IconBolt size={28} /> Demander
+          </>
+        )}
+      </motion.button>
+    </>
   )
 }
 
