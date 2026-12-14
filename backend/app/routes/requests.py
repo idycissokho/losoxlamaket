@@ -154,6 +154,9 @@ def accept_offer(request: Request, data: dict) -> dict:
                 "dropoffPlace": r.get("repairerPlace"),
                 "partId": r.get("partId"),
                 "modelName": r.get("modelName"),
+                # Historique : ce qui a été vendu et quand c'était demandé.
+                "quality": o.get("quality"),
+                "requestedAt": r.get("createdAt"),
                 "status": "piece_recuperee" if by_seller else "ouverte" if direct else "a_choisir",
                 "mode": "seller" if by_seller else "courier" if direct else None,
                 "openedAt": SERVER_TIMESTAMP if direct else None,

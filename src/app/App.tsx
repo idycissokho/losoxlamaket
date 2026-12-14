@@ -21,6 +21,8 @@ import { AdminHome } from '../features/admin/AdminHome'
 import { VoiceAdmin } from '../features/admin/VoiceAdmin'
 import { StatsPage } from '../features/admin/StatsPage'
 import { CatalogAdmin } from '../features/admin/CatalogAdmin'
+import { HistoryPage } from '../features/history/HistoryPage'
+import { CourseDetail } from '../features/history/CourseDetail'
 
 export default function App() {
   const [splash, setSplash] = useState(() => !sessionStorage.getItem(SPLASH_KEY))
@@ -86,6 +88,22 @@ function AppRoutes() {
         element={
           <Member>
             <RequestDetail />
+          </Member>
+        }
+      />
+      <Route
+        path="/historique"
+        element={
+          <Member>
+            <HistoryPage />
+          </Member>
+        }
+      />
+      <Route
+        path="/courses/:id"
+        element={
+          <Member>
+            <CourseDetail />
           </Member>
         }
       />

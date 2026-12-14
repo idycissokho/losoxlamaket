@@ -24,6 +24,7 @@ import './seller.css'
 import { RoleCard } from '../../components/RoleBadge'
 import { setOnline } from '../../lib/presence'
 import { notifyLocal, VIBRATE } from '../../lib/notify'
+import { HistoryLink } from '../../components/HistoryLink'
 
 function newRequestAnnouncement(r: PartRequest): Segment[] {
   return [p('nouvelle'), { tech: PART_LABELS[r.partId] ?? r.partId }, { tech: r.modelName }, p('bereb'), { digits: r.repairerPlace }]
@@ -94,6 +95,7 @@ export function SellerHome() {
       <Header />
       <main className="screen">
         <RoleCard />
+        <HistoryLink />
         <div className="step-head">
           <div className="brand-row" aria-label="Mes marques">
             {mine.slice(0, 4).map((b) => (

@@ -234,9 +234,8 @@ def claim_course(request: Request, data: dict) -> dict:
         courier = user.get("courier") or {}
         if user.get("role") != "courier" or courier.get("status") != "active":
             raise ApiError("permission-denied", "Coursier non validé.")
-        if not courier.get("available"):
-            raise ApiError("failed-precondition", "Passez « Disponible » d’abord.")
-        if courier.get("currentCourseId"):
+        # « Prendre » vaut « Disponible » : il a vu la course et la veut.
+        if _busy_with(tx, uid, courier.get("currentCourseId")):
             raise ApiError("failed-precondition", "Vous avez déjà une course.")
         if c.get("status") != "ouverte":
             raise ApiError("already-exists", "Course déjà prise.")
@@ -244,7 +243,7 @@ def claim_course(request: Request, data: dict) -> dict:
             raise ApiError("failed-precondition", "Montant trop élevé pour un nouveau coursier.")
         tx.update(ref, {"courierUid": uid, "courierName": user.get("name"), "status": "prise", "takenAt": SERVER_TIMESTAMP})
         tx.update(req_ref, {"status": "course_prise", "courierUid": uid, "updatedAt": SERVER_TIMESTAMP})
-        tx.update(user_ref, {"courier.currentCourseId": course_id})
+        tx.update(user_ref, {"courier.currentCourseId": course_id, "courier.available": True})
         tx.delete(db.document(f"openCourses/{course_id}"))
         return c, user.get("name")
 
@@ -255,6 +254,38 @@ def claim_course(request: Request, data: dict) -> dict:
     )
     send_to_users([c.get("sellerUid")], "courierComing", {**base, "courierName": name, "place": c.get("pickupPlace"), "url": "/"})
     return {"ok": True}
+
+
+def _busy_with(tx, uid: str, course_id: str | None) -> bool:
+    """Vrai seulement si la course en mémoire est vraiment en cours pour ce coursier. Une course finie,
+    effacée ou reprise par un autre (code bloqué, données de test) ne doit pas l'empêcher de voir les nouvelles."""
+    if not course_id:
+        return False
+    snap = db.document(f"courses/{course_id}").get(transaction=tx)
+    c = snap.to_dict() if snap.exists else None
+    return bool(c) and c.get("courierUid") == uid and c.get("status") in ("prise", "piece_recuperee")
+
+
+@callable_("courierSync")
+def courier_sync(request: Request, data: dict) -> dict:
+    """L'appli du coursier l'appelle quand sa course en mémoire n'est plus à lui ou est finie : on l'efface,
+    il retrouve la liste des courses ouvertes (sinon il reste bloqué et ne voit plus rien)."""
+    uid = require_uid(request)
+    user_ref = db.document(f"users/{uid}")
+
+    @firestore.transactional
+    def run(tx):
+        courier = (user_ref.get(transaction=tx).to_dict() or {}).get("courier") or {}
+        current = courier.get("currentCourseId")
+        if not current or _busy_with(tx, uid, current):
+            return False
+        tx.update(user_ref, {"courier.currentCourseId": DELETE_FIELD})
+        return True
+
+    cleared = run(db.transaction())
+    if cleared:
+        log.info("[courses] course bloquée effacée pour le coursier %s", uid)
+    return {"cleared": cleared}
 
 
 @callable_("confirmPickup")

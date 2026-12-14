@@ -23,6 +23,7 @@ import { ActiveCourse } from './ActiveCourse'
 import './courier.css'
 import { RoleCard } from '../../components/RoleBadge'
 import { notifyLocal, VIBRATE } from '../../lib/notify'
+import { HistoryLink } from '../../components/HistoryLink'
 
 export function CourierHome() {
   const { user, profile } = useSession()
@@ -79,7 +80,8 @@ export function CourierHome() {
 }
 
 function Available({ uid, available }: { uid: string; available: boolean }) {
-  const { value: open, ready } = useOpenCourses(available)
+  // Les courses ouvertes restent visibles même « Pas disponible » : « Prendre » le remet disponible.
+  const { value: open, ready } = useOpenCourses(true)
   const { value: history } = useCourierHistory(uid)
   const today = history.filter((h) => isToday(h.deliveredAt) && (h.status === 'livree' || h.status === 'cloturee'))
   const earned = today.reduce((s, h) => s + (h.fee ?? 0), 0)
@@ -129,38 +131,36 @@ function Available({ uid, available }: { uid: string; available: boolean }) {
         <span>{available ? 'Disponible' : 'Pas disponible'}</span>
       </motion.button>
 
-      {available && (
-        <ul className="open-courses">
-          {!ready && (
-            <div className="dots">
-              <span />
-              <span />
-              <span />
-            </div>
-          )}
-          <AnimatePresence initial={false}>
-            {open.map((o) => (
-              <motion.li
-                key={o.id}
-                layout
-                variants={listItem}
-                initial={{ opacity: 0, y: -50, scale: 0.92 }}
-                animate={{ opacity: 1, y: 0, scale: 1, transition: { type: 'spring', stiffness: 420, damping: 22 } }}
-                exit="exit"
-              >
-                <OpenCourseCard course={o} />
-              </motion.li>
-            ))}
-          </AnimatePresence>
-          {ready && !open.length && (
-            <div className="card empty-state">
-              <motion.span animate={{ rotate: [0, 180, 180, 360] }} transition={{ repeat: Infinity, duration: 2.4 }}>
-                <IconHourglass size={40} style={{ color: 'var(--wait)' }} />
-              </motion.span>
-            </div>
-          )}
-        </ul>
-      )}
+      <ul className="open-courses">
+        {!ready && (
+          <div className="dots">
+            <span />
+            <span />
+            <span />
+          </div>
+        )}
+        <AnimatePresence initial={false}>
+          {open.map((o) => (
+            <motion.li
+              key={o.id}
+              layout
+              variants={listItem}
+              initial={{ opacity: 0, y: -50, scale: 0.92 }}
+              animate={{ opacity: 1, y: 0, scale: 1, transition: { type: 'spring', stiffness: 420, damping: 22 } }}
+              exit="exit"
+            >
+              <OpenCourseCard course={o} />
+            </motion.li>
+          ))}
+        </AnimatePresence>
+        {ready && !open.length && (
+          <div className="card empty-state">
+            <motion.span animate={{ rotate: [0, 180, 180, 360] }} transition={{ repeat: Infinity, duration: 2.4 }}>
+              <IconHourglass size={40} style={{ color: 'var(--wait)' }} />
+            </motion.span>
+          </div>
+        )}
+      </ul>
 
       <div className="card today-card">
         <AudioHint segments={[p('jour'), { digits: String(today.length) }, { amount: earned }]} auto={false} />
@@ -171,6 +171,7 @@ function Available({ uid, available }: { uid: string; available: boolean }) {
           <b className="today-money">{earned.toLocaleString('fr-FR')}</b> F
         </div>
       </div>
+      <HistoryLink />
     </>
   )
 }
@@ -184,8 +185,13 @@ function OpenCourseCard({ course: o }: { course: OpenCourse }) {
       void playSound('success')
     } catch (e) {
       const code = e instanceof FirebaseError ? e.code : ''
+      const msg = e instanceof Error ? e.message : ''
       const key =
-        code === 'functions/already-exists' ? p('deja_prise') : code === 'functions/failed-precondition' ? p('plafond') : p('erreur')
+        code === 'functions/already-exists'
+          ? p('deja_prise')
+          : code === 'functions/failed-precondition' && /Montant/.test(msg)
+            ? p('plafond')
+            : p('erreur')
       void announce([key], { alarm: 'error' })
       setBusy(false)
     }

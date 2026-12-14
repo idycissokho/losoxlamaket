@@ -3,7 +3,8 @@
 import { useEffect, useRef } from 'react'
 import { motion } from 'motion/react'
 import { announce } from '../../lib/audio'
-import { useCourse, useUser } from '../../lib/courses'
+import { courierSync, useCourse, useUser } from '../../lib/courses'
+import { useSession } from '../../app/session'
 import { PART_LABELS } from '../../lib/parts'
 import { p } from '../../lib/phrases'
 import { AudioHint } from '../../components/AudioHint'
@@ -13,10 +14,18 @@ import { CourseRoute } from '../../components/CourseRoute'
 import { IconSeller } from '../../components/icons'
 
 export function ActiveCourse({ courseId, onDelivered }: { courseId: string; onDelivered: (amount: number) => void }) {
-  const { value: course } = useCourse(courseId)
+  const { value: course, ready } = useCourse(courseId)
   const { value: seller } = useUser(course?.sellerUid)
   const { value: repairer } = useUser(course?.repairerUid)
   const announcedFor = useRef<string | null>(null)
+  const { user } = useSession()
+
+  // Course qui n'est plus la sienne, finie ou effacée : le serveur la retire, il revoit les courses ouvertes.
+  const stale = ready && (!course || course.courierUid !== user?.uid || !['prise', 'piece_recuperee'].includes(course.status))
+  useEffect(() => {
+    if (!stale) return
+    void courierSync({}).catch((e) => console.warn('[coursier] sync', e))
+  }, [stale])
 
   // Annonce à chaque étape : « Demal ci … bërëb … » puis « Yóbbu ko ci … bërëb … ».
   useEffect(() => {
