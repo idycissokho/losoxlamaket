@@ -234,7 +234,8 @@ Tous les fonds (pages, en-tête, bandeaux, cartes) sont **blancs**. L'or sert au
 
 ### 7.2 Structure en cercle (inspirée de l'arène de lutte sénégalaise)
 
-- **Écran d'accueil réparateur** : un grand cercle doré. Au centre, le bouton **Demander** (icône téléphone + éclair). Autour, en anneau, les **marques regroupées** comme les lutteurs autour de l'arène.
+- **Accueil réparateur, comme Wave** *(décision du porteur, déc. 2026)* : carte du jour (payé aujourd'hui), 3 gros boutons ronds avec un mot dessous (**Demander** doré, Photo, Historique), « En cours » avec l'étape de chaque demande en 4 icônes (envoyée → prix → coursier → livrée), « Mes marques » (les plus demandées d'abord, toucher = modèle directement), « Récent ». L'arène ci-dessous s'ouvre avec « Demander ».
+- **Écran Demander (arène)** : un grand cercle doré. Au centre, le bouton **Demander** (icône téléphone + éclair). Autour, en anneau, les **marques regroupées** comme les lutteurs autour de l'arène.
 - Toucher une marque ouvre le **carrousel des modèles** : défilement horizontal aimanté, photo centrale en grand, voisines plus petites et inclinées ; les plus demandés en premier, « ? » (je ne sais pas) en dernier. Toucher une voisine la centre, toucher le centre la choisit.
 - **Anneau de progression** autour du bouton central : il se remplit à chaque étape (Marque → Modèle → Pièce → Photo → Envoyer).
 - Pièces : **grille de 2 colonnes** de grandes photos. Récapitulatif : grande photo du téléphone avec la photo de la pièce devant, 3 pastilles de qualité, un seul bouton doré « Demander ».

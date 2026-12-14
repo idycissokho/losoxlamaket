@@ -134,6 +134,8 @@ export const PHRASES = {
   tout_voir: { wo: 'Xool lépp', fr: 'Tout voir', validated: false },
   ventes_jour: { wo: 'Li nga jaay tey', fr: 'Ventes du jour', validated: false },
   gains_jour: { wo: 'Li nga am tey', fr: 'Gains du jour', validated: false },
+  depense_jour: { wo: 'Li nga fey tey', fr: "Payé aujourd'hui", validated: false },
+  mes_marques: { wo: 'Say marque', fr: 'Mes marques', validated: false },
   demandes_recues: { wo: 'Laaj yi agsi', fr: 'Demandes reçues', validated: false },
   courses_dispo: { wo: 'Yóbbu yi am', fr: 'Courses disponibles', validated: false },
   aujourdhui: { wo: 'Tey', fr: "Aujourd'hui", validated: false },
