@@ -21,14 +21,16 @@ import { AudioHint } from '../../components/AudioHint'
 import { Avatar } from '../../components/Avatar'
 import { StatusPill } from '../../components/StatusPill'
 import { CodeEntry } from '../../components/CodeEntry'
-import { IconCheck, IconCourier, IconHourglass, IconPlace, IconSeller } from '../../components/icons'
+import { IconCheck, IconCourier, IconHourglass, IconSeller } from '../../components/icons'
 import { spring } from '../../motion/variants'
 import { RequestVisual } from './RequestVisual'
 import { OnlineCount } from '../../components/OnlineCount'
+import { CourseRoute } from '../../components/CourseRoute'
 
 export function PrepareCard({ request: r, partPhoto }: { request: PartRequest; partPhoto?: string | null }) {
   const { value: course } = useCourse(r.courseId)
   const { value: courier } = useUser(course?.courierUid)
+  const { value: repairer } = useUser(course?.mode === 'seller' ? course.repairerUid : null)
   const [busy, setBusy] = useState(false)
   useCourseTick(course)
 
@@ -145,14 +147,14 @@ export function PrepareCard({ request: r, partPhoto }: { request: PartRequest; p
 
       {course?.mode === 'seller' && course.status === 'piece_recuperee' && (
         <div className="seller-delivery">
-          <div className="seller-route">
-            <IconSeller size={30} />
-            <span className="route-arrow-h" aria-hidden="true">
-              →
-            </span>
-            <IconPlace size={30} />
-            <span className="seller-route-place">{course.dropoffPlace}</span>
-          </div>
+          {/* Il apporte lui-même : sa boutique est cochée, il roule avec la pièce vers l'atelier. */}
+          <CourseRoute
+            from={{ place: course.pickupPlace }}
+            to={{ name: course.repairerName, photoUrl: repairer?.photoUrl, place: course.dropoffPlace }}
+            leg="dropoff"
+            partId={course.partId}
+            traveler="seller"
+          />
           <CodeEntry courseId={course.id} amount={course.amountToCollect} onDelivered={() => {}} />
         </div>
       )}

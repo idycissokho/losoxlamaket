@@ -410,39 +410,7 @@
   transform-origin: left;
   animation: countdown-drain linear forwards;
 }
-.seller-route {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  color: var(--gold-accent);
-}
-@keyframes arrow-nudge {
-  0%,
-  100% {
-    transform: translateX(0);
-  }
-  50% {
-    transform: translateX(6px);
-  }
-}
-.route-arrow-h {
-  display: inline-block;
-  font-size: 30px;
-  font-weight: 900;
-  animation: arrow-nudge 1.2s ease-in-out infinite;
-}
-.seller-route-place {
-  font-size: 48px;
-  font-weight: 900;
-  line-height: 1;
-  color: var(--ink);
-  font-variant-numeric: tabular-nums;
-}
 @media (prefers-reduced-motion: reduce) {
-  .route-arrow-h {
-    animation: none;
-  }
   /* La barre porte une information (temps restant) et se vide lentement en ligne droite : on la garde. */
   .countdown span {
     animation-duration: var(--left, 60s) !important;

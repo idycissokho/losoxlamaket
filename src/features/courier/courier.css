@@ -57,52 +57,15 @@
   flex-direction: column;
   gap: 14px;
 }
-.route {
+.course-route-card {
   display: flex;
   flex-direction: column;
-  align-items: stretch;
-  gap: 6px;
-}
-.route-stop {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 12px;
-  border-radius: var(--radius);
-  border: 3px solid var(--gold-light);
-  background: var(--white);
-  color: var(--gold-deep);
-  opacity: 0.55;
-  transition: opacity var(--dur-micro);
-}
-.route-stop.is-current {
-  border-color: var(--move);
-  opacity: 1;
-  color: var(--move);
-}
-.route-stop.is-done {
-  opacity: 0.45;
-}
-.route-text {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-}
-.route-place {
-  display: inline-flex;
-  align-items: center;
   gap: 4px;
-  font-size: 44px;
-  font-weight: 900;
-  color: var(--ink);
-  font-variant-numeric: tabular-nums;
-  line-height: 1;
+  padding: 16px 12px 8px;
 }
-.route-arrow {
-  text-align: center;
-  font-size: 36px;
-  font-weight: 900;
-  color: var(--move);
+.course-route-foot {
+  display: flex;
+  justify-content: flex-end;
 }
 .course-part {
   display: flex;

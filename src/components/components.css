@@ -716,3 +716,226 @@
   color: var(--no);
   margin-left: -6px;
 }
+
+/* ── Trajet de la pièce : boutique ── coursier ──▶ atelier ─────────── */
+.course-route {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(64px, 0.9fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 4px;
+}
+.cr-stop {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  color: var(--gold-deep);
+}
+.cr-badge {
+  position: relative;
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  border: 3px solid var(--gold-light);
+  background: var(--gold-soft);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.cr-badge img {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+}
+.cr-corner {
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 2px solid var(--white);
+  background: var(--gold);
+  color: var(--white);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.cr-place {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 40px;
+  font-weight: 900;
+  line-height: 1;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.cr-place svg {
+  color: var(--gold-accent);
+}
+.cr-name {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 15px;
+  color: var(--ink);
+}
+/* Cible de l'étape : bleu « en route » + anneau qui pulse (transform + opacity). */
+.cr-stop.is-target .cr-badge {
+  border-color: var(--move);
+  color: var(--move);
+}
+.cr-stop.is-target .cr-badge::after {
+  content: '';
+  position: absolute;
+  inset: -3px;
+  border-radius: 50%;
+  border: 3px solid var(--move);
+  animation: cr-ring 1.6s ease-out infinite;
+}
+@keyframes cr-ring {
+  from {
+    transform: scale(1);
+    opacity: 0.7;
+  }
+  to {
+    transform: scale(1.45);
+    opacity: 0;
+  }
+}
+.cr-stop.is-done .cr-badge {
+  border-color: var(--ok);
+}
+.cr-stop.is-done .cr-corner {
+  background: var(--ok);
+}
+.cr-stop.is-done .cr-place,
+.cr-stop.is-next .cr-place {
+  opacity: 0.55;
+}
+/* La route : pointillés or + pointe de flèche ; le coursier y roule. */
+.cr-track {
+  position: relative;
+  height: 72px;
+}
+.cr-track::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 10px;
+  top: 50%;
+  border-top: 4px dashed var(--gold);
+}
+.cr-track::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  top: calc(50% - 8px);
+  border-left: 14px solid var(--gold);
+  border-top: 10px solid transparent;
+  border-bottom: 10px solid transparent;
+}
+.is-dropoff .cr-track::before,
+.is-done .cr-track::before {
+  border-top-color: var(--move);
+}
+.is-dropoff .cr-track::after {
+  border-left-color: var(--move);
+}
+.is-done .cr-track::before {
+  border-top-color: var(--ok);
+}
+.is-done .cr-track::after {
+  border-left-color: var(--ok);
+}
+/* Voie = largeur de la route moins le coursier : translateX(100 %) l'amène au bout. */
+.cr-lane {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: calc(100% - 44px);
+}
+.cr-traveler {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 44px;
+  height: 44px;
+  margin-top: -22px;
+  border-radius: 50%;
+  background: var(--white);
+  border: 3px solid var(--move);
+  color: var(--move);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.cr-part {
+  position: absolute;
+  top: -14px;
+  right: -12px;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--white);
+  border: 2px solid var(--gold);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+/* Aller chercher : le coursier piétine au départ, tourné vers la boutique. */
+.is-pickup .cr-traveler {
+  animation: cr-nudge 0.9s ease-in-out infinite;
+}
+@keyframes cr-nudge {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  50% {
+    transform: translateX(-5px);
+  }
+}
+/* Apporter : il roule de la boutique à l'atelier, en boucle. */
+.is-dropoff .cr-lane {
+  animation: cr-ride 2.2s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+@keyframes cr-ride {
+  0% {
+    transform: translateX(0);
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(100%);
+    opacity: 0;
+  }
+}
+.is-done .cr-lane {
+  transform: translateX(100%);
+}
+.is-done .cr-traveler {
+  border-color: var(--ok);
+  color: var(--ok);
+}
+@media (prefers-reduced-motion: reduce) {
+  .cr-stop.is-target .cr-badge::after,
+  .is-pickup .cr-traveler {
+    animation: none;
+  }
+  /* Mouvement réduit : le coursier est posé au milieu de la route. */
+  .is-dropoff .cr-lane {
+    animation: none;
+    transform: translateX(50%);
+  }
+}
