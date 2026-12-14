@@ -100,6 +100,8 @@ export function useDeliveryCode(requestId: string | undefined, enabled: boolean)
 // ── Boutiquier ───────────────────────────────────────────────────────────
 
 const OPEN: PartRequest['status'][] = ['envoyee', 'offres_recues']
+/** Une demande sans réponse expire au bout de 20 min (REQUEST_EXPIRY_MINUTES côté serveur). */
+export const REQUEST_TTL_MIN = 20
 
 /**
  * Demandes ouvertes des marques vendues (+ « autre »). Une requête `==` par marque :
@@ -135,7 +137,15 @@ export function useSellerInbox(brands: string[] | undefined): { requests: PartRe
     .flat()
     .sort((a, b) => (b.createdAt?.toMillis() ?? Number.MAX_SAFE_INTEGER) - (a.createdAt?.toMillis() ?? Number.MAX_SAFE_INTEGER))
   const isNew = useCallback((id: string) => !baseline.current.ids.has(id), [])
-  return { requests, ready: Object.keys(lists).length > 0, isNew }
+  // Seulement les dernières demandes : au-delà de 20 min elles quittent l'accueil (le serveur les expire ;
+  // elles restent dans l'historique). Une demande prise par une autre boutique sort déjà de la liste (statut).
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 30_000)
+    return () => clearInterval(t)
+  }, [])
+  const recent = requests.filter((r) => !r.createdAt || now - r.createdAt.toMillis() < REQUEST_TTL_MIN * 60_000)
+  return { requests: recent, ready: Object.keys(lists).length > 0, isNew }
 }
 
 /** Mes offres acceptées : pièces à préparer pour le coursier. */

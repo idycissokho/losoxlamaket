@@ -1,18 +1,14 @@
-// Accueil réparateur : carte du jour comme Wave (payé aujourd'hui), demandes en cours avec leur étape,
-// l'arène (Demander au centre, marques autour, les plus demandées d'abord), raccourcis ronds Photo et
-// Historique, puis Récent.
+// Accueil réparateur, simple comme Wave : carte du jour (payé aujourd'hui), un seul gros bouton
+// « Commander » (il ouvre l'arène des marques), demandes en cours avec leur étape, Photo et Historique, Récent.
 import { motion } from 'motion/react'
-import { Link, useNavigate } from 'react-router'
+import { Link } from 'react-router'
 import type { ReactNode } from 'react'
 import { useSession } from '../../app/session'
 import { p } from '../../lib/phrases'
-import { useBrands } from '../../lib/catalog'
 import { isToday } from '../../lib/courses'
 import { ACTIVE, useMyRequests } from '../../lib/requests'
 import { Header } from '../../components/Header'
-import { Circle } from '../../components/Circle'
 import { AudioHint } from '../../components/AudioHint'
-import { BrandBadge } from '../../components/BrandBadge'
 import { NotifyButton } from '../../components/NotifyButton'
 import { IconBolt, IconCamera, IconCheck, IconHistory, IconHourglass, IconPhone } from '../../components/icons'
 import { listItem, spring } from '../../motion/variants'
@@ -21,19 +17,12 @@ import { Section } from '../../components/home/Section'
 import { RequestRow } from '../../components/home/Rows'
 
 export function RepairerHome() {
-  const nav = useNavigate()
   const { user } = useSession()
-  const { brands } = useBrands()
   const { requests } = useMyRequests(user?.uid)
   const active = requests.filter((r) => ACTIVE.includes(r.status))
   const recent = requests.filter((r) => !ACTIVE.includes(r.status)).slice(0, 3)
   const doneToday = requests.filter((r) => (r.status === 'livree' || r.status === 'cloturee') && isToday(r.updatedAt))
   const paid = doneToday.reduce((s, r) => s + (r.amountToCollect ?? 0), 0)
-
-  // Les marques que je demande le plus d'abord (comme les contacts favoris de Wave).
-  const uses = new Map<string, number>()
-  requests.forEach((r) => uses.set(r.brandId, (uses.get(r.brandId) ?? 0) + 1))
-  const myBrands = [...brands].sort((a, b) => (uses.get(b.id) ?? 0) - (uses.get(a.id) ?? 0)).slice(0, 10)
 
   return (
     <>
@@ -51,6 +40,20 @@ export function RepairerHome() {
           voice={[p('depense_jour'), { amount: paid }]}
         />
 
+        {/* Un seul gros bouton : toucher « Commander » ouvre l'arène des marques (§7.2). */}
+        <div className="order-row">
+          <motion.div className="order-tap" whileTap={{ scale: 0.95 }} transition={spring}>
+            <Link to="/demande" className="order-btn">
+              <span className="order-icon" aria-hidden="true">
+                <IconPhone size={34} />
+                <IconBolt size={18} className="order-bolt" />
+              </span>
+              Commander
+            </Link>
+          </motion.div>
+          <AudioHint segments={[p('demander')]} auto={false} />
+        </div>
+
         {active.length > 0 && (
           <Section icon={<IconHourglass size={26} />} title="En cours" count={active.length} tone="move" voice={[p('en_cours')]}>
             <ul className="tx-list">
@@ -62,35 +65,6 @@ export function RepairerHome() {
             </ul>
           </Section>
         )}
-
-        {/* L'arène (§7.2) : Demander au centre, mes marques autour (les plus demandées d'abord). */}
-        <div className="step-head">
-          <h2 className="title">Demander</h2>
-          <AudioHint segments={[p('demander')]} />
-        </div>
-        <Circle
-          progress={0}
-          center={
-            <motion.button
-              type="button"
-              className="center-btn"
-              whileTap={{ scale: 0.94 }}
-              transition={spring}
-              onClick={() => nav('/demande')}
-            >
-              <span className="halo" />
-              <span className="center-icon">
-                <IconPhone size={40} />
-                <IconBolt size={22} className="center-bolt" />
-              </span>
-              Demander
-            </motion.button>
-          }
-          items={myBrands.map((b) => ({
-            id: b.id,
-            node: <BrandBadge brand={b} size={64} onClick={() => nav(`/demande?brandId=${b.id}`)} />,
-          }))}
-        />
 
         <nav className="quick-actions is-two" aria-label="Actions">
           <QuickAction to="/identifier" label="Photo" voice="identifier">

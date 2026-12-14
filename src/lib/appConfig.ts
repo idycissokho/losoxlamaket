@@ -14,17 +14,17 @@ export async function autoApproveCouriers(): Promise<boolean> {
   }
 }
 
-/** Frais de course (config/app.courseFee, 500 F par défaut), lus une fois par session. */
+/** Frais de course (config/app.courseFee, 200 F par défaut), lus une fois par session. */
 let feeCache: Promise<number> | null = null
 export function courseFee(): Promise<number> {
   feeCache ??= getDoc(doc(db, 'config', 'app'))
-    .then((snap) => Number(snap.get('courseFee') ?? 500))
-    .catch(() => 500)
+    .then((snap) => Number(snap.get('courseFee') ?? 200))
+    .catch(() => 200)
   return feeCache
 }
 
 export function useCourseFee(): number {
-  const [fee, setFee] = useState(500)
+  const [fee, setFee] = useState(200)
   useEffect(() => {
     let live = true
     void courseFee().then((f) => live && setFee(f))

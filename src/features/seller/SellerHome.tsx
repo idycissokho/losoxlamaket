@@ -1,6 +1,6 @@
 // Tableau de bord boutiquier en temps réel (CLAUDE.md §5.1) : alarme à chaque nouvelle demande,
 // réponse Disponible + prix + qualité ou Pas en stock, pièces à préparer.
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { useSession } from '../../app/session'
 import { announce, type Segment } from '../../lib/audio'
@@ -44,6 +44,12 @@ export function SellerHome() {
   const { value: sales } = useMyCourses('sellerUid', user?.uid)
   const soldToday = sales.filter((c) => isToday(c.createdAt))
   const recent = sales.filter((c) => c.status === 'livree' || c.status === 'cloturee').slice(0, 3)
+  // Ma réponse à chaque demande (remontée par les cartes) : sans réponse d'abord, « Pas en stock » retiré.
+  const [answers, setAnswers] = useState<Record<string, 'none' | 'priced' | 'no'>>({})
+  const onAnswer = useCallback((id: string, a: 'none' | 'priced' | 'no') => setAnswers((s) => (s[id] === a ? s : { ...s, [id]: a })), [])
+  const rank = (id: string) => (answers[id] === 'priced' ? 1 : 0)
+  const inbox = requests.filter((r) => answers[r.id] !== 'no').sort((a, b) => rank(a.id) - rank(b.id))
+  const toAnswer = inbox.filter((r) => rank(r.id) === 0).length
 
   // Nouvelles demandes (pas celles déjà là au chargement) : alarme, puis annonce wolof, halo pulsé.
   // Appli en arrière-plan : notification du téléphone en plus (même tag que le push, pas de doublon).
@@ -119,15 +125,7 @@ export function SellerHome() {
         />
         <AlarmGate />
 
-        {accepted.length > 0 && (
-          <Section icon={<IconCheck size={26} />} title="En cours" count={accepted.length} tone="ok" voice={[p('prepare')]}>
-            {accepted.map((r) => (
-              <PrepareCard key={r.id} request={r} partPhoto={partPhoto(r.partId)} />
-            ))}
-          </Section>
-        )}
-
-        <Section icon={<IconBell size={26} />} title="Demandes" count={requests.length} voice={[p('demandes_recues')]}>
+        <Section icon={<IconBell size={26} />} title="Demandes" count={toAnswer} voice={[p('demandes_recues')]}>
           {offline && user && profile ? (
             <div className="card empty-state offline-card">
               <span className="online-dot" aria-hidden="true" />
@@ -151,7 +149,7 @@ export function SellerHome() {
               <span />
               <span />
             </div>
-          ) : requests.length === 0 ? (
+          ) : inbox.length === 0 ? (
             <div className="card empty-state">
               <motion.span animate={{ rotate: [0, 180, 180, 360] }} transition={{ repeat: Infinity, duration: 2.4 }}>
                 <IconHourglass size={44} style={{ color: 'var(--wait)' }} />
@@ -161,7 +159,7 @@ export function SellerHome() {
           ) : (
             <ul className="inbox">
               <AnimatePresence initial={false}>
-                {requests.map((r) => (
+                {inbox.map((r) => (
                   <motion.li
                     key={r.id}
                     layout
@@ -174,13 +172,21 @@ export function SellerHome() {
                     }
                     exit="exit"
                   >
-                    <InboxCard request={r} fresh={fresh.has(r.id)} partPhoto={partPhoto(r.partId)} />
+                    <InboxCard request={r} fresh={fresh.has(r.id)} partPhoto={partPhoto(r.partId)} onAnswer={onAnswer} />
                   </motion.li>
                 ))}
               </AnimatePresence>
             </ul>
           )}
         </Section>
+
+        {accepted.length > 0 && (
+          <Section icon={<IconCheck size={26} />} title="En cours" count={accepted.length} tone="ok" voice={[p('prepare')]}>
+            {accepted.map((r) => (
+              <PrepareCard key={r.id} request={r} partPhoto={partPhoto(r.partId)} />
+            ))}
+          </Section>
+        )}
 
         {recent.length > 0 && (
           <Section icon={<IconHistory size={26} />} title="Récent" voice={[p('recent')]} more="/historique">
@@ -198,9 +204,23 @@ export function SellerHome() {
   )
 }
 
-function InboxCard({ request: r, fresh, partPhoto }: { request: PartRequest; fresh: boolean; partPhoto?: string | null }) {
+function InboxCard({
+  request: r,
+  fresh,
+  partPhoto,
+  onAnswer,
+}: {
+  request: PartRequest
+  fresh: boolean
+  partPhoto?: string | null
+  onAnswer: (id: string, a: 'none' | 'priced' | 'no') => void
+}) {
   const { user, profile } = useSession()
   const myOffer = useMyOffer(r.id, user?.uid)
+  const answer = myOffer === undefined ? null : !myOffer ? 'none' : myOffer.available ? 'priced' : 'no'
+  useEffect(() => {
+    if (answer) onAnswer(r.id, answer)
+  }, [answer, r.id, onAnswer])
   const [sheet, setSheet] = useState(false)
   const [busy, setBusy] = useState(false)
 

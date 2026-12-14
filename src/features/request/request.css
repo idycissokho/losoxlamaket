@@ -225,54 +225,15 @@
 .offer-card.is-unavailable {
   opacity: 0.7;
 }
-.offer-seller {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
 .offer-price {
   font-size: 32px;
   font-weight: 900;
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
-.offer-breakdown {
-  grid-column: 1 / -1;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-  padding: 6px 10px;
-  border-radius: var(--radius);
-  background: var(--gold-soft);
-  font-weight: 800;
-  font-size: 17px;
-  font-variant-numeric: tabular-nums;
-}
-.offer-breakdown.is-courier {
-  border: 2px solid var(--move);
-}
-.offer-breakdown.is-seller {
-  border: 2px solid var(--ok);
-}
-.bd-item {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-}
-.bd-op {
-  color: var(--gold-deep);
-}
 .offer-price small,
 .amount small {
   font-size: 18px;
-  color: var(--gold-deep);
-}
-.quality-badge {
-  font-weight: 800;
-  color: var(--ink-soft);
-}
-.quality-badge.is-original {
   color: var(--gold-deep);
 }
 .offer-buttons {
@@ -751,4 +712,151 @@
 .pay-amount small {
   font-size: 18px;
   color: var(--gold-deep);
+}
+
+/* Offre = récapitulatif de paiement façon Wave : à qui, lignes, total, gros bouton. */
+.offer-card.receipt {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  align-items: stretch;
+}
+.rc-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.rc-avatar {
+  flex: none;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--white);
+  border: 3px solid var(--ok);
+  color: var(--ok);
+}
+.rc-who {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.rc-name {
+  font-size: 20px;
+  text-transform: capitalize;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rc-place {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--gold-deep);
+  font-weight: 700;
+}
+.rc-place b {
+  font-size: 22px;
+  color: var(--ink);
+}
+.rc-best {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 2px solid var(--ok);
+  color: var(--ink);
+  font-weight: 800;
+  font-size: 14px;
+}
+.rc-best svg {
+  color: var(--ok);
+}
+.rc-lines {
+  margin: 0;
+  padding: 4px 12px;
+  border-radius: var(--radius);
+  background: var(--gold-soft);
+}
+.rc-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 48px;
+  border-bottom: 2px dashed var(--gold-light);
+}
+.rc-line dt {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-weight: 700;
+}
+.rc-line dd {
+  margin: 0;
+  font-weight: 900;
+  font-size: 19px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.rc-line dd.is-free {
+  color: var(--ok);
+}
+.rc-ico {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--white);
+  color: var(--gold-accent);
+}
+.rc-ico.is-ok {
+  color: var(--ok);
+}
+.rc-ico.is-move {
+  color: var(--move);
+}
+.rc-quality {
+  font-size: 14px;
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--white);
+  color: var(--ink-soft);
+}
+.rc-quality.is-original {
+  color: var(--gold-deep);
+}
+.rc-total {
+  border-bottom: 0;
+  min-height: 60px;
+}
+.rc-total dt {
+  font-size: 19px;
+  font-weight: 900;
+}
+.rc-total dd {
+  font-size: 32px;
+  color: var(--ok);
+}
+.rc-total dd small {
+  font-size: 18px;
+  color: var(--gold-deep);
+}
+.receipt .offer-buttons {
+  justify-content: stretch;
+}
+.receipt .accept-btn {
+  flex: 1;
+  min-height: 60px;
+  font-size: 20px;
+}
+.receipt.is-unavailable .offer-pill {
+  flex: none;
 }
