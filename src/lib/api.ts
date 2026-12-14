@@ -26,7 +26,8 @@ export async function callApi<I, O>(name: string, data: I, opts: { timeoutMs?: n
       method: 'POST',
       headers: { 'Content-Type': 'application/json', ...(await authHeader()) },
       body: JSON.stringify({ data }),
-      signal: AbortSignal.timeout(opts.timeoutMs ?? 20_000),
+      // L'hébergement gratuit endort l'API : le premier appel peut prendre ~60 s.
+      signal: AbortSignal.timeout(opts.timeoutMs ?? 75_000),
     })
   } catch (e) {
     throw new FirebaseError('functions/unavailable', e instanceof Error ? e.message : 'Réseau indisponible')
@@ -58,9 +59,19 @@ export function mediaUrl(path: string): string {
 
 /** Prévient le serveur d'un document écrit par l'appli (remplace les déclencheurs Firestore).
  *  Sans réseau, la tâche planifiée et l'acceptation d'offre rattrapent l'essentiel : on n'échoue pas. */
-export function notifyServer(name: 'requestCreated' | 'offerCreated', data: Record<string, string>): Promise<void> {
-  return callApi(name, data).then(
-    () => undefined,
-    (e) => console.warn(`[api] ${name}`, e),
-  )
+export async function notifyServer(name: 'requestCreated' | 'offerCreated', data: Record<string, string>): Promise<void> {
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      await callApi(name, data, { timeoutMs: 90_000 })
+      return
+    } catch (e) {
+      console.warn(`[api] ${name} (essai ${attempt + 1})`, e)
+      await new Promise((r) => setTimeout(r, 3000 * (attempt + 1)))
+    }
+  }
+}
+
+/** Réveille l'API dès l'ouverture de l'appli, pendant que l'utilisateur regarde l'écran. */
+export function wakeApi(): void {
+  void fetch(`${API_URL}/healthz`, { cache: 'no-store' }).catch(() => {})
 }

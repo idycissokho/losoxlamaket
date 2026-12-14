@@ -1,3 +1,21 @@
+/* ── Bandeau « Installer » (un seul toucher, sous l'en-tête) ── */
+.install-banner {
+  grid-column: 1 / -1;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-top: 8px;
+}
+.install-banner-go {
+  flex: 1;
+  min-height: 56px;
+  gap: 10px;
+  font-size: 1.1rem;
+}
+.install-banner-hide {
+  flex: none;
+}
+
 /* ── En-tête ─────────────────────────────────────────────── */
 .app-header {
   position: sticky;
