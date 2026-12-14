@@ -1230,3 +1230,141 @@
 .tx-amount.is-out {
   color: var(--ink);
 }
+
+/* Raccourcis ronds de l'accueil réparateur, comme Wave : gros rond + mot dessous. */
+.quick-actions {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  padding: 4px 0;
+}
+.qa {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+.qa-btn {
+  position: relative;
+  width: 76px;
+  height: 76px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--gold-soft);
+  border: 3px solid var(--gold-light);
+  color: var(--gold-accent);
+}
+.qa-btn.is-main {
+  width: 88px;
+  height: 88px;
+  margin-top: -6px;
+  background: var(--gold);
+  border-color: var(--gold);
+  color: var(--on-gold);
+}
+.qa-bolt {
+  position: absolute;
+  right: 20px;
+  top: 18px;
+  color: var(--white);
+}
+.qa-halo {
+  position: absolute;
+  inset: -8px;
+  border-radius: 50%;
+  border: 3px solid var(--gold-light);
+  animation: qa-breathe 2.4s ease-in-out infinite;
+  pointer-events: none;
+}
+@keyframes qa-breathe {
+  0%,
+  100% {
+    transform: scale(0.94);
+    opacity: 0.4;
+  }
+  50% {
+    transform: scale(1.06);
+    opacity: 1;
+  }
+}
+.qa-label {
+  font-weight: 900;
+  font-size: 17px;
+}
+
+/* Mes marques : rangée qui défile, comme les contacts favoris. */
+.fav-brands {
+  list-style: none;
+  margin: 0;
+  padding: 4px 2px 8px;
+  display: flex;
+  gap: 14px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+}
+.fav-brands li {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  scroll-snap-align: start;
+}
+.fav-name {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--gold-deep);
+}
+
+/* Étapes d'une demande en cours : 4 icônes reliées. */
+.tx-row.has-steps {
+  flex-wrap: wrap;
+}
+.req-steps {
+  flex-basis: 100%;
+  display: flex;
+  align-items: center;
+  padding-left: 60px;
+}
+.req-step {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  color: var(--gold-accent);
+}
+.req-step:not(.is-done):not(.is-now) svg {
+  opacity: 0.45;
+}
+.req-step::after {
+  content: '';
+  flex: 1;
+  height: 3px;
+  margin: 0 4px;
+  border-radius: 2px;
+  background: var(--gold-light);
+}
+.req-step:last-child {
+  flex: none;
+}
+.req-step:last-child::after {
+  display: none;
+}
+.req-step.is-done {
+  color: var(--ok);
+}
+.req-step.is-done::after {
+  background: var(--ok);
+}
+.req-step.is-now {
+  color: var(--move);
+}
+.req-step.is-now svg {
+  animation: qa-breathe 1.6s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .qa-halo,
+  .req-step.is-now svg {
+    animation: none;
+  }
+}
