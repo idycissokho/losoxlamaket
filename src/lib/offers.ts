@@ -2,10 +2,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { collection, doc, getDoc, onSnapshot, query, serverTimestamp, setDoc, where, type Timestamp } from 'firebase/firestore'
 import { callable, notifyServer, uploadMedia } from './api'
-import { db } from './firebase'
+import { auth, db } from './firebase'
 import type { Recording } from './recorder'
 import type { PartRequest } from './requests'
 import { listenWithRetry } from './listen'
+import { useHidden } from './hidden'
 
 export type Quality = 'original' | 'copie'
 /** Qui apporte la pièce, choisi par le boutiquier avec son prix. */
@@ -100,8 +101,9 @@ export function useDeliveryCode(requestId: string | undefined, enabled: boolean)
 // ── Boutiquier ───────────────────────────────────────────────────────────
 
 const OPEN: PartRequest['status'][] = ['envoyee', 'offres_recues']
-/** Une demande sans réponse expire au bout de 20 min (REQUEST_EXPIRY_MINUTES côté serveur). */
-export const REQUEST_TTL_MIN = 20
+/** Une demande reste 3 min sur l'accueil des boutiquiers (décision du porteur, déc. 2026) ; sans aucune offre,
+ *  le serveur la passe « expiree » au même délai (REQUEST_EXPIRY_MINUTES). */
+export const REQUEST_TTL_MIN = 3
 
 /**
  * Demandes ouvertes des marques vendues (+ « autre »). Une requête `==` par marque :
@@ -137,14 +139,15 @@ export function useSellerInbox(brands: string[] | undefined): { requests: PartRe
     .flat()
     .sort((a, b) => (b.createdAt?.toMillis() ?? Number.MAX_SAFE_INTEGER) - (a.createdAt?.toMillis() ?? Number.MAX_SAFE_INTEGER))
   const isNew = useCallback((id: string) => !baseline.current.ids.has(id), [])
-  // Seulement les dernières demandes : au-delà de 20 min elles quittent l'accueil (le serveur les expire ;
+  // Seulement les dernières demandes : au-delà de 3 min elles quittent l'accueil (le serveur les expire ;
   // elles restent dans l'historique). Une demande prise par une autre boutique sort déjà de la liste (statut).
   const [now, setNow] = useState(() => Date.now())
   useEffect(() => {
-    const t = setInterval(() => setNow(Date.now()), 30_000)
+    const t = setInterval(() => setNow(Date.now()), 5_000)
     return () => clearInterval(t)
   }, [])
-  const recent = requests.filter((r) => !r.createdAt || now - r.createdAt.toMillis() < REQUEST_TTL_MIN * 60_000)
+  const hidden = useHidden(auth.currentUser?.uid)
+  const recent = requests.filter((r) => !hidden.has(r.id) && (!r.createdAt || now - r.createdAt.toMillis() < REQUEST_TTL_MIN * 60_000))
   return { requests: recent, ready: Object.keys(lists).length > 0, isNew }
 }
 

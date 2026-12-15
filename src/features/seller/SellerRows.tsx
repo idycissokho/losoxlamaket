@@ -8,7 +8,10 @@ import { REQUEST_TTL_MIN, useMyOffer } from '../../lib/offers'
 import { PART_LABELS } from '../../lib/parts'
 import type { PartRequest } from '../../lib/requests'
 import { PartIcon } from '../../components/PartIcon'
-import { IconBell, IconHourglass, IconPlace, IconRepairer } from '../../components/icons'
+import { IconBell, IconHourglass, IconPlace, IconRepairer, IconTrash } from '../../components/icons'
+import { RowMenu, type RowAction } from '../../components/RowMenu'
+import { hideItem } from '../../lib/hidden'
+import { playSound } from '../../lib/sounds'
 
 export type Answer = 'none' | 'priced' | 'no'
 
@@ -27,8 +30,22 @@ export function SellerRequestRow({
   useEffect(() => {
     if (answer) onAnswer(r.id, answer)
   }, [answer, r.id, onAnswer])
+  // Menu ⋯ « Supprimer » : la demande quitte mon accueil (les autres boutiques la voient toujours).
+  const del: RowAction[] = user
+    ? [
+        {
+          label: 'Supprimer',
+          danger: true,
+          icon: <IconTrash size={20} />,
+          run: async () => {
+            await hideItem(user.uid, r.id, 'request')
+            void playSound('tap')
+          },
+        },
+      ]
+    : []
   // Pas encore répondu : grande carte d'alerte, bien visible (décision du porteur, déc. 2026).
-  if (answer === 'none') return <NewRequestCard request={r} fresh={fresh} />
+  if (answer === 'none') return <NewRequestCard request={r} fresh={fresh} menu={del} />
   return (
     <Link to={`/vente/${r.id}`} className={`tx-row${fresh ? ' alarm-pulse' : ''}`}>
       <span className="tx-icon">
@@ -45,8 +62,11 @@ export function SellerRequestRow({
         {myOffer?.available ? (
           <>
             <b className="tx-amount">{(myOffer.price ?? 0).toLocaleString('fr-FR')} F</b>
-            <span className="row-pill is-wait">
-              <IconHourglass size={18} /> Attente
+            <span className="tx-pill-row">
+              <span className="row-pill is-wait">
+                <IconHourglass size={18} /> Attente
+              </span>
+              <RowMenu actions={del} />
             </span>
           </>
         ) : (
@@ -63,7 +83,7 @@ const QUALITY_LABEL: Record<string, string> = { original: 'Original', copie: 'Co
 
 /** Demande sans réponse : bandeau « Nouvelle demande » (cloche qui bouge), pièce en grand, réparateur + place,
  *  barre de temps qui se vide en 20 min (la demande quitte ensuite l'accueil), bouton « Répondre ». */
-function NewRequestCard({ request: r, fresh }: { request: PartRequest; fresh: boolean }) {
+function NewRequestCard({ request: r, fresh, menu }: { request: PartRequest; fresh: boolean; menu: RowAction[] }) {
   const age = r.createdAt ? Math.max(0, (Date.now() - r.createdAt.toMillis()) / 1000) : 0
   return (
     <Link
@@ -75,14 +95,17 @@ function NewRequestCard({ request: r, fresh }: { request: PartRequest; fresh: bo
         <span className="nr-tag">
           <IconBell size={18} className="nr-bell" /> Nouvelle demande
         </span>
-        <span className="nr-time">{fmtTime(r.createdAt, false)}</span>
+        <span className="nr-head-side">
+          <span className="nr-time">{fmtTime(r.createdAt, false)}</span>
+          <RowMenu actions={menu} />
+        </span>
       </span>
       <span className="oc-timer nr-timer" aria-hidden="true">
         <span style={{ animationDuration: `${REQUEST_TTL_MIN * 60}s`, animationDelay: `-${age}s` }} />
       </span>
       <span className="nr-body">
         <span className="nr-part">
-          <PartIcon part={r.partId} size={40} />
+          <PartIcon part={r.partId} size={32} />
         </span>
         <span className="nr-what">
           <b>{r.modelName}</b>

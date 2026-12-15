@@ -5,6 +5,7 @@ import { callable, notifyServer } from './api'
 import { db } from './firebase'
 import type { UserProfile } from './types'
 import { listenWithRetry } from './listen'
+import { useHidden } from './hidden'
 
 // a_choisir : le boutiquier choisit « Je livre » ou « Coursier » (sans choix sous 60 s, les coursiers sont alertés).
 export type CourseStatus = 'a_choisir' | 'ouverte' | 'sans_coursier' | 'prise' | 'piece_recuperee' | 'livree' | 'cloturee'
@@ -161,7 +162,8 @@ export function useMyActiveCourses(uid: string | undefined) {
 
 /** Historique d'un acteur : ses courses (vendues, achetées ou livrées), les plus récentes d'abord. */
 export function useMyCourses(field: 'sellerUid' | 'repairerUid' | 'courierUid', uid: string | undefined) {
-  return useLive<Course[]>(
+  const hidden = useHidden(uid)
+  const live = useLive<Course[]>(
     uid ? `mine:${field}:${uid}` : null,
     (set) =>
       listenWithRetry(
@@ -171,6 +173,8 @@ export function useMyCourses(field: 'sellerUid' | 'repairerUid' | 'courierUid', 
       ),
     [],
   )
+  // Lignes « supprimées » (menu ⋯) : retirées de ses écrans.
+  return hidden.size ? { ...live, value: live.value.filter((c) => !hidden.has(c.id)) } : live
 }
 
 export function useUser(uid: string | null | undefined) {

@@ -8,7 +8,7 @@ import { acceptOffer, offerTotal, useDeliveryCode, useOffers, type Offer } from 
 import { useCourseFee } from '../../lib/appConfig'
 import { PART_LABELS } from '../../lib/parts'
 import { p } from '../../lib/phrases'
-import { CANCELLABLE, cancelRequest, useRequest, type PartRequest, type RequestStatus } from '../../lib/requests'
+import { CANCELLABLE, cancelRequest, useRequest, type PartRequest, type RequestStatus, useExpireWatch } from '../../lib/requests'
 import { playSound } from '../../lib/sounds'
 import { AudioHint } from '../../components/AudioHint'
 import { DeliveryCode } from '../../components/DeliveryCode'
@@ -46,6 +46,7 @@ export function RequestDetail() {
   const { id } = useParams()
   const { user } = useSession()
   const { request, loading } = useRequest(id)
+  useExpireWatch(request ? [request] : [])
   const isOwner = !!request && request.repairerUid === user?.uid
   const offers = useOffers(isOwner ? id : undefined)
   const fee = useCourseFee()
