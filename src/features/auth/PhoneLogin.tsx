@@ -82,7 +82,7 @@ export function PhoneLogin() {
 
   return (
     <>
-      <Header back="/" profile={false} />
+      <Header back="/" />
       <div id={`recaptcha-${captchaKey}`} key={captchaKey} />
       <AnimatePresence mode="wait">
         {step === 'phone' ? (

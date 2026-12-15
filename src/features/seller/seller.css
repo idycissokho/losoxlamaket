@@ -206,8 +206,10 @@
   gap: 12px;
 }
 .offer-send {
-  width: 88px;
-  min-height: 72px;
+  flex: 1;
+  min-height: 60px;
+  gap: 8px;
+  font-size: 17px;
 }
 .prepare-card {
   flex-direction: column;

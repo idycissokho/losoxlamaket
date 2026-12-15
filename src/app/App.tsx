@@ -25,6 +25,7 @@ import { VoiceAdmin } from '../features/admin/VoiceAdmin'
 import { StatsPage } from '../features/admin/StatsPage'
 import { CatalogAdmin } from '../features/admin/CatalogAdmin'
 import { HistoryPage } from '../features/history/HistoryPage'
+import { Toast } from '../components/Toast'
 import { CourseDetail } from '../features/history/CourseDetail'
 
 export default function App() {
@@ -35,6 +36,7 @@ export default function App() {
       <BrowserRouter>
         <AnimatePresence mode="wait">{splash ? <Splash key="splash" onDone={done} /> : <AppRoutes key="app" />}</AnimatePresence>
         <TabBar />
+        <Toast />
       </BrowserRouter>
     </SessionProvider>
   )

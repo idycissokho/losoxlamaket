@@ -5,6 +5,7 @@
 import { PHRASES, type PhraseKey } from './phrases'
 import { playSound, type SoundName } from './sounds'
 import { mediaUrl } from './api'
+import { VOICE_ENABLED } from './features'
 
 export type Segment =
   | PhraseKey
@@ -43,6 +44,14 @@ function emitSubtitle(s: Subtitle | null) {
 }
 export function currentSubtitle(): Subtitle | null {
   return current?.sub ?? null
+}
+
+// ── Bulle d'erreur (voix retirée : le texte remplace la phrase) ───────
+type ToastListener = (text: string) => void
+const toastListeners = new Set<ToastListener>()
+export function onToast(fn: ToastListener): () => void {
+  toastListeners.add(fn)
+  return () => toastListeners.delete(fn)
 }
 
 // ── Lecture en cours (pour animer le bouton haut-parleur) ───────────────
@@ -128,6 +137,13 @@ export async function announce(segments: Segment[], opts: { alarm?: SoundName; s
   const gen = generation
   current = { sub: subtitleOf(segments), segments }
   emitSubtitle(current.sub)
+  if (!VOICE_ENABLED) {
+    // Voix retirée de cette version : l'alarme seule, et le texte d'une erreur en bulle.
+    const text = current.sub.fr
+    if (opts.alarm === 'error') toastListeners.forEach((fn) => fn(text))
+    if (opts.alarm) await playSound(opts.alarm)
+    return
+  }
   if (opts.alarm) await playSound(opts.alarm)
   if (gen !== generation || opts.silent || !(opts.force || isVoiceOn())) return
   emitPlaying(true)

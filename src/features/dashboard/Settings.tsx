@@ -5,6 +5,7 @@ import { Link } from 'react-router'
 import { doc, onSnapshot, serverTimestamp, setDoc } from 'firebase/firestore'
 import { db } from '../../lib/firebase'
 import { playSound } from '../../lib/sounds'
+import { VOICE_ENABLED } from '../../lib/features'
 import { PageHead } from './Dashboard'
 
 interface Config {
@@ -95,9 +96,11 @@ export function Settings() {
           />
           <h2>Contenu</h2>
           <div className="db-links">
-            <Link to="/admin/voix" className="db-btn">
-              Voix wolof
-            </Link>
+            {VOICE_ENABLED && (
+              <Link to="/admin/voix" className="db-btn">
+                Voix wolof
+              </Link>
+            )}
             <Link to="/admin/catalogue" className="db-btn">
               Catalogue
             </Link>

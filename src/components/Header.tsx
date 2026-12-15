@@ -1,18 +1,13 @@
-// En-tête blanc souligné d'or : retour, logo calé à gauche, roue « Réglages » (état en ligne), profil.
-import { useEffect, useRef, useState } from 'react'
-import { Link, useNavigate } from 'react-router'
-import { useSession } from '../app/session'
-import { isVoiceOn, setVoiceOn } from '../lib/audio'
+// En-tête blanc souligné d'or : retour, logo calé à gauche, roue « Réglages » (rôle, état en ligne, profil).
+import { useEffect, useRef } from 'react'
+import { useNavigate } from 'react-router'
 import { InstallBanner } from './InstallBanner'
-import { IconBack, IconBell, IconUser } from './icons'
+import { IconBack } from './icons'
 import { Logo } from './Logo'
-import { RoleDot } from './RoleBadge'
-import { ROLE_META } from './roleMeta'
 import { SettingsButton } from './SettingsButton'
 
-export function Header({ back, profile = true }: { back?: boolean | string; profile?: boolean }) {
+export function Header({ back }: { back?: boolean | string }) {
   const nav = useNavigate()
-  const { profile: me } = useSession()
   const ref = useRef<HTMLElement>(null)
   // Hauteur réelle de l'en-tête (avec ou sans bandeau « Installer ») → --header-h pour .screen.
   useEffect(() => {
@@ -42,41 +37,11 @@ export function Header({ back, profile = true }: { back?: boolean | string; prof
       </div>
       <Logo size={32} withName />
       <div className="app-header-side app-header-right">
-        {/* Roue « Réglages » à la place de « En ligne » (décision du porteur, déc. 2026) : en ligne, alarme,
-            notifications, voix, installer ; le point sur la roue garde l'état en ligne visible. */}
+        {/* Roue « Réglages » (décision du porteur, déc. 2026) : remplace « En ligne » et le rond du profil.
+            Bordure à la couleur du rôle, point d'état en ligne ; la feuille mène au profil. */}
         <SettingsButton />
-        {profile && (
-          // Le rôle reste visible sur chaque écran : rond de couleur + icône du métier.
-          <Link
-            to="/profil"
-            className="btn btn-icon header-role"
-            aria-label={me ? `Profil : ${ROLE_META[me.role].label}` : 'Profil'}
-            style={me ? { borderColor: ROLE_META[me.role].color } : undefined}
-          >
-            {me ? <RoleDot role={me.role} size={38} /> : <IconUser />}
-          </Link>
-        )}
       </div>
       <InstallBanner />
     </header>
-  )
-}
-
-export function VoiceToggle({ wide }: { wide?: boolean }) {
-  const [voice, setVoice] = useState(isVoiceOn())
-  return (
-    <button
-      type="button"
-      className={wide ? 'btn btn-wide' : 'btn btn-icon'}
-      aria-pressed={voice}
-      aria-label="Voix"
-      onClick={() => {
-        setVoiceOn(!voice)
-        setVoice(!voice)
-      }}
-    >
-      <IconBell className={voice ? 'gold-text' : undefined} />
-      {wide && (voice ? 'Voix wolof' : 'Voix coupée')}
-    </button>
   )
 }

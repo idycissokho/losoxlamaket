@@ -229,3 +229,9 @@ export const IconMobilePay = (p: P) => (
     <path d="M17 9.5a3.5 3.5 0 0 1 0 5M19.5 7.5a6.5 6.5 0 0 1 0 9" />
   </Svg>
 )
+/** Flèche « ouvrir » (›). */
+export const IconChevron = (p: P) => (
+  <Svg {...p}>
+    <path d="m9 5 7 7-7 7" />
+  </Svg>
+)

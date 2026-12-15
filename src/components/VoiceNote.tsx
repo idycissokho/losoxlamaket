@@ -3,11 +3,19 @@ import { useRef, useState } from 'react'
 import { motion } from 'motion/react'
 import { startRecording, type ActiveRecording, type Recording } from '../lib/recorder'
 import { playSound } from '../lib/sounds'
+import { VOICE_ENABLED } from '../lib/features'
 import { IconClose, IconMic, IconPlay } from './icons'
 
 const MAX_MS = 30_000
 
-export function VoiceNote({ value, onChange }: { value: Recording | null; onChange: (r: Recording | null) => void }) {
+type Props = { value: Recording | null; onChange: (r: Recording | null) => void }
+
+/** Rien tant que la voix est retirée (VOICE_ENABLED). */
+export function VoiceNote(props: Props) {
+  return VOICE_ENABLED ? <VoiceNoteRecorder {...props} /> : null
+}
+
+function VoiceNoteRecorder({ value, onChange }: Props) {
   const [active, setActive] = useState(false)
   const [denied, setDenied] = useState(false)
   const rec = useRef<ActiveRecording | null>(null)

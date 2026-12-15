@@ -51,7 +51,14 @@ def request_created(request: Request, data: dict) -> dict:
     send_to_users(
         users_where(*filters, online_only=True),
         "newRequest",
-        {"requestId": ref.id, "partId": r.get("partId"), "modelName": r.get("modelName"), "place": r.get("repairerPlace")},
+        {
+            "requestId": ref.id,
+            "partId": r.get("partId"),
+            "modelName": r.get("modelName"),
+            "place": r.get("repairerPlace"),
+            "repairerName": r.get("repairerName"),
+            "quality": r.get("quality"),
+        },
     )
     return {"ok": True}
 
@@ -82,19 +89,27 @@ def offer_created(request: Request, data: dict) -> dict:
         if update:
             tx.update(req_ref, update)
         tx.update(offer_ref, {"serverSeen": True})
-        return o, req.get("repairerUid")
+        return o, req.to_dict()
 
     res = run(db.transaction())
     if res:
-        o, repairer = res
+        o, rq = res
         # Prix affiché au réparateur = ce qu'il paiera : pièce seule si le boutiquier apporte, + frais si coursier.
         price = o.get("price") or 0
         if o.get("delivery") == "courier":
             price = amount_to_collect(float(price), config_value("courseFee", config.DEFAULT_COURSE_FEE))
         send_to_users(
-            [repairer],
+            [rq.get("repairerUid")],
             "offer" if o.get("available") else "noStock",
-            {"requestId": request_id, "sellerName": o.get("sellerName"), "price": price, "place": o.get("sellerPlace"), "delivery": o.get("delivery")},
+            {
+                "requestId": request_id,
+                "sellerName": o.get("sellerName"),
+                "price": price,
+                "place": o.get("sellerPlace"),
+                "delivery": o.get("delivery"),
+                "partId": rq.get("partId"),
+                "modelName": rq.get("modelName"),
+            },
         )
     return {"ok": True}
 
@@ -214,6 +229,8 @@ def accept_offer(request: Request, data: dict) -> dict:
             "pickupPlace": o.get("sellerPlace"),
             "dropoffPlace": r.get("repairerPlace"),
             "sellerName": o.get("sellerName"),
+            "repairerName": r.get("repairerName"),
+            "amount": total,
         }
         return {"courseId": course_ref.id, "amountToCollect": total}, push
 
@@ -222,7 +239,7 @@ def accept_offer(request: Request, data: dict) -> dict:
     if by_seller:
         # Il l'a dit avec son prix : il apporte la pièce lui-même, aucun coursier n'est alerté.
         base = {"courseId": result["courseId"], "requestId": request_id, "partId": push["partId"], "modelName": push["modelName"]}
-        send_to_users([push["sellerUid"]], "deliverNow", {**base, "place": push["dropoffPlace"]})
+        send_to_users([push["sellerUid"]], "deliverNow", {**base, "place": push["dropoffPlace"], "repairerName": push["repairerName"]})
         send_to_users([uid], "sellerDelivering", {**base, "sellerName": push["sellerName"], "place": push["pickupPlace"], "amount": result["amountToCollect"]})
         return result
     if choice:
@@ -230,7 +247,7 @@ def accept_offer(request: Request, data: dict) -> dict:
         send_to_users(
             [push["sellerUid"]],
             "chooseDelivery",
-            {"courseId": result["courseId"], "partId": push["partId"], "modelName": push["modelName"], "noCourier": no_courier},
+            {"courseId": result["courseId"], "requestId": request_id, "partId": push["partId"], "modelName": push["modelName"], "noCourier": no_courier},
         )
     if direct:
         send_to_users(
@@ -243,6 +260,9 @@ def accept_offer(request: Request, data: dict) -> dict:
                 "dropoff": push["dropoffPlace"],
                 "partId": push["partId"],
                 "modelName": push["modelName"],
+                "sellerName": push["sellerName"],
+                "repairerName": push["repairerName"],
+                "amount": push["amount"],
             },
         )
     return result
