@@ -33,12 +33,18 @@
     opacity: 0;
   }
 }
+/* Le halo se cale sur l'élément lui-même (sans ce « relative », il prenait toute la page : grand cadre doré
+   par-dessus l'écran). :where() garde une position déjà donnée (absolute, sticky…). */
+:where(.alarm-pulse) {
+  position: relative;
+}
 .alarm-pulse::after {
   content: '';
   position: absolute;
   inset: 0;
   border-radius: inherit;
   border: 3px solid var(--gold);
+  opacity: 0; /* invisible une fois les 3 pulsations finies (sinon le cadre restait affiché) */
   animation: alarm-pulse 700ms var(--ease-out) 3;
   pointer-events: none;
 }
