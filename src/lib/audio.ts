@@ -46,14 +46,6 @@ export function currentSubtitle(): Subtitle | null {
   return current?.sub ?? null
 }
 
-// ── Bulle d'erreur (voix retirée : le texte remplace la phrase) ───────
-type ToastListener = (text: string) => void
-const toastListeners = new Set<ToastListener>()
-export function onToast(fn: ToastListener): () => void {
-  toastListeners.add(fn)
-  return () => toastListeners.delete(fn)
-}
-
 // ── Lecture en cours (pour animer le bouton haut-parleur) ───────────────
 type PlayingListener = (playing: boolean) => void
 const playingListeners = new Set<PlayingListener>()
@@ -138,9 +130,7 @@ export async function announce(segments: Segment[], opts: { alarm?: SoundName; s
   current = { sub: subtitleOf(segments), segments }
   emitSubtitle(current.sub)
   if (!VOICE_ENABLED) {
-    // Voix retirée de cette version : l'alarme seule, et le texte d'une erreur en bulle.
-    const text = current.sub.fr
-    if (opts.alarm === 'error') toastListeners.forEach((fn) => fn(text))
+    // Voix retirée de cette version : l'alarme seule.
     if (opts.alarm) await playSound(opts.alarm)
     return
   }

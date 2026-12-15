@@ -221,3 +221,16 @@ def test_admin_login_requires_listed_email_and_password():
     assert not is_admin_login({**ok, "email": "autre@mail.com"}, {"boss@mail.com"})
     assert not is_admin_login({"email": "boss@mail.com", "firebase": {"sign_in_provider": "phone"}}, {"boss@mail.com"})
     assert not is_admin_login({"firebase": {"sign_in_provider": "password"}}, {"boss@mail.com"})
+
+
+def test_pin_hash_and_verify():
+    from app.logic.pin import hash_pin, is_valid_phone, is_valid_pin, verify_pin
+
+    assert is_valid_pin("0427") and not is_valid_pin("123") and not is_valid_pin("12345") and not is_valid_pin("12a4") and not is_valid_pin(1234)
+    assert is_valid_phone("+221771234567") and not is_valid_phone("771234567") and not is_valid_phone("+22177123456")
+    stored = hash_pin("0427")
+    assert "0427" not in str(stored)  # jamais en clair
+    assert verify_pin("0427", stored)
+    assert not verify_pin("0428", stored)
+    assert not verify_pin("0427", {})
+    assert hash_pin("0427")["salt"] != stored["salt"]  # sel différent à chaque fois

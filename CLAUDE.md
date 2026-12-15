@@ -68,15 +68,17 @@ Chaque statut a **une couleur + une icône + un son** (voir §7).
 ### 5.1 MVP (pilote sur une allée)
 
 **Inscription et connexion (comme WhatsApp)**
-- [ ] **Première ouverture** : écran d'accueil animé → numéro de téléphone (indicatif +221 prérempli, grand pavé numérique) → code reçu par SMS (6 cases, lecture automatique du SMS sur Android si possible) → profil.
+- [ ] **Première ouverture** *(décision du porteur, déc. 2026 : pas de SMS pour le moment)* : écran d'accueil animé → numéro de téléphone (indicatif +221 prérempli, grand pavé numérique) → **choisir un code secret à 4 chiffres → le confirmer** → rôle (3 grandes icônes) → profil. Les fois suivantes : numéro → code. Le pavé du code a ses **chiffres mélangés** à chaque affichage (un voisin ne devine pas le code). Code faux : message « Code faux. N essai(s) » ; 5 faux d'affilée → numéro bloqué 15 min. Code oublié : l'admin l'efface (fiche de l'utilisateur, « Effacer le code ») et l'utilisateur en choisit un nouveau. Le serveur garde le code haché (PBKDF2 salé, `pins/{uid}`, illisible par les clients) : `phoneStatus`, `pinRegister`, `pinLogin`, `adminResetPin` (`backend/app/routes/pin_login.py`).
 - [ ] **Profil, une seule fois** : prénom, nom, photo (facultative pour réparateur et boutiquier, obligatoire pour coursier), rôle (3 grandes icônes), numéro de place, et pour le boutiquier les marques vendues (logos-silhouettes à cocher).
 - [ ] **Enregistrement du nom à voix haute** (2 s) pendant l'inscription : il sert dans les annonces en wolof (§6 bis).
 - [ ] Chaque étape est guidée par une phrase audio en wolof.
 - [ ] **Plus de bouton haut-parleur** *(décision du porteur, déc. 2026)* : les ronds « son » (consigne wolof à réécouter) sont retirés de tous les écrans ; `AudioHint` ne dessine plus rien mais reste en place pour la version avec les vraies voix. Les annonces automatiques (alarme + phrase) continuent ; les notes vocales gardent un bouton lecture ▶.
 - [ ] **Rôle toujours visible** : bandeau « Réparateur / Boutiquier / Coursier » (couleur + icône + nom + place + voix wolof) en haut de chaque accueil, roue « Réglages » de l'en-tête bordée de la couleur du rôle (plus de rond du profil : le profil est en haut des réglages), fiche de profil structurée (une ligne par information). Couleurs : réparateur `--move`, boutiquier `--ok`, coursier `--wait`.
 - [ ] **Session gardée sur le téléphone** : on ne redemande le numéro **qu'après une déconnexion** (bouton « Se déconnecter » dans le profil) ou un changement de téléphone.
-- [ ] Pas de mot de passe, pas d'e-mail.
-- [ ] **Phase de test : pas de SMS** *(décision du porteur, déc. 2026)* : n'importe quel numéro + le code **123456** ; le serveur (`testLogin`) retrouve le compte existant du numéro (même profil) ou le crée, et renvoie un jeton de connexion. ⚠️ Quiconque connaît un numéro entre sur ce compte : à couper avant l'ouverture au public (`TEST_LOGIN_CODE` vide sur Render, ou `config/app.testLogin = false`) ; l'appli repasse alors au vrai SMS.
+- [ ] Pas d'e-mail ni de SMS pour les utilisateurs du marché : numéro + code secret à 4 chiffres.
+- [ ] ~~Phase de test : code 123456 pour tous~~ : **remplacé par le code secret** *(déc. 2026)* ; `testLogin` et `TEST_LOGIN_CODE` sont supprimés. Le retour au vrai SMS reste possible plus tard.
+- [ ] **Tout effacer** *(décision du porteur, déc. 2026)* : tableau de bord → Réglages → « Tout effacer » (taper EFFACER) : supprime tous les utilisateurs (comptes de connexion compris) et leurs données (demandes, offres, courses, notes, journal, photos) ; garde les admins, le catalogue, les réglages (`adminWipe`).
+- [ ] **Pas de bulle d'erreur** *(décision du porteur, déc. 2026)* : une action qui échoue fait un bip d'erreur et le bouton redevient utilisable ; seuls les écrans de connexion affichent un message (code faux, bloqué, pas de connexion).
 
 **Installer l'appli sur le téléphone (PWA)**
 - [ ] Bouton bien visible **« Ajouter à l'écran d'accueil »** (icône téléphone + flèche), sur l'accueil et dans le profil.
@@ -166,7 +168,7 @@ Chaque statut a **une couleur + une icône + un son** (voir §7).
 
 ## 6 bis. Annonces vocales en wolof (OBLIGATOIRE)
 
-> ⏸ **Voix retirée de cette version** *(décision du porteur, déc. 2026)* : plus d'annonce vocale, de note vocale (demande, réponse du boutiquier), de nom enregistré à l'inscription, ni de réglage « Voix » ; le lien admin « Voix » est caché. Un seul interrupteur : `VOICE_ENABLED = false` dans `src/lib/features.ts` (le code reste, repasser à `true` pour la version avec les vraies voix). Les alarmes et vibrations restent ; une erreur s'affiche en bulle rouge (`Toast`), puisque la phrase n'est plus dite. Tout ce qui suit s'applique quand la voix reviendra.
+> ⏸ **Voix retirée de cette version** *(décision du porteur, déc. 2026)* : plus d'annonce vocale, de note vocale (demande, réponse du boutiquier), de nom enregistré à l'inscription, ni de réglage « Voix » ; le lien admin « Voix » est caché. Un seul interrupteur : `VOICE_ENABLED = false` dans `src/lib/features.ts` (le code reste, repasser à `true` pour la version avec les vraies voix). Les alarmes et vibrations restent (pas de bulle d'erreur). Tout ce qui suit s'applique quand la voix reviendra.
 
 > **Règle non négociable : l'application parle wolof.** Toute annonce vocale entendue par un utilisateur est en wolof, avec une voix sénégalaise. Le français n'est jamais utilisé comme voix de secours en production (seulement en développement, signalé par un avertissement dans la console). Les mots techniques que tout le monde dit en français au marché (écran, batterie, iPhone 15, Samsung A12) sont acceptés **à l'intérieur** d'une phrase wolof.
 
@@ -325,7 +327,7 @@ Police sans-serif très lisible (ex. Inter ou Nunito), corps ≥ 17 px, chiffres
 
 - **Client** : PWA (React + Vite + TypeScript), installable sur l'écran d'accueil, pas besoin du Play Store pour le pilote. Styles en CSS simple avec jetons (`tokens.css`), pas de framework UI lourd.
 - **Backend** : Firebase
-  - **Auth** : Firebase Phone Auth, connexion par numéro + code SMS, comme WhatsApp. Utiliser des numéros de test en développement ; vérifier les quotas et le coût des SMS avant le pilote.
+  - **Auth** : numéro + code secret à 4 chiffres vérifié par le serveur, qui renvoie un jeton Firebase (custom token) *(déc. 2026, à la place du SMS)*. Admin : e-mail + mot de passe.
   - **Firestore** : données temps réel.
   - **Cloud Messaging (FCM)** : notifications push même application fermée (Android OK ; iOS seulement si la PWA est ajoutée à l'écran d'accueil).
   - **Storage** : photos et notes vocales.

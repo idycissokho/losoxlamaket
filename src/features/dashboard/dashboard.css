@@ -1129,3 +1129,23 @@ a.db-who:hover {
 .db-login-card .db-ok {
   font-size: 13.5px;
 }
+
+/* Tout effacer */
+.db-danger {
+  border-color: #c8452f;
+}
+.db-danger h2 {
+  color: #c8452f;
+}
+.db-btn.is-danger {
+  background: #c8452f;
+  border-color: #c8452f;
+  color: #fff;
+}
+.db-btn.is-danger:disabled {
+  opacity: 0.45;
+}
+.db-ok {
+  color: #1f7a4f;
+  font-weight: 700;
+}

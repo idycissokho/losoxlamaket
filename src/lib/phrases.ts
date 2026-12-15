@@ -53,6 +53,9 @@ export const PHRASES = {
   numero: { wo: 'Bindal sa nimero telefon', fr: 'Votre numéro', validated: false },
   code_sms: { wo: 'Bindal kood bi ñu la yónnee ci SMS', fr: 'Code reçu par SMS', validated: false },
   code_sms_ko: { wo: 'Kood bi baaxul, jéemaatal', fr: 'Code faux, réessayez', validated: false },
+  code_choisir: { wo: 'Tannal sa kood bu nëbbu, ñeenti chiffre', fr: 'Choisissez un code secret', validated: false },
+  code_confirmer: { wo: 'Bindaatal sa kood', fr: 'Confirmez le code', validated: false },
+  code_secret: { wo: 'Bindal sa kood bu nëbbu', fr: 'Votre code secret', validated: false },
   nom: { wo: 'Bindal sa tur', fr: 'Votre nom', validated: false },
   role: { wo: 'Tannal sa liggéey', fr: 'Votre métier', validated: false },
   // Rôle affiché à l'accueil et dans le profil (« Vous êtes réparateur »).

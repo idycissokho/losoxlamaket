@@ -267,7 +267,11 @@ function useTakeFromNotification() {
         void playSound('success')
         nav(`/livraison/${id}`)
       })
-      .catch((e) => void announce([claimErrorKey(e)], { alarm: 'error' }))
+      .catch((e) => {
+        // Déjà prise par un autre coursier : rien à signaler, l'accueil montre les courses encore libres.
+        if (e instanceof FirebaseError && e.code === 'functions/already-exists') return
+        void announce([claimErrorKey(e)], { alarm: 'error' })
+      })
   }, [id, nav, setParams])
 }
 

@@ -5,7 +5,8 @@ Une écriture par action ; jamais bloquante : une erreur de journal n'empêche p
 from ..firebase import SERVER_TIMESTAMP, db, log
 
 # Appels qui ne racontent rien (lectures, réveils) : pas journalisés.
-SKIP = {"loginMode", "pilotStats"}
+SKIP = {"phoneStatus", "pilotStats"}
+LOGINS = ("pinLogin", "pinRegister")  # le code secret n'est jamais journalisé, seulement le numéro
 IDS = ("requestId", "courseId", "offerId")
 
 
@@ -36,7 +37,7 @@ def _detail(name: str, data: dict, result) -> dict | None:
         return {"target": data.get("uid"), "status": data.get("status")}
     if name == "acceptOffer":
         return {"amount": r.get("amountToCollect")}
-    if name == "testLogin":
+    if name in LOGINS:
         return {"phone": data.get("phone")}
     if name == "identifyPhone":
         c = (r.get("candidates") or [{}])[0] if isinstance(r.get("candidates"), list) else {}
@@ -48,10 +49,10 @@ def record(name: str, uid: str | None, data: dict, result=None, error: str | Non
     if name in SKIP:
         return
     try:
-        detail = ({"phone": data.get("phone")} if name == "testLogin" else {}) if error else _detail(name, data, result)
+        detail = ({"phone": data.get("phone")} if name in LOGINS else {}) if error else _detail(name, data, result)
         if detail is None:
             return
-        if name == "testLogin" and isinstance(result, dict):
+        if name in LOGINS and isinstance(result, dict):
             uid = result.get("uid") or uid
         doc = {
             "at": SERVER_TIMESTAMP,
