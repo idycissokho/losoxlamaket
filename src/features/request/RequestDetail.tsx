@@ -15,7 +15,7 @@ import { DeliveryCode } from '../../components/DeliveryCode'
 import { Header } from '../../components/Header'
 import { PartIcon } from '../../components/PartIcon'
 import { StatusPill } from '../../components/StatusPill'
-import { IconCheck, IconClose, IconCourier, IconHourglass, IconPlace, IconSeller, IconSpeaker } from '../../components/icons'
+import { IconCheck, IconClose, IconCourier, IconHourglass, IconPlace, IconSeller, IconPlay } from '../../components/icons'
 import { cascade, listItem, spring } from '../../motion/variants'
 import { CourierTrack } from './CourierTrack'
 import { DeliveryStatus } from './DeliveryStatus'
@@ -155,7 +155,7 @@ export function RequestDetail() {
                 aria-label="Écouter la note"
                 onClick={() => void new Audio(request.voiceNoteUrl!).play()}
               >
-                <IconSpeaker size={28} className="gold-text" />
+                <IconPlay size={28} className="gold-text" />
               </button>
             )}
           </div>

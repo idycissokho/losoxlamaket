@@ -24,7 +24,7 @@
   min-width: 0;
 }
 .oc-what b {
-  font-size: 20px;
+  font-size: 17px;
 }
 .oc-money {
   display: flex;
@@ -36,19 +36,19 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 24px;
+  font-size: 20px;
   font-weight: 900;
   color: var(--ok);
 }
 .oc-collect {
-  font-size: 22px;
+  font-size: 19px;
   font-weight: 900;
   color: var(--ink);
   font-variant-numeric: tabular-nums;
 }
 .take-btn {
   min-height: 64px;
-  font-size: 20px;
+  font-size: 17px;
 }
 .leave-btn {
   gap: 4px;
@@ -65,10 +65,10 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 20px;
+  font-size: 17px;
 }
 .today-money {
-  font-size: 26px;
+  font-size: 22px;
 }
 
 .active-course {
@@ -105,12 +105,12 @@
   overflow: visible;
 }
 .amount {
-  font-size: 34px;
+  font-size: 29px;
   font-weight: 900;
   font-variant-numeric: tabular-nums;
 }
 .amount small {
-  font-size: 18px;
+  font-size: 15px;
   color: var(--gold-deep);
 }
 .check-burst {
@@ -131,7 +131,7 @@
   color: var(--gold-deep);
 }
 .place-chip.is-big {
-  font-size: 28px;
+  font-size: 24px;
   padding: 4px 12px;
   border: 2px solid var(--gold);
   border-radius: 14px;

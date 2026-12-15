@@ -1,20 +1,18 @@
-// Accueil réparateur, simple comme Wave : carte du jour (payé aujourd'hui), un seul gros bouton
-// « Commander » (il ouvre l'arène des marques), demandes en cours avec leur étape, Photo et Historique, Récent.
+// Accueil réparateur, comme Orange Money : carte du jour (payé aujourd'hui, carré Photo), services
+// (Commander en or → arène des marques, Rechercher, Historique), demandes en cours avec leur étape, Récent.
 import { motion } from 'motion/react'
-import { Link } from 'react-router'
-import type { ReactNode } from 'react'
 import { useSession } from '../../app/session'
 import { p } from '../../lib/phrases'
 import { isToday } from '../../lib/courses'
 import { ACTIVE, useMyRequests } from '../../lib/requests'
 import { Header } from '../../components/Header'
-import { AudioHint } from '../../components/AudioHint'
 import { NotifyButton } from '../../components/NotifyButton'
-import { IconBolt, IconCamera, IconCheck, IconHistory, IconHourglass, IconPhone } from '../../components/icons'
-import { listItem, spring } from '../../motion/variants'
+import { IconCheck, IconHistory, IconHourglass, IconPhone, IconSearch } from '../../components/icons'
+import { listItem } from '../../motion/variants'
 import { DayCard } from '../../components/home/DayCard'
 import { Section } from '../../components/home/Section'
 import { RequestRow } from '../../components/home/Rows'
+import { Services } from '../../components/home/Services'
 
 export function RepairerHome() {
   const { user } = useSession()
@@ -40,19 +38,14 @@ export function RepairerHome() {
           voice={[p('depense_jour'), { amount: paid }]}
         />
 
-        {/* Un seul gros bouton : toucher « Commander » ouvre l'arène des marques (§7.2). */}
-        <div className="order-row">
-          <motion.div className="order-tap" whileTap={{ scale: 0.95 }} transition={spring}>
-            <Link to="/demande" className="order-btn">
-              <span className="order-icon" aria-hidden="true">
-                <IconPhone size={34} />
-                <IconBolt size={18} className="order-bolt" />
-              </span>
-              Commander
-            </Link>
-          </motion.div>
-          <AudioHint segments={[p('demander')]} auto={false} />
-        </div>
+        {/* Services comme Orange Money : « Commander » en or (il ouvre l'arène des marques, §7.2). */}
+        <Services
+          items={[
+            { label: 'Commander', to: '/demande', icon: <IconPhone size={30} />, main: true },
+            { label: 'Rechercher', to: '/rechercher', icon: <IconSearch size={26} />, tone: 'move' },
+            { label: 'Historique', to: '/historique', icon: <IconHistory size={26} />, tone: 'ok' },
+          ]}
+        />
 
         {active.length > 0 && (
           <Section icon={<IconHourglass size={26} />} title="En cours" count={active.length} tone="move" voice={[p('en_cours')]}>
@@ -65,15 +58,6 @@ export function RepairerHome() {
             </ul>
           </Section>
         )}
-
-        <nav className="quick-actions is-two" aria-label="Actions">
-          <QuickAction to="/identifier" label="Photo" voice="identifier">
-            <IconCamera size={32} />
-          </QuickAction>
-          <QuickAction to="/historique" label="Historique" voice="historique">
-            <IconHistory size={32} />
-          </QuickAction>
-        </nav>
 
         <NotifyButton />
 
@@ -90,33 +74,5 @@ export function RepairerHome() {
         )}
       </main>
     </>
-  )
-}
-
-/** Gros bouton rond + mot dessous, comme les raccourcis de Wave. Le son se joue au toucher du haut-parleur. */
-function QuickAction({
-  to,
-  label,
-  voice,
-  main,
-  children,
-}: {
-  to: string
-  label: string
-  voice: Parameters<typeof p>[0]
-  main?: boolean
-  children: ReactNode
-}) {
-  return (
-    <div className="qa">
-      <motion.div whileTap={{ scale: 0.92 }} transition={spring}>
-        <Link to={to} className={`qa-btn${main ? ' is-main' : ''}`} aria-label={label}>
-          {main && <span className="qa-halo" aria-hidden="true" />}
-          {children}
-        </Link>
-      </motion.div>
-      <span className="qa-label">{label}</span>
-      <AudioHint segments={[p(voice)]} auto={false} />
-    </div>
   )
 }

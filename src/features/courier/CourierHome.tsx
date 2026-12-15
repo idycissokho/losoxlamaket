@@ -26,7 +26,7 @@ import { AlarmGate } from '../../components/AlarmGate'
 import { AudioHint } from '../../components/AudioHint'
 import { Header } from '../../components/Header'
 import { PartIcon } from '../../components/PartIcon'
-import { IconBell, IconCheck, IconClose, IconCourier, IconHistory, IconHourglass, IconPlace } from '../../components/icons'
+import { IconBell, IconCheck, IconClose, IconCourier, IconHistory, IconHourglass, IconPlace, IconSearch } from '../../components/icons'
 import { listItem, spring } from '../../motion/variants'
 import { useNavigate } from 'react-router'
 import './courier.css'
@@ -34,6 +34,7 @@ import { RoleCard } from '../../components/RoleBadge'
 import { notifyLocal, VIBRATE } from '../../lib/notify'
 import { DayCard } from '../../components/home/DayCard'
 import { Section } from '../../components/home/Section'
+import { Services, scrollToId } from '../../components/home/Services'
 import { CourseRow } from '../../components/home/Rows'
 
 export function CourierHome() {
@@ -143,7 +144,21 @@ function CourierActive({ uid, available }: { uid: string; available: boolean }) 
           }
         />
         <AlarmGate />
-        <Section icon={<IconBell size={26} />} title="Courses" count={open.length} voice={[p('courses_dispo')]}>
+        <Services
+          items={[
+            { label: 'Courses', onClick: () => scrollToId('courses'), icon: <IconBell size={26} />, badge: open.length, tone: 'wait' },
+            {
+              label: 'En cours',
+              onClick: () => scrollToId('en-cours'),
+              icon: <IconCourier size={26} />,
+              badge: active.length,
+              tone: 'move',
+            },
+            { label: 'Rechercher', to: '/rechercher', icon: <IconSearch size={26} />, tone: 'ok' },
+            { label: 'Historique', to: '/historique', icon: <IconHistory size={26} /> },
+          ]}
+        />
+        <Section id="courses" icon={<IconBell size={26} />} title="Courses" count={open.length} voice={[p('courses_dispo')]}>
           <ul className="open-courses">
             {!ready && (
               <div className="dots">
@@ -177,7 +192,14 @@ function CourierActive({ uid, available }: { uid: string; available: boolean }) 
         </Section>
 
         {active.length > 0 && (
-          <Section icon={<IconCourier size={26} />} title="En cours" count={active.length} tone="move" voice={[p('en_cours')]}>
+          <Section
+            id="en-cours"
+            icon={<IconCourier size={26} />}
+            title="En cours"
+            count={active.length}
+            tone="move"
+            voice={[p('en_cours')]}
+          >
             <ul className="tx-list">
               {active.map((course) => (
                 <li key={course.id}>

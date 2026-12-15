@@ -19,6 +19,7 @@ import { RequestDetail } from '../features/request/RequestDetail'
 import { SellerHome } from '../features/seller/SellerHome'
 import { CourierHome } from '../features/courier/CourierHome'
 import { Dashboard } from '../features/dashboard/Dashboard'
+import { SearchPage } from '../features/search/SearchPage'
 import { VoiceAdmin } from '../features/admin/VoiceAdmin'
 import { StatsPage } from '../features/admin/StatsPage'
 import { CatalogAdmin } from '../features/admin/CatalogAdmin'
@@ -44,6 +45,7 @@ function AppRoutes() {
       <Route path="/" element={<Home />} />
       {/* Identification : accessible sans compte */}
       <Route path="/identifier" element={<IdentifyScreen />} />
+      <Route path="/rechercher" element={<SearchPage />} />
       <Route
         path="/connexion"
         element={

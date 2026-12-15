@@ -7,7 +7,7 @@
 .section-head h2 {
   flex: 1;
   margin: 0;
-  font-size: 20px;
+  font-size: 17px;
 }
 .prepare-section {
   display: flex;
@@ -46,7 +46,7 @@
   color: var(--gold-deep);
 }
 .place-chip.is-big {
-  font-size: 28px;
+  font-size: 24px;
   padding: 4px 12px;
   border: 2px solid var(--gold);
   border-radius: 14px;
@@ -91,7 +91,7 @@
   border-radius: 999px;
   padding: 10px 16px;
   font-weight: 900;
-  font-size: 20px;
+  font-size: 17px;
   border: 2px solid;
 }
 .offer-pill.is-ok {
@@ -120,12 +120,12 @@
   padding: 6px;
 }
 .price-value {
-  font-size: 44px;
+  font-size: 37px;
   font-weight: 900;
   font-variant-numeric: tabular-nums;
 }
 .price-unit {
-  font-size: 26px;
+  font-size: 22px;
   font-weight: 900;
   color: var(--gold-deep);
 }
@@ -151,7 +151,7 @@
   background: var(--gold-soft);
 }
 .quality-icon {
-  font-size: 22px;
+  font-size: 19px;
   color: var(--gold-deep);
 }
 /* Qui apporte la pièce : choix obligatoire, bien visible, avec le total payé par le réparateur. */
@@ -188,10 +188,10 @@
   background: var(--gold-soft);
 }
 .delivery-label {
-  font-size: 17px;
+  font-size: 14px;
 }
 .delivery-total {
-  font-size: 15px;
+  font-size: 13px;
   color: var(--gold-deep);
   font-variant-numeric: tabular-nums;
 }
@@ -223,16 +223,16 @@
 }
 .courier-coming b {
   flex: 1;
-  font-size: 20px;
+  font-size: 17px;
 }
 .amount {
-  font-size: 30px;
+  font-size: 26px;
   font-weight: 900;
   font-variant-numeric: tabular-nums;
   flex: 1;
 }
 .amount small {
-  font-size: 18px;
+  font-size: 15px;
   color: var(--gold-deep);
 }
 
@@ -298,7 +298,7 @@
   min-width: 0;
 }
 .rv-model-name {
-  font-size: 22px;
+  font-size: 19px;
   font-weight: 900;
   line-height: 1.1;
 }
@@ -336,7 +336,7 @@
   color: var(--gold-accent);
 }
 .rv-place-num {
-  font-size: 48px;
+  font-size: 41px;
   font-weight: 900;
   line-height: 1;
   color: var(--ink);
@@ -374,14 +374,14 @@
   flex-shrink: 0;
 }
 .offer-price-num {
-  font-size: 36px;
+  font-size: 31px;
   font-weight: 900;
   line-height: 1;
   color: var(--ink);
   font-variant-numeric: tabular-nums;
 }
 .offer-price small {
-  font-size: 20px;
+  font-size: 17px;
   font-weight: 800;
   color: var(--ink);
 }
@@ -410,7 +410,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 24px;
+  font-size: 20px;
   font-weight: 900;
   color: var(--gold-accent);
 }
@@ -423,7 +423,7 @@
   min-height: 88px;
   flex-direction: column;
   gap: 4px;
-  font-size: 20px;
+  font-size: 17px;
 }
 .search-icon {
   display: inline-flex;
@@ -467,7 +467,7 @@
 .offline-card {
   flex-direction: column;
   gap: 12px;
-  font-size: 22px;
+  font-size: 19px;
 }
 .offline-card > .online-dot {
   width: 22px;

@@ -11,12 +11,14 @@ interface Props {
   voice: Segment[]
   more?: string
   tone?: 'gold' | 'ok' | 'wait' | 'move'
+  /** Ancre (les tuiles de l'accueil y font défiler). */
+  id?: string
   children: ReactNode
 }
 
-export function Section({ icon, title, count, voice, more, tone = 'gold', children }: Props) {
+export function Section({ icon, title, count, voice, more, tone = 'gold', id, children }: Props) {
   return (
-    <section className={`home-section tone-${tone}`} aria-label={title}>
+    <section id={id} className={`home-section tone-${tone}`} aria-label={title}>
       <div className="home-section-head">
         <span className="home-section-icon">{icon}</span>
         <h2>{title}</h2>

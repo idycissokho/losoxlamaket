@@ -11,7 +11,7 @@
   z-index: 100;
 }
 .splash-name {
-  font-size: 34px;
+  font-size: 29px;
 }
 
 /* ── Accueil ────────────────────────────────────── */
@@ -34,7 +34,7 @@
   justify-content: center;
   gap: 6px;
   font-weight: 900;
-  font-size: 22px;
+  font-size: 19px;
   text-shadow: 0 1px 1px rgba(43, 29, 14, 0.35);
   box-shadow: 0 8px 26px rgba(212, 175, 55, 0.5);
   transition: transform var(--dur-micro) var(--ease-out);
@@ -99,12 +99,12 @@
   border-bottom: 3px solid var(--gold);
 }
 .phone-prefix {
-  font-size: 24px;
+  font-size: 20px;
   font-weight: 800;
   color: var(--gold-deep);
 }
 .phone-digits {
-  font-size: 32px;
+  font-size: 27px;
   font-weight: 900;
   letter-spacing: 1px;
   font-variant-numeric: tabular-nums;
@@ -113,7 +113,7 @@
   color: #b5a892;
 }
 .place-num {
-  font-size: 44px;
+  font-size: 37px;
   font-weight: 900;
   font-variant-numeric: tabular-nums;
 }
@@ -127,7 +127,7 @@
   background: var(--gold);
   border-radius: 10px;
   padding: 6px 8px;
-  font-size: 14px;
+  font-size: 12px;
 }
 .code-cells {
   display: flex;
@@ -143,7 +143,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 30px;
+  font-size: 26px;
   font-weight: 900;
 }
 .code-cell.is-current {
@@ -171,7 +171,7 @@
 }
 .role-tile span {
   color: var(--ink);
-  font-size: 15px;
+  font-size: 13px;
 }
 .role-tile.is-selected {
   border-color: var(--gold);
@@ -295,7 +295,7 @@
 .alarm-btn {
   position: relative;
   min-height: 72px;
-  font-size: 22px;
+  font-size: 19px;
 }
 .empty-state {
   display: flex;
@@ -313,7 +313,7 @@
   align-items: center;
   justify-content: center;
   gap: 12px;
-  font-size: 24px;
+  font-size: 20px;
   font-weight: 900;
   background: var(--white);
 }
@@ -354,12 +354,12 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  min-height: 56px;
+  min-height: var(--tap);
   border-top: 1px solid var(--gold-light);
 }
 .profile-row-label {
   flex: 1;
-  font-size: 17px;
+  font-size: 14px;
   color: var(--ink);
 }
 .profile-row-value {
@@ -367,7 +367,7 @@
   align-items: center;
   gap: 6px;
   font-weight: 800;
-  font-size: 18px;
+  font-size: 15px;
 }
 .logout-btn {
   margin-top: auto;
@@ -395,7 +395,7 @@
   border-radius: 14px;
   background: var(--wait);
   color: var(--white);
-  font-size: 15px;
+  font-size: 13px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -416,5 +416,5 @@
   align-self: center;
   color: var(--no);
   font-weight: 700;
-  font-size: 15px;
+  font-size: 13px;
 }

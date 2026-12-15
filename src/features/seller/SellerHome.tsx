@@ -13,7 +13,7 @@ import { AlarmGate } from '../../components/AlarmGate'
 import { AudioHint } from '../../components/AudioHint'
 import { BrandBadge } from '../../components/BrandBadge'
 import { Header } from '../../components/Header'
-import { IconBell, IconCheck, IconHistory, IconHourglass } from '../../components/icons'
+import { IconBell, IconCheck, IconHistory, IconHourglass, IconSearch } from '../../components/icons'
 import { listItem } from '../../motion/variants'
 import { SellerRequestRow, type Answer } from './SellerRows'
 import { useNavigate } from 'react-router'
@@ -24,6 +24,7 @@ import { setOnline } from '../../lib/presence'
 import { notifyLocal, VIBRATE } from '../../lib/notify'
 import { DayCard } from '../../components/home/DayCard'
 import { Section } from '../../components/home/Section'
+import { Services, scrollToId } from '../../components/home/Services'
 import { CourseRow } from '../../components/home/Rows'
 import { isToday, useMyCourses } from '../../lib/courses'
 
@@ -122,7 +123,16 @@ export function SellerHome() {
         />
         <AlarmGate />
 
-        <Section icon={<IconBell size={26} />} title="Demandes" count={toAnswer} voice={[p('demandes_recues')]}>
+        <Services
+          items={[
+            { label: 'Demandes', onClick: () => scrollToId('demandes'), icon: <IconBell size={26} />, badge: toAnswer, tone: 'wait' },
+            { label: 'En cours', onClick: () => scrollToId('en-cours'), icon: <IconCheck size={26} />, badge: accepted.length, tone: 'ok' },
+            { label: 'Rechercher', to: '/rechercher', icon: <IconSearch size={26} />, tone: 'move' },
+            { label: 'Historique', to: '/historique', icon: <IconHistory size={26} /> },
+          ]}
+        />
+
+        <Section id="demandes" icon={<IconBell size={26} />} title="Demandes" count={toAnswer} voice={[p('demandes_recues')]}>
           {offline && user && profile ? (
             <div className="card empty-state offline-card">
               <span className="online-dot" aria-hidden="true" />
@@ -178,7 +188,7 @@ export function SellerHome() {
         </Section>
 
         {accepted.length > 0 && (
-          <Section icon={<IconCheck size={26} />} title="En cours" count={accepted.length} tone="ok" voice={[p('prepare')]}>
+          <Section id="en-cours" icon={<IconCheck size={26} />} title="En cours" count={accepted.length} tone="ok" voice={[p('prepare')]}>
             <ul className="tx-list">
               {accepted.map((r) => (
                 <li key={r.id}>

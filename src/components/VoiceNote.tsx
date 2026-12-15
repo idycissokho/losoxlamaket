@@ -3,7 +3,7 @@ import { useRef, useState } from 'react'
 import { motion } from 'motion/react'
 import { startRecording, type ActiveRecording, type Recording } from '../lib/recorder'
 import { playSound } from '../lib/sounds'
-import { IconClose, IconMic, IconSpeaker } from './icons'
+import { IconClose, IconMic, IconPlay } from './icons'
 
 const MAX_MS = 30_000
 
@@ -56,7 +56,7 @@ export function VoiceNote({ value, onChange }: { value: Recording | null; onChan
       {!active && value && (
         <>
           <button type="button" className="btn btn-icon" aria-label="Écouter" onClick={() => void new Audio(value.url).play()}>
-            <IconSpeaker size={26} className="gold-text" />
+            <IconPlay size={26} className="gold-text" />
           </button>
           <button type="button" className="btn btn-icon" aria-label="Supprimer" onClick={() => onChange(null)}>
             <IconClose size={24} />

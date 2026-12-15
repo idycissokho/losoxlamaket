@@ -27,7 +27,7 @@ import {
   IconPlace,
   IconRepairer,
   IconSeller,
-  IconSpeaker,
+  IconPlay,
   IconUser,
 } from '../../components/icons'
 import { cascade, listItem, screen, spring } from '../../motion/variants'
@@ -291,7 +291,7 @@ function VoiceNameRecorder({ value, onChange }: { value: Recording | null; onCha
       )}
       {!recording && value && (
         <button type="button" className="btn btn-icon" aria-label="Écouter" onClick={() => void new Audio(value.url).play()}>
-          <IconSpeaker size={26} className="gold-text" />
+          <IconPlay size={26} className="gold-text" />
         </button>
       )}
       {!recording && value && <IconCheck size={28} className="ok-text" />}
