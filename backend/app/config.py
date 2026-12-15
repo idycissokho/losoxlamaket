@@ -21,6 +21,11 @@ REQUEST_EXPIRY_MINUTES = int(os.environ.get("REQUEST_EXPIRY_MINUTES", "3"))
 # Vide = vraie connexion par SMS. Coupable aussi sans redéployer : config/app.testLogin = false.
 TEST_LOGIN_CODE = os.environ.get("TEST_LOGIN_CODE", "123456")
 
+# Tableau de bord : seules ces adresses e-mail (séparées par des virgules) ouvrent l'admin, avec un mot de
+# passe (décision du porteur, déc. 2026 : pas de numéro de téléphone pour l'admin). Comptes créés dans la
+# console Firebase → Authentication. Vide = personne.
+ADMIN_EMAILS = {e.strip().lower() for e in os.environ.get("ADMIN_EMAILS", "").split(",") if e.strip()}
+
 # Secret partagé avec la tâche planifiée (GitHub Actions) qui appelle /tasks/expire.
 TASK_SECRET = os.environ.get("TASK_SECRET", "")
 

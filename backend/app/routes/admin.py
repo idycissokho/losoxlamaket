@@ -6,9 +6,11 @@ from datetime import UTC, datetime
 from fastapi import Request
 from google.cloud.firestore_v1.base_query import FieldFilter
 
-from ..auth import require_uid
+from .. import config
+from ..auth import require_claims, require_uid
 from ..errors import ApiError
 from ..firebase import SERVER_TIMESTAMP, db, ms
+from ..logic.admin_access import is_admin_login
 from ..logic.stats import compute_stats
 from . import callable_
 from .util import require_id
@@ -19,6 +21,33 @@ def _require_admin(uid: str) -> dict:
     if me.get("role") != "admin":
         raise ApiError("permission-denied", "Réservé à l’administrateur.")
     return me
+
+
+@callable_("adminLogin")
+def admin_login(request: Request, data: dict) -> dict:
+    """Connexion au tableau de bord par e-mail + mot de passe : si l'adresse est autorisée (ADMIN_EMAILS),
+    le compte reçoit le rôle admin (écrit par le serveur : les règles l'interdisent aux clients)."""
+    claims = require_claims(request)
+    if not is_admin_login(claims, config.ADMIN_EMAILS):
+        raise ApiError("permission-denied", "Adresse non autorisée.")
+    uid = claims["uid"]
+    email = claims["email"].strip().lower()
+    ref = db.document(f"users/{uid}")
+    if (ref.get().to_dict() or {}).get("role") != "admin":
+        ref.set(
+            {
+                "role": "admin",
+                "firstName": "Admin",
+                "lastName": "",
+                "name": "Admin",
+                "email": email,
+                "phone": "",
+                "place": "",
+                "hasVoiceName": False,
+                "createdAt": SERVER_TIMESTAMP,
+            }
+        )
+    return {"ok": True}
 
 
 @callable_("setCourierStatus")

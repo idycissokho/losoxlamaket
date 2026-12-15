@@ -16,6 +16,17 @@ def optional_uid(request: Request) -> str | None:
         raise ApiError("unauthenticated", "Connexion requise.") from e
 
 
+def require_claims(request: Request) -> dict:
+    """Le jeton vérifié en entier (uid, e-mail, méthode de connexion)."""
+    header = request.headers.get("authorization", "")
+    if not header.lower().startswith("bearer "):
+        raise ApiError("unauthenticated", "Connexion requise.")
+    try:
+        return fb_auth.verify_id_token(header[7:].strip())
+    except Exception as e:
+        raise ApiError("unauthenticated", "Connexion requise.") from e
+
+
 def require_uid(request: Request) -> str:
     uid = optional_uid(request)
     if not uid:

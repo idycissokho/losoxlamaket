@@ -20,6 +20,8 @@ export interface UserProfile {
   lastName: string
   name: string
   phone: string
+  /** Admin du tableau de bord : connecté par e-mail + mot de passe. */
+  email?: string
   place: string
   aisle?: string
   market?: string

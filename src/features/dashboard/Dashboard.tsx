@@ -101,7 +101,7 @@ export function Dashboard() {
           <div className="db-me">
             <span>
               <b>{profile?.name}</b>
-              <small>{profile?.phone}</small>
+              <small>{profile?.email || profile?.phone}</small>
             </span>
             <button type="button" className="db-icon-btn" aria-label="Se déconnecter" title="Se déconnecter" onClick={() => void logout()}>
               <IconLogout size={20} />

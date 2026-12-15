@@ -1,5 +1,5 @@
 // Routes et garde par rôle.
-import { useCallback, useState, type ReactNode } from 'react'
+import { useCallback, useState, type ReactNode, useEffect } from 'react'
 import { AnimatePresence } from 'motion/react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
 import { SessionProvider, useSession } from './session'
@@ -19,6 +19,7 @@ import { RequestDetail } from '../features/request/RequestDetail'
 import { SellerHome } from '../features/seller/SellerHome'
 import { CourierHome } from '../features/courier/CourierHome'
 import { Dashboard } from '../features/dashboard/Dashboard'
+import { AdminLogin } from '../features/dashboard/AdminLogin'
 import { SearchPage } from '../features/search/SearchPage'
 import { VoiceAdmin } from '../features/admin/VoiceAdmin'
 import { StatsPage } from '../features/admin/StatsPage'
@@ -150,14 +151,7 @@ function AppRoutes() {
           </RoleOnly>
         }
       />
-      <Route
-        path="/admin/*"
-        element={
-          <RoleOnly role="admin">
-            <Dashboard />
-          </RoleOnly>
-        }
-      />
+      <Route path="/admin/*" element={<AdminGate />} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   )
@@ -214,5 +208,21 @@ function Member({ children }: { children: ReactNode }) {
 function RoleOnly({ role, children }: { role: Role; children: ReactNode }) {
   const { loading, profile } = useSession()
   if (loading) return <Loading />
-  return profile?.role === role ? children : <Navigate to="/" replace />
+  if (profile?.role === role) return children
+  // Pages admin (voix, catalogue…) : sans être admin, on passe par la connexion e-mail + mot de passe.
+  return <Navigate to={role === 'admin' ? '/admin' : '/'} replace />
+}
+
+/** /admin : le tableau de bord pour un admin, sinon la connexion par e-mail + mot de passe. */
+function AdminGate() {
+  const { loading, profile } = useSession()
+  // Une fois la connexion affichée, elle reste montée pendant que la session se recharge (connexion,
+  // refus) : sinon son message d'erreur disparaîtrait.
+  const [loginShown, setLoginShown] = useState(false)
+  const showLogin = !(profile?.role === 'admin') && (!loading || loginShown)
+  useEffect(() => {
+    if (showLogin) setLoginShown(true)
+  }, [showLogin])
+  if (profile?.role === 'admin') return <Dashboard />
+  return showLogin ? <AdminLogin /> : <Loading />
 }

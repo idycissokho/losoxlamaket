@@ -1055,3 +1055,77 @@ a.db-who:hover {
     transition: none;
   }
 }
+
+/* Connexion admin (e-mail + mot de passe) */
+.db-login {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: repeating-linear-gradient(135deg, rgb(212 175 55 / 7%) 0 12px, transparent 12px 26px), #fdfbf5;
+}
+.db-login-card {
+  width: min(380px, 100%);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 28px 24px;
+  border-radius: 20px;
+  background: var(--white);
+  border: 1px solid #efe6cc;
+  border-top: 4px solid var(--gold);
+  box-shadow: 0 12px 34px rgb(138 106 18 / 14%);
+  font-size: 15px;
+}
+.db-login-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 6px;
+}
+.db-login-brand span {
+  display: flex;
+  flex-direction: column;
+}
+.db-login-brand b {
+  font-size: 20px;
+}
+.db-login-brand small {
+  color: #6b5a45;
+  font-weight: 700;
+}
+.db-login-card label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-weight: 800;
+}
+.db-login-card input {
+  height: 46px;
+  padding: 0 14px;
+  border: 1.5px solid var(--gold-light);
+  border-radius: 12px;
+  font-size: 16px;
+}
+.db-login-card input:focus {
+  outline: 0;
+  border-color: var(--gold);
+}
+.db-login-submit {
+  min-height: 48px;
+  font-size: 15px;
+}
+.db-login-link {
+  align-self: center;
+  border: 0;
+  background: none;
+  color: var(--gold-deep);
+  font-weight: 800;
+  font-size: 13.5px;
+  text-decoration: none;
+  padding: 4px;
+}
+.db-login-card .db-error,
+.db-login-card .db-ok {
+  font-size: 13.5px;
+}

@@ -30,6 +30,10 @@ export function Welcome() {
         </Link>
         <InstallButton />
       </motion.div>
+      {/* Accès admin camouflé en numéro de version (décision du porteur, déc. 2026). */}
+      <Link to="/admin" className="welcome-version">
+        v1.0
+      </Link>
     </motion.main>
   )
 }
