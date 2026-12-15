@@ -1,6 +1,6 @@
 // Service worker PièceVite : coquille de l'appli + enregistrements wolof en cache
 // pour fonctionner avec une connexion faible (CLAUDE.md §6 bis).
-const VERSION = 'pv-v3'
+const VERSION = 'pv-v4'
 const SHELL = `${VERSION}-shell`
 const AUDIO = `${VERSION}-audio`
 
@@ -72,6 +72,9 @@ self.addEventListener('push', (e) => {
       return [200, 100, 200]
     }
   })()
+  // Ce qui demande d'agir tout de suite reste à l'écran jusqu'au toucher (le téléphone sonne avec le son
+  // des notifications ; le web ne permet pas de choisir un son personnalisé).
+  const urgent = ['newRequest', 'course', 'chooseDelivery', 'deliverNow', 'courierUnavailable', 'noCourier', 'offer'].includes(payload.kind)
   e.waitUntil(
     self.registration.showNotification(payload.title || 'PièceVite', {
       body: payload.body || '',
@@ -79,6 +82,8 @@ self.addEventListener('push', (e) => {
       badge: '/icons/icon-192.png',
       tag: payload.tag,
       renotify: true,
+      requireInteraction: urgent,
+      silent: false,
       vibrate,
       data: { url: payload.url || '/' },
     }),

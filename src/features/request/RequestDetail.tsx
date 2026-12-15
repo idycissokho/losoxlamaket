@@ -15,7 +15,18 @@ import { DeliveryCode } from '../../components/DeliveryCode'
 import { Header } from '../../components/Header'
 import { PartIcon } from '../../components/PartIcon'
 import { StatusPill } from '../../components/StatusPill'
-import { IconCheck, IconClose, IconCourier, IconHourglass, IconPlace, IconSeller, IconPlay } from '../../components/icons'
+import {
+  IconCash,
+  IconCheck,
+  IconClose,
+  IconCourier,
+  IconHourglass,
+  IconMobilePay,
+  IconPlace,
+  IconSeller,
+  IconPlay,
+} from '../../components/icons'
+import { BottomSheet } from '../../components/BottomSheet'
 import { cascade, listItem, spring } from '../../motion/variants'
 import { CourierTrack } from './CourierTrack'
 import { DeliveryStatus } from './DeliveryStatus'
@@ -187,7 +198,9 @@ export function RequestDetail() {
 
 function OffersSection({ request, offers }: { request: PartRequest; offers: Offer[] }) {
   const [accepting, setAccepting] = useState<string | null>(null)
+  const [payFor, setPayFor] = useState<Offer | null>(null)
   const fee = useCourseFee()
+  const open = request.status === 'offres_recues' || request.status === 'envoyee'
   const available = offers.filter((o) => o.available).sort((a, b) => offerTotal(a, fee) - offerTotal(b, fee))
   const unavailable = offers.filter((o) => !o.available)
 
@@ -234,7 +247,7 @@ function OffersSection({ request, offers }: { request: PartRequest; offers: Offe
           {available.map((o, i) => (
             <motion.li key={o.id} layout variants={listItem} exit="exit">
               {/* Comme le récapitulatif d'un paiement Wave : à qui (boutique, place), le détail ligne par ligne
-                  (pièce, livraison), le total en gros, puis un seul gros bouton « OK + montant ». */}
+                  (pièce, livraison), le total en gros, puis deux boutons de paiement (mobile / à la livraison). */}
               <div className={`card offer-card receipt${i === 0 ? ' is-best' : ''}`}>
                 <div className="rc-head">
                   <span className="rc-avatar" aria-hidden="true">
@@ -293,9 +306,9 @@ function OffersSection({ request, offers }: { request: PartRequest; offers: Offe
                     </dd>
                   </div>
                 </dl>
-                <div className="offer-buttons">
-                  <AudioHint segments={offerVoice(o, fee)} auto={false} />
-                  {o.voiceNoteUrl && (
+                <AudioHint segments={offerVoice(o, fee)} auto={false} />
+                {o.voiceNoteUrl && (
+                  <div className="offer-buttons">
                     <button
                       type="button"
                       className="btn btn-icon"
@@ -304,13 +317,35 @@ function OffersSection({ request, offers }: { request: PartRequest; offers: Offe
                     >
                       🎙
                     </button>
-                  )}
+                  </div>
+                )}
+                {/* Deux façons de payer à la place de « OK » (décision du porteur, déc. 2026) : à gauche le
+                    paiement mobile (Wave / Orange Money, dessiné mais pas encore branché), à droite le paiement
+                    à la livraison, qui accepte l'offre. */}
+                <div className="pay-buttons">
                   <motion.button
                     type="button"
-                    className="btn btn-primary accept-btn"
+                    className="btn pay-btn pay-mobile"
                     whileTap={{ scale: 0.94 }}
                     transition={spring}
-                    disabled={!!accepting || !(request.status === 'offres_recues' || request.status === 'envoyee')}
+                    disabled={!!accepting || !open}
+                    onClick={() => {
+                      setPayFor(o)
+                      void announce([p('paye_mobile_bientot')])
+                    }}
+                  >
+                    <IconMobilePay size={26} />
+                    <span className="pay-txt">
+                      <b>Wave</b>
+                      <small>Orange Money</small>
+                    </span>
+                  </motion.button>
+                  <motion.button
+                    type="button"
+                    className="btn btn-primary pay-btn pay-cash"
+                    whileTap={{ scale: 0.94 }}
+                    transition={spring}
+                    disabled={!!accepting || !open}
                     onClick={() => accept(o)}
                   >
                     {accepting === o.id ? (
@@ -321,7 +356,11 @@ function OffersSection({ request, offers }: { request: PartRequest; offers: Offe
                       </span>
                     ) : (
                       <>
-                        <IconCheck size={26} /> OK · {offerTotal(o, fee).toLocaleString('fr-FR')} F
+                        <IconCash size={26} />
+                        <span className="pay-txt">
+                          <b>À la livraison</b>
+                          <small>{offerTotal(o, fee).toLocaleString('fr-FR')} F</small>
+                        </span>
                       </>
                     )}
                   </motion.button>
@@ -351,7 +390,77 @@ function OffersSection({ request, offers }: { request: PartRequest; offers: Offe
           ))}
         </AnimatePresence>
       </motion.ul>
+      <MobilePaySheet
+        offer={payFor}
+        total={payFor ? offerTotal(payFor, fee) : 0}
+        onClose={() => setPayFor(null)}
+        onCash={() => {
+          const o = payFor
+          setPayFor(null)
+          if (o) void accept(o)
+        }}
+      />
     </section>
+  )
+}
+
+/** Paiement mobile : Wave et Orange Money dessinés mais pas encore branchés (v2, §11). Noms dans des ronds
+ *  de couleur, pas les logos officiels (§7.3). On propose de payer à la livraison à la place. */
+function MobilePaySheet({
+  offer,
+  total,
+  onClose,
+  onCash,
+}: {
+  offer: Offer | null
+  total: number
+  onClose: () => void
+  onCash: () => void
+}) {
+  return (
+    <BottomSheet open={!!offer} onClose={onClose} label="Payer par mobile">
+      <div className="paysheet">
+        <h2 className="paysheet-title">
+          <IconMobilePay size={24} className="gold-text" /> Payer par mobile
+        </h2>
+        <div className="paysheet-total">
+          {total.toLocaleString('fr-FR')} <small>F</small>
+        </div>
+        <ul className="paysheet-list">
+          <li className="paysheet-opt">
+            <span className="pm-badge pm-wave" aria-hidden="true">
+              W
+            </span>
+            <b>Wave</b>
+            <span className="pm-soon">
+              <IconHourglass size={16} /> Bientôt
+            </span>
+          </li>
+          <li className="paysheet-opt">
+            <span className="pm-badge pm-om" aria-hidden="true">
+              OM
+            </span>
+            <b>Orange Money</b>
+            <span className="pm-soon">
+              <IconHourglass size={16} /> Bientôt
+            </span>
+          </li>
+        </ul>
+        <motion.button
+          type="button"
+          className="btn btn-primary btn-wide pay-btn pay-cash"
+          whileTap={{ scale: 0.95 }}
+          transition={spring}
+          onClick={onCash}
+        >
+          <IconCash size={26} />
+          <span className="pay-txt">
+            <b>À la livraison</b>
+            <small>{total.toLocaleString('fr-FR')} F</small>
+          </span>
+        </motion.button>
+      </div>
+    </BottomSheet>
   )
 }
 

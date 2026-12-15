@@ -242,9 +242,6 @@
   justify-content: flex-end;
   align-items: center;
 }
-.accept-btn {
-  min-width: 96px;
-}
 .no-count {
   font-weight: 900;
   color: var(--no);
@@ -852,10 +849,116 @@
 .receipt .offer-buttons {
   justify-content: stretch;
 }
-.receipt .accept-btn {
-  flex: 1;
+/* Deux boutons de paiement côte à côte : mobile (blanc bordé d'or) | à la livraison (or). */
+.pay-buttons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.pay-btn {
   min-height: 60px;
+  gap: 6px;
+  padding: 6px 8px;
+  justify-content: center;
+}
+.pay-mobile {
+  border-color: var(--gold);
+  color: var(--gold-accent);
+}
+.pay-txt {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  line-height: 1.15;
+  text-align: left;
+  min-width: 0;
+}
+.pay-txt b {
+  font-size: 14px;
+  white-space: nowrap;
+  font-weight: 900;
+  color: var(--ink);
+}
+.pay-txt small {
+  font-size: 12px;
+  white-space: nowrap;
+  font-weight: 800;
+  color: var(--gold-deep);
+}
+.pay-cash .pay-txt b,
+.pay-cash .pay-txt small {
+  color: var(--on-gold);
+}
+.pay-cash .pay-txt small {
+  font-size: 15px;
+}
+
+/* Feuille « Payer par mobile » */
+.paysheet {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.paysheet-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: var(--fs-title);
+}
+.paysheet-total {
+  font-size: var(--fs-price);
+  font-weight: 900;
+  color: var(--gold-accent);
+}
+.paysheet-total small {
+  font-size: 0.6em;
+}
+.paysheet-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.paysheet-opt {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 14px 8px;
+  border: 1.5px solid var(--gold-light);
+  border-radius: var(--radius);
+}
+.pm-badge {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  font-weight: 900;
   font-size: 17px;
+  color: var(--ink);
+}
+.pm-wave {
+  background: #8fdcf5;
+}
+.pm-om {
+  background: #ffb066;
+}
+.pm-soon {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1.5px solid var(--wait);
+  font-size: 12px;
+  font-weight: 800;
+}
+.pm-soon svg {
+  color: var(--wait);
 }
 .receipt.is-unavailable .offer-pill {
   flex: none;
