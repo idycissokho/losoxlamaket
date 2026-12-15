@@ -1,4 +1,4 @@
-// En-tête blanc souligné d'or : retour, logo, « En ligne » (ou réglage voix sans compte), profil.
+// En-tête blanc souligné d'or : retour, logo calé à gauche, roue « Réglages » (état en ligne), profil.
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { useSession } from '../app/session'
@@ -6,9 +6,9 @@ import { isVoiceOn, setVoiceOn } from '../lib/audio'
 import { InstallBanner } from './InstallBanner'
 import { IconBack, IconBell, IconUser } from './icons'
 import { Logo } from './Logo'
-import { OnlineToggle } from './OnlineToggle'
 import { RoleDot } from './RoleBadge'
 import { ROLE_META } from './roleMeta'
+import { SettingsButton } from './SettingsButton'
 
 export function Header({ back, profile = true }: { back?: boolean | string; profile?: boolean }) {
   const nav = useNavigate()
@@ -42,8 +42,9 @@ export function Header({ back, profile = true }: { back?: boolean | string; prof
       </div>
       <Logo size={32} withName />
       <div className="app-header-side app-header-right">
-        {/* Plus de haut-parleur dans l'en-tête (décision du porteur, déc. 2026) ; la voix se règle dans le profil. */}
-        {me && <OnlineToggle />}
+        {/* Roue « Réglages » à la place de « En ligne » (décision du porteur, déc. 2026) : en ligne, alarme,
+            notifications, voix, installer ; le point sur la roue garde l'état en ligne visible. */}
+        <SettingsButton />
         {profile && (
           // Le rôle reste visible sur chaque écran : rond de couleur + icône du métier.
           <Link
