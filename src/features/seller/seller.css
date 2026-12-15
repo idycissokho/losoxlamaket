@@ -489,3 +489,136 @@
   min-height: 120px;
   overflow: hidden;
 }
+
+/* ── Nouvelle demande sans réponse : carte d'alerte bien visible (comme la course du coursier, en plus petit) ── */
+.new-req {
+  position: relative;
+  display: grid;
+  gap: 10px;
+  padding: 0 12px 12px;
+  border: 2px solid var(--wait);
+  border-radius: 18px;
+  background: var(--white);
+  color: var(--ink);
+  text-decoration: none;
+  overflow: hidden;
+  box-shadow: 0 6px 18px rgb(232 135 30 / 18%);
+}
+.nr-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0 -12px;
+  padding: 8px 12px;
+  background: #fdefdf;
+}
+.nr-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 900;
+  color: #9c5a0e;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+.nr-bell {
+  transform-origin: 50% 10%;
+  animation: nr-ring 2.4s ease-in-out infinite;
+}
+@keyframes nr-ring {
+  0%,
+  60%,
+  100% {
+    transform: rotate(0);
+  }
+  66% {
+    transform: rotate(16deg);
+  }
+  74% {
+    transform: rotate(-14deg);
+  }
+  82% {
+    transform: rotate(8deg);
+  }
+  90% {
+    transform: rotate(-4deg);
+  }
+}
+.nr-time {
+  font-size: 13px;
+  font-weight: 800;
+  color: #9c5a0e;
+  font-variant-numeric: tabular-nums;
+}
+.nr-timer {
+  margin-top: -4px;
+}
+.nr-body {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.nr-part {
+  display: grid;
+  place-items: center;
+  width: 60px;
+  height: 60px;
+  border-radius: 16px;
+  background: var(--gold-soft);
+  flex: none;
+}
+.nr-what {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.nr-what b {
+  font-size: 18px;
+  line-height: 1.15;
+}
+.nr-part-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--gold-deep);
+}
+.nr-quality {
+  font-style: normal;
+  font-size: 12px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--gold-soft);
+  color: var(--ink);
+}
+.nr-from {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink-soft);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.nr-place {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-weight: 900;
+  color: var(--ink);
+}
+.nr-btn {
+  min-height: 46px;
+  font-size: 15px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .nr-bell {
+    animation: none;
+  }
+}

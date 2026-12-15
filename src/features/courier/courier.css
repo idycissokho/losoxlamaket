@@ -182,3 +182,48 @@
     display: none;
   }
 }
+
+/* Carte de course ouverte plus compacte (décision du porteur, déc. 2026 : « très très grand »). */
+.open-course {
+  gap: 8px;
+  padding: 12px;
+}
+.open-course .cr-badge {
+  width: 52px;
+  height: 52px;
+}
+.open-course .cr-badge svg {
+  width: 24px;
+  height: 24px;
+}
+.open-course .cr-corner {
+  width: 22px;
+  height: 22px;
+}
+.open-course .cr-place {
+  font-size: 24px;
+}
+.open-course .cr-name {
+  font-size: 12px;
+}
+.open-course .oc-what b {
+  font-size: 15px;
+}
+.open-course .fee {
+  font-size: 16px;
+}
+.open-course .oc-collect {
+  font-size: 15px;
+}
+.open-course .take-btn {
+  min-height: 48px;
+  font-size: 15px;
+}
+.open-course .request-part {
+  width: 44px;
+  height: 44px;
+}
+.open-course .request-part svg {
+  width: 26px;
+  height: 26px;
+}
