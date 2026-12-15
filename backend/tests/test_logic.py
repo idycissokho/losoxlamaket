@@ -183,3 +183,14 @@ def test_course_push_is_detailed():
     assert m["title"] == "🛵 Course +500 F · Batterie iPhone XS Max"
     assert m["body"] == "🏪 52 → 🔧 12"
     assert m["tag"] == "course-c1"
+
+
+def test_admin_login_requires_listed_email_and_password():
+    from app.logic.admin_access import is_admin_login
+
+    ok = {"email": "Boss@Mail.com", "firebase": {"sign_in_provider": "password"}}
+    assert is_admin_login(ok, {"boss@mail.com"})
+    assert not is_admin_login(ok, set())
+    assert not is_admin_login({**ok, "email": "autre@mail.com"}, {"boss@mail.com"})
+    assert not is_admin_login({"email": "boss@mail.com", "firebase": {"sign_in_provider": "phone"}}, {"boss@mail.com"})
+    assert not is_admin_login({"firebase": {"sign_in_provider": "password"}}, {"boss@mail.com"})
