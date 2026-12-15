@@ -1,6 +1,6 @@
 // Catalogue lu depuis Firestore (jamais en dur : CLAUDE.md §8). Seed : scripts/seed-catalog.ts
 import { useEffect, useState } from 'react'
-import { collection, doc, getDoc, onSnapshot, orderBy, query, where } from 'firebase/firestore'
+import { collection, doc, getDoc, getDocs, onSnapshot, orderBy, query, where } from 'firebase/firestore'
 import { db } from './firebase'
 import type { Brand } from '../components/BrandBadge'
 
@@ -34,6 +34,7 @@ export interface Model {
   requestCount: number
   /** Photo du dos, détourée (WebP), ex. « /phones/apple-iphone-xr.webp ». Absente : silhouette SVG. */
   photo?: string | null
+  aliases?: string[]
 }
 
 export interface Part {
@@ -102,4 +103,28 @@ export function useModel(id: string | null | undefined): Model | null {
     }
   }, [id])
   return id && state?.id === id ? state.model : null
+}
+
+// Tout le catalogue des modèles, lu une fois par session (page « Rechercher »).
+let allModels: Promise<Model[]> | null = null
+
+export function useAllModels(): { models: Model[]; loading: boolean } {
+  const [models, setModels] = useState<Model[] | null>(null)
+  useEffect(() => {
+    let alive = true
+    if (!allModels) {
+      allModels = getDocs(query(collection(db, 'models'), orderBy('requestCount', 'desc')))
+        .then((snap) => snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<Model, 'id'>) })))
+        .catch((e) => {
+          console.error('[catalog] tous les modèles', e)
+          allModels = null
+          return []
+        })
+    }
+    void allModels.then((m) => alive && setModels(m))
+    return () => {
+      alive = false
+    }
+  }, [])
+  return { models: models ?? [], loading: models === null }
 }

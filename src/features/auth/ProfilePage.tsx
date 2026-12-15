@@ -20,7 +20,7 @@ import {
   IconPhone,
   IconPlace,
   IconSeller,
-  IconSpeaker,
+  IconPlay,
   IconUser,
 } from '../../components/icons'
 
@@ -54,7 +54,7 @@ export function ProfilePage() {
             <span className="title">{profile.name}</span>
             {profile.hasVoiceName && (
               <button type="button" className="btn btn-icon" aria-label="Écouter mon nom" onClick={() => announce([{ name: user.uid }])}>
-                <IconSpeaker size={24} className="gold-text" />
+                <IconPlay size={24} className="gold-text" />
               </button>
             )}
           </div>

@@ -42,9 +42,9 @@ img {
   outline-offset: 3px;
 }
 
-/* Hauteur de l'en-tête (56 px de boutons + 16 px de marge + 3 px de liseré or). */
+/* Hauteur de l'en-tête (42 px de boutons + 16 px de marge + 3 px de liseré or + 1). */
 :root {
-  --header-h: calc(75px + env(safe-area-inset-top));
+  --header-h: calc(62px + env(safe-area-inset-top));
 }
 .screen {
   /* Écran = fenêtre moins l'en-tête : le dernier bouton (OK, Annuler) reste visible au-dessus du bandeau wolof. */
@@ -85,7 +85,7 @@ img {
   background: var(--white);
   color: var(--ink);
   font-weight: 800;
-  font-size: 18px;
+  font-size: 15px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -130,7 +130,7 @@ input.field {
   border: 2px solid var(--gold-light);
   border-radius: var(--radius);
   padding: 0 16px;
-  font-size: 20px;
+  font-size: 17px;
   background: var(--white);
 }
 input.field:focus {

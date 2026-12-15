@@ -1,9 +1,9 @@
 """API PièceVite (FastAPI). Remplace les Cloud Functions pour rester sur l'offre gratuite de Firebase.
 Toute logique d'attribution, de code ou d'appel IA passe ici (CLAUDE.md §10.3, §15)."""
 
-import asyncio
 import hmac
 import logging
+from concurrent.futures import ThreadPoolExecutor
 
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
@@ -69,7 +69,8 @@ async def call(name: str, request: Request) -> JSONResponse:
     return JSONResponse({"result": result})
 
 
-_pending: set[asyncio.Task] = set()
+# Fils à part pour le journal : il ne prend jamais la place des actions (attribution, offres…).
+_journal_pool = ThreadPoolExecutor(max_workers=2, thread_name_prefix="journal")
 
 
 def _journal(name: str, request: Request, data: dict, result=None, error: str | None = None) -> None:
@@ -82,9 +83,7 @@ def _journal(name: str, request: Request, data: dict, result=None, error: str | 
             uid = None
         record(name, uid, data, result, error)
 
-    task = asyncio.create_task(run_in_threadpool(run))
-    _pending.add(task)
-    task.add_done_callback(_pending.discard)
+    _journal_pool.submit(run)
 
 
 @app.post("/tasks/expire")

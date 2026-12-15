@@ -1,0 +1,227 @@
+/* Page « Rechercher » : carte photo (comme Google Lens), barre de recherche, marques, modèles. */
+.search .title {
+  margin-bottom: -2px;
+}
+.lens-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px;
+  border-radius: 20px;
+  text-decoration: none;
+  color: var(--ink);
+  border: 1.5px solid var(--gold-light);
+  background:
+    repeating-linear-gradient(135deg, rgb(212 175 55 / 9%) 0 10px, transparent 10px 22px),
+    linear-gradient(135deg, var(--gold-soft), #fffaf0 70%);
+  box-shadow: 0 6px 18px rgb(138 106 18 / 12%);
+}
+.lens-icon {
+  display: grid;
+  place-items: center;
+  width: 60px;
+  height: 60px;
+  border-radius: 16px;
+  background: var(--gold);
+  color: var(--on-gold);
+  flex: none;
+}
+.lens-text {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.lens-text b {
+  font-size: 16px;
+}
+.lens-text small {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--gold-deep);
+}
+.lens-gallery {
+  color: var(--gold-accent);
+}
+.search-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 50px;
+  padding: 0 6px 0 14px;
+  border-radius: 25px;
+  border: 1.5px solid var(--gold-light);
+  background: var(--white);
+  box-shadow: 0 2px 8px rgb(138 106 18 / 8%);
+  color: var(--gold-accent);
+}
+.search-bar:focus-within {
+  border-color: var(--gold);
+}
+.search-bar input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.search-bar input::-webkit-search-cancel-button {
+  display: none;
+}
+.search-clear,
+.search-cam {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 0;
+  background: transparent;
+  color: var(--ink-soft);
+}
+.search-cam {
+  background: var(--gold-soft);
+  color: var(--gold-accent);
+}
+.search-brands {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  scrollbar-width: none;
+}
+.brand-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 18px;
+  border: 1.5px solid var(--gold-light);
+  background: var(--white);
+  font-size: 13px;
+  font-weight: 800;
+}
+.brand-chip-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--brand);
+}
+.brand-chip.is-on {
+  border-color: var(--gold);
+  background: var(--gold-soft);
+}
+.search-sub {
+  margin: 4px 0 0;
+  font-size: 14px;
+  font-weight: 900;
+  color: var(--ink-soft);
+}
+.model-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.model-card {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 10px 4px;
+  border-radius: 16px;
+  border: 1.5px solid #f1e6c6;
+  background: var(--white);
+  box-shadow: 0 2px 8px rgb(138 106 18 / 8%);
+  text-align: center;
+}
+.model-card b {
+  font-size: 13px;
+  line-height: 1.15;
+}
+.model-card small {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+
+/* Fiche d'un modèle (feuille du bas) */
+.sheet-scrim {
+  position: fixed;
+  inset: 0;
+  background: rgb(43 29 14 / 30%);
+  z-index: 60;
+}
+.model-sheet {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 61;
+  max-width: 560px;
+  margin: 0 auto;
+  max-height: 88dvh;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 18px 16px calc(18px + env(safe-area-inset-bottom));
+  border-radius: 24px 24px 0 0;
+  background: var(--white);
+  border-top: 3px solid var(--gold);
+}
+.sheet-close {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+}
+.sheet-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.sheet-head > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.sheet-year {
+  font-weight: 800;
+  color: var(--gold-deep);
+  font-size: 14px;
+}
+.sheet-parts {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.sheet-parts a,
+.sheet-parts span:has(> svg),
+.sheet-parts li > span {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 10px 4px;
+  border-radius: 14px;
+  border: 1.5px solid #f1e6c6;
+  font-size: 12px;
+  font-weight: 800;
+  text-align: center;
+  text-decoration: none;
+  color: var(--ink);
+}
+.model-sheet .btn {
+  text-decoration: none;
+}

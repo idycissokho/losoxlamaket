@@ -23,7 +23,7 @@
   border-radius: 999px;
   padding: 4px 12px;
   font-weight: 800;
-  font-size: 14px;
+  font-size: 12px;
   white-space: nowrap;
 }
 .crumb-text {
@@ -81,7 +81,7 @@
 }
 .send-btn {
   min-height: 72px;
-  font-size: 22px;
+  font-size: 19px;
 }
 .sent {
   display: flex;
@@ -139,7 +139,7 @@
   flex-wrap: wrap;
 }
 .detail-model {
-  font-size: 24px;
+  font-size: 20px;
 }
 /* Le nom du modèle reste lisible : la pastille de statut passe à la ligne plutôt que de le couper. */
 .detail-card .request-info {
@@ -181,7 +181,7 @@
   color: var(--st);
   background: var(--white);
   font-weight: 800;
-  font-size: 14px;
+  font-size: 12px;
   padding: 4px 10px;
   white-space: nowrap;
 }
@@ -195,7 +195,7 @@
   color: var(--st);
 }
 .status-pill.is-large {
-  font-size: 17px;
+  font-size: 14px;
   padding: 6px 14px;
 }
 
@@ -226,14 +226,14 @@
   opacity: 0.7;
 }
 .offer-price {
-  font-size: 32px;
+  font-size: 27px;
   font-weight: 900;
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
 .offer-price small,
 .amount small {
-  font-size: 18px;
+  font-size: 15px;
   color: var(--gold-deep);
 }
 .offer-buttons {
@@ -272,7 +272,7 @@
   border-color: var(--gold);
 }
 .amount {
-  font-size: 34px;
+  font-size: 29px;
   font-weight: 900;
   font-variant-numeric: tabular-nums;
 }
@@ -284,7 +284,7 @@
 .section-head h2 {
   flex: 1;
   margin: 0;
-  font-size: 20px;
+  font-size: 17px;
 }
 .place-chip {
   display: inline-flex;
@@ -452,7 +452,7 @@
   min-height: 64px;
 }
 .carousel-title {
-  font-size: 28px;
+  font-size: 24px;
   font-weight: 900;
   color: var(--ink);
   text-align: center;
@@ -595,12 +595,12 @@
   text-align: center;
 }
 .recap-model-name {
-  font-size: 26px;
+  font-size: 22px;
   font-weight: 900;
   line-height: 1.1;
 }
 .recap-part-name {
-  font-size: 20px;
+  font-size: 17px;
   font-weight: 800;
   color: var(--gold-deep);
 }
@@ -636,7 +636,7 @@
   outline-offset: 2px;
 }
 .quality-pill-icon {
-  font-size: 18px;
+  font-size: 15px;
   line-height: 1;
   color: var(--gold-accent);
   display: inline-flex;
@@ -704,13 +704,13 @@
   color: var(--gold-accent);
 }
 .pay-amount {
-  font-size: 36px;
+  font-size: 31px;
   font-weight: 900;
   line-height: 1.1;
   font-variant-numeric: tabular-nums;
 }
 .pay-amount small {
-  font-size: 18px;
+  font-size: 15px;
   color: var(--gold-deep);
 }
 
@@ -744,7 +744,7 @@
   flex-direction: column;
 }
 .rc-name {
-  font-size: 20px;
+  font-size: 17px;
   text-transform: capitalize;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -758,7 +758,7 @@
   font-weight: 700;
 }
 .rc-place b {
-  font-size: 22px;
+  font-size: 19px;
   color: var(--ink);
 }
 .rc-best {
@@ -771,7 +771,7 @@
   border: 2px solid var(--ok);
   color: var(--ink);
   font-weight: 800;
-  font-size: 14px;
+  font-size: 12px;
 }
 .rc-best svg {
   color: var(--ok);
@@ -800,7 +800,7 @@
 .rc-line dd {
   margin: 0;
   font-weight: 900;
-  font-size: 19px;
+  font-size: 16px;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -823,7 +823,7 @@
   color: var(--move);
 }
 .rc-quality {
-  font-size: 14px;
+  font-size: 12px;
   font-weight: 800;
   padding: 2px 8px;
   border-radius: 999px;
@@ -838,15 +838,15 @@
   min-height: 60px;
 }
 .rc-total dt {
-  font-size: 19px;
+  font-size: 16px;
   font-weight: 900;
 }
 .rc-total dd {
-  font-size: 32px;
+  font-size: 27px;
   color: var(--ok);
 }
 .rc-total dd small {
-  font-size: 18px;
+  font-size: 15px;
   color: var(--gold-deep);
 }
 .receipt .offer-buttons {
@@ -855,7 +855,7 @@
 .receipt .accept-btn {
   flex: 1;
   min-height: 60px;
-  font-size: 20px;
+  font-size: 17px;
 }
 .receipt.is-unavailable .offer-pill {
   flex: none;

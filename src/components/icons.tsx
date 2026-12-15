@@ -3,11 +3,15 @@ import type { SVGProps } from 'react'
 
 type P = SVGProps<SVGSVGElement> & { size?: number }
 
+/** Icônes un peu plus petites partout (décision du porteur, déc. 2026 : « c'est trop grand sur le téléphone »). */
+const ICON_SCALE = 0.85
+
 function Svg({ size = 28, children, ...rest }: P & { children: React.ReactNode }) {
+  const px = Math.round(size * ICON_SCALE)
   return (
     <svg
-      width={size}
-      height={size}
+      width={px}
+      height={px}
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
@@ -171,5 +175,20 @@ export const IconPlace = (p: P) => (
   <Svg {...p}>
     <path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z" />
     <circle cx="12" cy="9.5" r="2.5" />
+  </Svg>
+)
+
+/** Lecture d'un enregistrement (note vocale, nom) : remplace le haut-parleur (décision du porteur, déc. 2026). */
+export const IconPlay = (p: P) => (
+  <Svg {...p}>
+    <circle cx="12" cy="12" r="9.5" />
+    <path d="M10 8.5v7l5.5-3.5z" fill="currentColor" />
+  </Svg>
+)
+
+export const IconSearch = (p: P) => (
+  <Svg {...p}>
+    <circle cx="10.5" cy="10.5" r="6.5" />
+    <path d="M15.5 15.5 21 21" />
   </Svg>
 )

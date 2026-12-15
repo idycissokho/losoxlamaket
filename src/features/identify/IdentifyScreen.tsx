@@ -1,8 +1,8 @@
 // Identifier un téléphone par photo (fonction phare, accessible sans compte) — CLAUDE.md §5.1, §9.
 // L'agent propose 1 à 3 modèles ; c'est l'utilisateur qui confirme d'un toucher.
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, LayoutGroup, motion } from 'motion/react'
-import { Link } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import { FirebaseError } from 'firebase/app'
 import { useSession } from '../../app/session'
 import { announce, type Segment } from '../../lib/audio'
@@ -34,6 +34,13 @@ export function IdentifyScreen() {
   const galRef = useRef<HTMLInputElement>(null)
 
   const pick = (from: 'camera' | 'gallery') => (from === 'camera' ? camRef : galRef).current?.click()
+  // Venue de « Photo » / « Rechercher » (?camera=1) : l'appareil photo s'ouvre tout de suite, comme Google Lens.
+  // Si le navigateur refuse (toucher trop ancien), l'écran des conseils reste là avec son gros bouton.
+  const [params] = useSearchParams()
+  const autoCamera = params.get('camera') === '1'
+  useEffect(() => {
+    if (autoCamera) camRef.current?.click()
+  }, [autoCamera])
 
   async function onFile(file?: File) {
     if (!file) return
@@ -56,7 +63,7 @@ export function IdentifyScreen() {
 
   return (
     <>
-      <Header back="/" />
+      <Header back={autoCamera ? '/rechercher' : '/'} />
       <input ref={camRef} type="file" accept="image/*" capture="environment" hidden onChange={(e) => onFile(e.target.files?.[0])} />
       <input ref={galRef} type="file" accept="image/*" hidden onChange={(e) => onFile(e.target.files?.[0])} />
       <AnimatePresence mode="wait">

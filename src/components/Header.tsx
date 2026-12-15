@@ -4,7 +4,7 @@ import { Link, useNavigate } from 'react-router'
 import { useSession } from '../app/session'
 import { isVoiceOn, setVoiceOn } from '../lib/audio'
 import { InstallBanner } from './InstallBanner'
-import { IconBack, IconSpeaker, IconSpeakerOff, IconUser } from './icons'
+import { IconBack, IconBell, IconUser } from './icons'
 import { Logo } from './Logo'
 import { OnlineToggle } from './OnlineToggle'
 import { RoleDot } from './RoleBadge'
@@ -40,14 +40,10 @@ export function Header({ back, profile = true }: { back?: boolean | string; prof
           </button>
         )}
       </div>
-      <Logo size={40} withName />
+      <Logo size={32} withName />
       <div className="app-header-side app-header-right">
-        {me ? (
-          <OnlineToggle />
-        ) : (
-          // Sans compte (visiteur) : le réglage de la voix reste ici ; avec un compte, il est dans le profil.
-          <VoiceToggle />
-        )}
+        {/* Plus de haut-parleur dans l'en-tête (décision du porteur, déc. 2026) ; la voix se règle dans le profil. */}
+        {me && <OnlineToggle />}
         {profile && (
           // Le rôle reste visible sur chaque écran : rond de couleur + icône du métier.
           <Link
@@ -78,8 +74,8 @@ export function VoiceToggle({ wide }: { wide?: boolean }) {
         setVoice(!voice)
       }}
     >
-      {voice ? <IconSpeaker className="gold-text" /> : <IconSpeakerOff />}
-      {wide && (voice ? 'Voix' : 'Voix coupée')}
+      <IconBell className={voice ? 'gold-text' : undefined} />
+      {wide && (voice ? 'Voix wolof' : 'Voix coupée')}
     </button>
   )
 }

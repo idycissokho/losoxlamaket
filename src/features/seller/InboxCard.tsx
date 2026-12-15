@@ -10,7 +10,7 @@ import type { Recording } from '../../lib/recorder'
 import type { PartRequest } from '../../lib/requests'
 import { playSound } from '../../lib/sounds'
 import { AudioHint } from '../../components/AudioHint'
-import { IconCheck, IconClose, IconCourier, IconSeller, IconSpeaker } from '../../components/icons'
+import { IconCheck, IconClose, IconCourier, IconSeller, IconPlay } from '../../components/icons'
 import { OfferSheet } from './OfferSheet'
 import { RequestVisual } from './RequestVisual'
 import { newRequestAnnouncement } from './announce'
@@ -124,7 +124,7 @@ export function InboxCard({
 function CardVoice({ request: r }: { request: PartRequest }) {
   return r.voiceNoteUrl ? (
     <button type="button" className="btn btn-icon" aria-label="Écouter la note" onClick={() => void new Audio(r.voiceNoteUrl!).play()}>
-      <IconSpeaker size={26} className="gold-text" />
+      <IconPlay size={26} className="gold-text" />
     </button>
   ) : (
     <AudioHint segments={newRequestAnnouncement(r)} auto={false} />
