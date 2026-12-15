@@ -1,10 +1,11 @@
-"""Contenu des notifications push (CLAUDE.md §10.4) : titres courts appuyés sur des emoji,
-compréhensibles sans lire ; l'annonce wolof est jouée à l'ouverture de l'appli."""
+"""Contenu des notifications push (CLAUDE.md §10.4), en français et détaillé (décision du porteur, déc. 2026) :
+comme une notification de match, la première ligne dit qui ➜ qui, les suivantes le détail (pièce, prix, délai).
+`actions` : boutons sous la notification (Chrome Android, 2 au plus), lus par public/sw.js."""
 
 PART = {
     "screen": "Écran",
     "battery": "Batterie",
-    "charging_port": "Charge",
+    "charging_port": "Connecteur de charge",
     "microphone": "Micro",
     "speaker": "Haut-parleur",
     "front_camera": "Caméra avant",
@@ -13,6 +14,8 @@ PART = {
     "back_glass": "Vitre arrière",
     "button": "Bouton",
 }
+
+QUALITY = {"original": "Original", "copy": "Copie", "copie": "Copie", "any": "Peu importe"}
 
 VIBRATE = {
     "newRequest": [200, 100, 200, 100, 200],
@@ -34,99 +37,179 @@ VIBRATE = {
 
 
 def money(n: float | None) -> str:
-    return f"{round(n or 0):,} F".replace(",", " ")
+    return f"{round(n or 0):,} F".replace(",", "\u202f")
 
 
 def part(pid: object) -> str:
     return PART.get(str(pid), str(pid))
 
 
+def _what(d: dict) -> str:
+    """« Écran · iPhone XR » (ce qui est connu)."""
+    return " · ".join(x for x in (part(d.get("partId")) if d.get("partId") else "", str(d.get("modelName") or "")) if x)
+
+
+def _who(icon: str, name: object, place: object) -> str:
+    bits = [str(name)] if name else []
+    if place:
+        bits.append(f"Place {place}")
+    return f"{icon} {' · '.join(bits)}" if bits else ""
+
+
+def _lines(*lines: str) -> str:
+    return "\n".join(line for line in lines if line)
+
+
+def _msg(kind: str, title: str, body: str, url: str, tag: str, actions: list[dict] | None = None, **extra) -> dict:
+    m = {"kind": kind, "title": title, "body": body, "url": url, "tag": tag, **extra}
+    if actions:
+        m["actions"] = actions
+    return m
+
+
+OPEN = lambda title: {"action": "open", "title": title}
+
+
 def build_message(kind: str, d: dict) -> dict:
     request_url = f"/demandes/{d.get('requestId')}"
+    course_tag = f"course-{d.get('courseId')}"
+    what = _what(d)
+    # Une même alerte part au boutiquier et au réparateur : l'adresse dit à qui on parle.
+    to_repairer = str(d.get("url") or "").startswith("/demandes/")
+
     if kind == "newRequest":
-        return {
-            "kind": kind,
-            "title": f"🔔 {part(d.get('partId'))} · {d.get('modelName')}",
-            "body": f"📍 Place {d.get('place')}",
-            "url": "/",
-            "tag": f"req-{d.get('requestId')}",
-        }
+        quality = QUALITY.get(str(d.get("quality") or ""), "")
+        return _msg(
+            kind,
+            f"🔔 Nouvelle demande : {what}",
+            _lines(
+                _who("🔧", d.get("repairerName"), d.get("place")),
+                f"★ Qualité : {quality}" if quality else "",
+                "⏱ Répondez vite : 3 minutes",
+            ),
+            f"/vente/{d.get('requestId')}",
+            f"req-{d.get('requestId')}",
+            [OPEN("💬 Répondre")],
+        )
     if kind == "offer":
-        return {
-            "kind": kind,
-            "title": f"✅ {d.get('sellerName')} : {money(d.get('price'))}",
-            "body": ("🛵 " if d.get("delivery") == "courier" else "🏃 " if d.get("delivery") == "seller" else "") + f"📍 Place {d.get('place')}",
-            "url": request_url,
-            "tag": f"offer-{d.get('requestId')}",
-        }
+        delivery = d.get("delivery")
+        return _msg(
+            kind,
+            f"✅ Prix reçu : {money(d.get('price'))}",
+            _lines(
+                _who("🏪", d.get("sellerName"), d.get("place")),
+                what,
+                "🛵 Livré par un coursier (frais compris)" if delivery == "courier" else "🏃 Le boutiquier apporte la pièce" if delivery == "seller" else "",
+                "💵 Paiement à la livraison",
+            ),
+            request_url,
+            f"offer-{d.get('requestId')}",
+            [OPEN("👀 Voir le prix")],
+        )
     if kind == "noStock":
-        return {"kind": kind, "title": f"❌ {d.get('sellerName')}", "body": "Pas en stock", "url": request_url, "tag": f"offer-{d.get('requestId')}"}
+        return _msg(
+            kind,
+            f"❌ Pas en stock chez {d.get('sellerName') or 'une boutique'}",
+            _lines(what, "Les autres boutiques peuvent encore répondre."),
+            request_url,
+            f"offer-{d.get('requestId')}",
+        )
     if kind == "chooseDelivery":
-        return {
-            "kind": kind,
-            "title": f"✅ {part(d.get('partId'))} · {d.get('modelName')}",
-            "body": "🛵 ✕ → 🏃" if d.get("noCourier") else "🛵 …",
-            "url": "/",
-            "tag": f"course-{d.get('courseId')}",
-        }
+        return _msg(
+            kind,
+            f"💰 Prix accepté : {what}",
+            _lines("🛵 Aucun coursier en ligne", "🏃 Apportez la pièce vous-même")
+            if d.get("noCourier")
+            else _lines("🛵 On cherche un coursier", "📦 Préparez la pièce"),
+            f"/vente/{d['requestId']}" if d.get("requestId") else "/",
+            course_tag,
+            [OPEN("📦 Ouvrir")],
+        )
     if kind == "courierUnavailable":
-        return {"kind": kind, "title": "🛵 ✕", "body": f"📍 Place {d.get('place')}", "url": d.get("url") or "/", "tag": f"course-{d.get('courseId')}"}
-    if kind == "deliverNow":
-        return {
-            "kind": kind,
-            "title": f"✅ {part(d.get('partId'))} · {d.get('modelName')}",
-            "body": f"🏃 → 📍 Place {d.get('place')}",
-            "url": "/",
-            "tag": f"course-{d.get('courseId')}",
-        }
+        return _msg(
+            kind,
+            "🛵 Aucun coursier disponible",
+            _lines(what, "Personne n'a pris la course en 2 minutes.", "" if to_repairer else "🏃 Livrez vous-même ou relancez « Coursier »"),
+            d.get("url") or "/",
+            course_tag,
+            [OPEN("Ouvrir")],
+        )
     if kind == "noCourier":
-        return {"kind": kind, "title": "⏳ 🛵 ✕", "body": f"📍 Place {d.get('place')}", "url": d.get("url") or "/", "tag": f"course-{d.get('courseId')}"}
+        return _msg(
+            kind,
+            "⏳ Pas encore de coursier",
+            _lines(what, "On relance les coursiers…"),
+            d.get("url") or "/",
+            course_tag,
+        )
+    if kind == "deliverNow":
+        return _msg(
+            kind,
+            f"✅ Prix accepté : {what}",
+            _lines(f"🏃 Apportez la pièce ➜ {_who('🔧', d.get('repairerName'), d.get('place'))}", "💵 Encaissez à la livraison"),
+            "/",
+            course_tag,
+            [OPEN("📦 Ouvrir")],
+        )
     if kind == "sellerDelivering":
-        return {
-            "kind": kind,
-            "title": f"🏃 {d.get('sellerName')}",
-            "body": f"📍 → Place {d.get('place')}",
-            "url": request_url,
-            "tag": f"course-{d.get('courseId')}",
-        }
+        return _msg(
+            kind,
+            f"🏃 {d.get('sellerName') or 'Le boutiquier'} vous apporte la pièce",
+            _lines(_who("🏪", "Départ", d.get("place")), what, f"💵 À payer : {money(d.get('amount'))}" if d.get("amount") else ""),
+            request_url,
+            course_tag,
+        )
     if kind == "pushTest":
-        return {"kind": kind, "title": "🔔 ✅ PièceVite", "body": "🔔 OK", "url": "/", "tag": "push-test"}
+        return _msg(kind, "✅ Notifications activées", "PièceVite vous préviendra ici, même quand l'appli est fermée.", "/", "push-test")
     if kind == "courierLeft":
-        return {"kind": kind, "title": "🛵 ↩", "body": f"📍 Place {d.get('place')}", "url": d.get("url") or "/", "tag": f"course-{d.get('courseId')}"}
+        return _msg(
+            kind,
+            "↩ Le coursier a abandonné la course",
+            _lines(what, "La course repart aux autres coursiers."),
+            d.get("url") or "/",
+            course_tag,
+        )
     if kind == "course":
-        what = f" · {part(d.get('partId'))} {d.get('modelName')}" if d.get("partId") else ""
-        route = f"🏪 {d.get('place')} → 🔧 {d.get('dropoff')}" if d.get("dropoff") else f"📍 Place {d.get('place')}"
-        return {
-            "kind": kind,
-            "title": f"🛵 Course +{money(d.get('fee'))}{what}",
-            "body": route,
-            "url": "/",
-            "tag": f"course-{d.get('courseId')}",
-        }
+        route = " ➜ ".join(x for x in (_who("🏪", d.get("sellerName"), d.get("place")), _who("🔧", d.get("repairerName"), d.get("dropoff"))) if x)
+        return _msg(
+            kind,
+            f"🛵 Nouvelle course · +{money(d.get('fee'))}",
+            _lines(
+                route,
+                f"📦 {what}" if what else "",
+                f"💵 À encaisser : {money(d.get('amount'))}" if d.get("amount") else "",
+                "⏱ 2 minutes pour la prendre",
+            ),
+            "/",
+            course_tag,
+            [{"action": "take", "title": "✅ Prendre"}, OPEN("👀 Voir")],
+            courseId=str(d.get("courseId") or ""),
+        )
     if kind == "courierComing":
-        return {
-            "kind": kind,
-            "title": f"🏃 {d.get('courierName')}",
-            "body": f"📍 → Place {d.get('place')}",
-            "url": str(d.get("url") or "/"),
-            "tag": f"course-{d.get('courseId')}",
-        }
+        name = d.get("courierName") or "Un coursier"
+        return _msg(
+            kind,
+            f"🛵 {name} a pris la course",
+            _lines(what, "Il va chercher la pièce, puis vous l'apporte." if to_repairer else f"Il vient chercher la pièce · Place {d.get('place')}"),
+            str(d.get("url") or "/"),
+            course_tag,
+        )
     if kind == "piecePicked":
-        return {
-            "kind": kind,
-            "title": f"📦 {d.get('modelName')}",
-            "body": f"🏃 → Place {d.get('place')}",
-            "url": request_url,
-            "tag": f"course-{d.get('courseId')}",
-        }
+        return _msg(
+            kind,
+            "📦 Pièce récupérée : le coursier arrive",
+            _lines(what, f"🔧 Livraison à la Place {d.get('place')}", "🔢 Préparez votre code"),
+            request_url,
+            course_tag,
+        )
     if kind == "delivered":
-        return {
-            "kind": kind,
-            "title": f"✅ {d.get('modelName')}",
-            "body": money(d.get("amount")),
-            "url": str(d.get("url") or "/"),
-            "tag": f"course-{d.get('courseId')}",
-        }
+        return _msg(
+            kind,
+            f"✅ Pièce livrée : {what}",
+            f"💵 Payé : {money(d.get('amount'))}" if to_repairer else f"💵 Le coursier vous apporte {money(d.get('amount'))}",
+            str(d.get("url") or "/"),
+            course_tag,
+        )
     if kind == "paid":
-        return {"kind": kind, "title": "💰 OK", "body": money(d.get("amount")), "url": "/", "tag": f"course-{d.get('courseId')}"}
+        return _msg(kind, "💰 Course terminée", _lines(what, f"Argent remis au boutiquier · +{money(d.get('amount'))} gagnés"), "/", course_tag)
     raise ValueError(kind)

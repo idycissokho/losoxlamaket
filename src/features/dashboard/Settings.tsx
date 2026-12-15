@@ -1,16 +1,17 @@
-// Réglages du pilote : frais de course, plafond des nouveaux coursiers, connexion de test (code 123456),
-// validation automatique des coursiers. Écrits dans config/app (fusion : ne jamais effacer une autre clé).
+// Réglages du pilote : frais de course, plafond des nouveaux coursiers, validation automatique des coursiers,
+// et « Tout effacer » (repartir de zéro). Écrits dans config/app (fusion : ne jamais effacer une autre clé).
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { doc, onSnapshot, serverTimestamp, setDoc } from 'firebase/firestore'
 import { db } from '../../lib/firebase'
+import { callable } from '../../lib/api'
 import { playSound } from '../../lib/sounds'
+import { VOICE_ENABLED } from '../../lib/features'
 import { PageHead } from './Dashboard'
 
 interface Config {
   courseFee: number
   newCourierCap: number
-  testLogin: boolean
   autoApproveCouriers: boolean
 }
 
@@ -25,7 +26,6 @@ export function Settings() {
         const c: Config = {
           courseFee: snap.get('courseFee') ?? 200,
           newCourierCap: snap.get('newCourierCap') ?? 50000,
-          testLogin: snap.get('testLogin') !== false,
           autoApproveCouriers: snap.get('autoApproveCouriers') !== false,
         }
         setCfg(c)
@@ -78,16 +78,6 @@ export function Settings() {
         <div className="db-card db-form">
           <h2>Accès</h2>
           <Toggle
-            label="Connexion de test (code 123456, sans SMS)"
-            hint={
-              cfg?.testLogin
-                ? '⚠️ Quiconque connaît un numéro entre sur ce compte. À couper avant l’ouverture au public.'
-                : 'Coupée : connexion par vrai SMS'
-            }
-            on={cfg?.testLogin}
-            onChange={(v) => void save({ testLogin: v }, v ? 'Connexion de test activée' : 'Connexion de test coupée')}
-          />
-          <Toggle
             label="Coursiers actifs dès l’inscription"
             hint={cfg?.autoApproveCouriers ? 'Pas de validation par l’admin' : 'Chaque coursier attend votre validation'}
             on={cfg?.autoApproveCouriers}
@@ -95,9 +85,11 @@ export function Settings() {
           />
           <h2>Contenu</h2>
           <div className="db-links">
-            <Link to="/admin/voix" className="db-btn">
-              Voix wolof
-            </Link>
+            {VOICE_ENABLED && (
+              <Link to="/admin/voix" className="db-btn">
+                Voix wolof
+              </Link>
+            )}
             <Link to="/admin/catalogue" className="db-btn">
               Catalogue
             </Link>
@@ -106,8 +98,57 @@ export function Settings() {
             </Link>
           </div>
         </div>
+        <WipeCard />
       </section>
     </>
+  )
+}
+
+const wipeFn = callable<{ confirm: string }, { counts: Record<string, number> }>('adminWipe', { timeoutMs: 180_000 })
+
+/** Repartir de zéro : efface tous les utilisateurs et leurs données (garde les admins, le catalogue, les réglages). */
+function WipeCard() {
+  const [word, setWord] = useState('')
+  const [state, setState] = useState<'idle' | 'busy' | 'error'>('idle')
+  const [done, setDone] = useState<Record<string, number> | null>(null)
+  return (
+    <div className="db-card db-form db-danger">
+      <h2>Tout effacer</h2>
+      <p>
+        Supprime <b>tous les utilisateurs</b> (réparateurs, boutiquiers, coursiers, avec leur numéro et leur code) et{' '}
+        <b>toutes les données</b> : demandes, offres, courses, notes, photos, journal. Garde les comptes admin, le catalogue et les
+        réglages. <b>Irréversible.</b>
+      </p>
+      {done ? (
+        <p className="db-ok">
+          Effacé : {done.accounts ?? 0} compte(s), {done.users ?? 0} profil(s), {done.requests ?? 0} demande(s), {done.courses ?? 0}{' '}
+          course(s), {done.events ?? 0} ligne(s) du journal, {done.media ?? 0} photo(s).
+        </p>
+      ) : (
+        <>
+          <label>
+            <span>Tapez EFFACER pour confirmer</span>
+            <input value={word} onChange={(e) => setWord(e.target.value.toUpperCase())} autoComplete="off" />
+          </label>
+          <button
+            type="button"
+            className="db-btn is-danger"
+            disabled={word !== 'EFFACER' || state === 'busy'}
+            onClick={async () => {
+              setState('busy')
+              try {
+                setDone((await wipeFn({ confirm: word })).counts)
+                setState('idle')
+              } catch {
+                setState('error')
+              }
+            }}
+          >
+            {state === 'busy' ? 'Effacement…' : state === 'error' ? 'Échec, réessayer' : 'Tout effacer'}
+          </button>
+        </>
+      )}
+    </div>
   )
 }
 

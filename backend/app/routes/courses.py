@@ -25,7 +25,7 @@ def _course(tx, course_id: str):
 
 
 def _base(course_id: str, c: dict) -> dict:
-    return {"courseId": course_id, "requestId": c.get("requestId"), "modelName": c.get("modelName")}
+    return {"courseId": course_id, "requestId": c.get("requestId"), "modelName": c.get("modelName"), "partId": c.get("partId")}
 
 
 def available_couriers(present_only: bool = False) -> list[str]:
@@ -79,6 +79,9 @@ def course_push(course_id: str, c: dict) -> dict:
         "dropoff": c.get("dropoffPlace"),
         "partId": c.get("partId"),
         "modelName": c.get("modelName"),
+        "sellerName": c.get("sellerName"),
+        "repairerName": c.get("repairerName"),
+        "amount": c.get("amountToCollect"),
     }
 
 
@@ -125,11 +128,12 @@ def _after_tick(course_id: str, c: dict, action: str | None) -> None:
         _alert_couriers(course_id, c)
     if action in ("remind", "expire"):
         kind = "courierUnavailable" if action == "expire" else "noCourier"
-        send_to_users([c.get("sellerUid")], kind, {"courseId": course_id, "place": c.get("pickupPlace"), "url": "/"})
+        base = {**_base(course_id, c), "partId": c.get("partId")}
+        send_to_users([c.get("sellerUid")], kind, {**base, "place": c.get("pickupPlace"), "url": "/"})
         send_to_users(
             [c.get("repairerUid")],
             kind,
-            {"courseId": course_id, "place": c.get("dropoffPlace"), "url": f"/demandes/{c.get('requestId')}"},
+            {**base, "place": c.get("dropoffPlace"), "url": f"/demandes/{c.get('requestId')}"},
         )
 
 

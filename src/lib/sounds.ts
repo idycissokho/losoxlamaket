@@ -79,6 +79,15 @@ export function unlockSounds() {
   if (c && c.state === 'suspended') void c.resume()
 }
 
+// ── Réglage « Son » (alarmes, bips) : activé par défaut ; coupé, il reste la vibration. ──
+const SOUND_KEY = 'pv.sound'
+export function isSoundOn(): boolean {
+  return localStorage.getItem(SOUND_KEY) !== 'off'
+}
+export function setSoundOn(on: boolean) {
+  localStorage.setItem(SOUND_KEY, on ? 'on' : 'off')
+}
+
 export function vibrate(pattern: number[]) {
   if ('vibrate' in navigator) navigator.vibrate(pattern)
 }
@@ -87,6 +96,7 @@ export function vibrate(pattern: number[]) {
 export function playSound(name: SoundName): Promise<void> {
   const def = SOUNDS[name]
   vibrate(def.vibrate)
+  if (!isSoundOn()) return Promise.resolve()
   const c = getCtx()
   if (!c) return Promise.resolve()
   if (c.state === 'suspended') void c.resume()

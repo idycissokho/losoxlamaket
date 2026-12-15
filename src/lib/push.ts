@@ -6,6 +6,9 @@ import { callable } from './api'
 
 const VAPID_KEY = import.meta.env.VITE_FIREBASE_VAPID_KEY
 
+/** Ce téléphone reçoit les push du serveur : les notifications locales (notify.ts) deviennent inutiles. */
+export const PUSH_FLAG = 'pv.push'
+
 export type PushState = 'unsupported' | 'default' | 'granted' | 'denied'
 
 export async function pushState(): Promise<PushState> {
@@ -36,11 +39,13 @@ export async function refreshPushToken(uid: string): Promise<void> {
 async function saveToken(uid: string) {
   const token = await getToken(getMessaging(app), { vapidKey: VAPID_KEY, serviceWorkerRegistration: await registration() })
   if (!token) return
+  localStorage.setItem(PUSH_FLAG, '1')
   await setDoc(doc(db, 'users', uid, 'tokens', token), { createdAt: serverTimestamp(), platform: navigator.userAgent.slice(0, 120) })
 }
 
 /** À la déconnexion : l'appareil ne doit plus recevoir les alertes de ce compte. */
 export async function disablePush(): Promise<void> {
+  localStorage.removeItem(PUSH_FLAG)
   if ((await pushState()) === 'granted') await deleteToken(getMessaging(app)).catch(() => {})
 }
 

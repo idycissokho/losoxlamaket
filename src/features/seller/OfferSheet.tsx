@@ -124,7 +124,9 @@ export function OfferSheet({ title, initialPrice, initialQuality, initialDeliver
                 <span />
               </span>
             ) : (
-              <IconCheck size={32} />
+              <>
+                <IconCheck size={28} /> Envoyer
+              </>
             )}
           </motion.button>
         </div>

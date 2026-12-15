@@ -16,7 +16,9 @@ export function listenWithRetry<T = DocumentData>(q: Query<T>, onNext: (snap: Qu
         onNext(snap)
       },
       (err) => {
-        console.error(label, err)
+        // Juste après l'inscription, le refus est attendu (profil pas encore arrivé au serveur) : simple note.
+        if (err.code === 'permission-denied' && attempt < 3) console.info(label, 'refus temporaire, nouvel essai')
+        else console.error(label, err)
         if (stopped) return
         // 1 s, 2 s, 4 s… jusqu'à 15 s entre deux essais.
         timer = setTimeout(start, Math.min(1000 * 2 ** attempt++, 15_000))

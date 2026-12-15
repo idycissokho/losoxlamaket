@@ -5,6 +5,7 @@
 import { PHRASES, type PhraseKey } from './phrases'
 import { playSound, type SoundName } from './sounds'
 import { mediaUrl } from './api'
+import { VOICE_ENABLED } from './features'
 
 export type Segment =
   | PhraseKey
@@ -128,6 +129,11 @@ export async function announce(segments: Segment[], opts: { alarm?: SoundName; s
   const gen = generation
   current = { sub: subtitleOf(segments), segments }
   emitSubtitle(current.sub)
+  if (!VOICE_ENABLED) {
+    // Voix retirée de cette version : l'alarme seule.
+    if (opts.alarm) await playSound(opts.alarm)
+    return
+  }
   if (opts.alarm) await playSound(opts.alarm)
   if (gen !== generation || opts.silent || !(opts.force || isVoiceOn())) return
   emitPlaying(true)

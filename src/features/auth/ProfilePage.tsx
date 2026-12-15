@@ -4,7 +4,8 @@ import { useNavigate } from 'react-router'
 import { useSession } from '../../app/session'
 import { announce } from '../../lib/audio'
 import { p } from '../../lib/phrases'
-import { Header, VoiceToggle } from '../../components/Header'
+import { Header } from '../../components/Header'
+import { VOICE_ENABLED } from '../../lib/features'
 import { InstallButton } from '../../components/InstallButton'
 import { NotifyButton } from '../../components/NotifyButton'
 import { AudioHint } from '../../components/AudioHint'
@@ -40,7 +41,7 @@ export function ProfilePage() {
   const courier = profile.courier ? COURIER_STATUS[profile.courier.status] : null
   return (
     <>
-      <Header profile={false} />
+      <Header />
       <main className="screen">
         <div className="profile-card card" style={{ borderColor: meta.color }}>
           <div className="avatar-big" style={{ borderColor: meta.color }}>
@@ -52,7 +53,7 @@ export function ProfilePage() {
           </div>
           <div className="profile-name">
             <span className="title">{profile.name}</span>
-            {profile.hasVoiceName && (
+            {VOICE_ENABLED && profile.hasVoiceName && (
               <button type="button" className="btn btn-icon" aria-label="Écouter mon nom" onClick={() => announce([{ name: user.uid }])}>
                 <IconPlay size={24} className="gold-text" />
               </button>
@@ -108,7 +109,6 @@ export function ProfilePage() {
           <AudioHint segments={[p('installer')]} auto={false} />
         </div>
         <NotifyButton />
-        <VoiceToggle wide />
         <motion.button
           type="button"
           className="btn btn-wide logout-btn"

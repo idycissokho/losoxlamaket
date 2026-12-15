@@ -11,6 +11,7 @@ import { p, type PhraseKey } from '../../lib/phrases'
 import { playSound } from '../../lib/sounds'
 import { compressImage } from '../../lib/image'
 import { recordFor, type Recording } from '../../lib/recorder'
+import { VOICE_ENABLED } from '../../lib/features'
 import { useBrands } from '../../lib/catalog'
 import type { Role, UserProfile } from '../../lib/types'
 import { useSession } from '../../app/session'
@@ -118,7 +119,7 @@ export function ProfileWizard() {
 
   return (
     <>
-      <Header profile={false} />
+      <Header />
       <div className="wizard-progress" aria-label={`Étape ${idx + 1} sur ${steps.length}`}>
         {steps.map((s, i) => (
           <span key={s} className={i <= idx ? 'is-done' : ''} />
@@ -177,7 +178,7 @@ export function ProfileWizard() {
                 maxLength={40}
                 aria-label="Nom"
               />
-              <VoiceNameRecorder value={voice} onChange={setVoice} />
+              {VOICE_ENABLED && <VoiceNameRecorder value={voice} onChange={setVoice} />}
             </StepHead>
           )}
 

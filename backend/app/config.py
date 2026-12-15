@@ -17,10 +17,6 @@ NEW_COURIER_CAP = int(os.environ.get("NEW_COURIER_CAP", "50000"))
 # Sans aucune offre au bout de 3 min, la demande expire (décision du porteur, déc. 2026).
 REQUEST_EXPIRY_MINUTES = int(os.environ.get("REQUEST_EXPIRY_MINUTES", "3"))
 
-# Phase de test (décision du porteur, déc. 2026) : pas de SMS, le même code pour tous les numéros.
-# Vide = vraie connexion par SMS. Coupable aussi sans redéployer : config/app.testLogin = false.
-TEST_LOGIN_CODE = os.environ.get("TEST_LOGIN_CODE", "123456")
-
 # Tableau de bord : seules ces adresses e-mail (séparées par des virgules) ouvrent l'admin, avec un mot de
 # passe (décision du porteur, déc. 2026 : pas de numéro de téléphone pour l'admin). Comptes créés dans la
 # console Firebase → Authentication. Vide = personne.

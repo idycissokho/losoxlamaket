@@ -14,6 +14,8 @@ export const VIBRATE = {
 
 export function notifyLocal(n: { title: string; body: string; tag: string; url: string; vibrate?: readonly number[] }): void {
   if (!document.hidden) return
+  // Le push du serveur arrive déjà (texte français détaillé, même tag) : pas de notification locale en double.
+  if (localStorage.getItem('pv.push') === '1') return
   if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return
   if (!('serviceWorker' in navigator)) return
   void navigator.serviceWorker.ready

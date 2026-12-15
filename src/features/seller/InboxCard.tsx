@@ -13,6 +13,7 @@ import { AudioHint } from '../../components/AudioHint'
 import { IconCheck, IconClose, IconCourier, IconSeller, IconPlay } from '../../components/icons'
 import { OfferSheet } from './OfferSheet'
 import { RequestVisual } from './RequestVisual'
+import { VOICE_ENABLED } from '../../lib/features'
 import { newRequestAnnouncement } from './announce'
 
 export function InboxCard({
@@ -122,7 +123,7 @@ export function InboxCard({
 
 /** Écouter : la note vocale du réparateur si elle existe, sinon l'annonce wolof de la demande. */
 function CardVoice({ request: r }: { request: PartRequest }) {
-  return r.voiceNoteUrl ? (
+  return VOICE_ENABLED && r.voiceNoteUrl ? (
     <button type="button" className="btn btn-icon" aria-label="Écouter la note" onClick={() => void new Audio(r.voiceNoteUrl!).play()}>
       <IconPlay size={26} className="gold-text" />
     </button>

@@ -30,7 +30,7 @@ def send_to_users(uids: list[str | None], kind: str, data: dict) -> int:
         res = messaging.send_each_for_multicast(
             messaging.MulticastMessage(
                 tokens=[d.id for d in refs],
-                data={**{k: str(v) for k, v in msg.items()}, "vibrate": json.dumps(VIBRATE[kind])},
+                data={**{k: v if isinstance(v, str) else json.dumps(v, ensure_ascii=False) for k, v in msg.items()}, "vibrate": json.dumps(VIBRATE[kind])},
                 webpush=messaging.WebpushConfig(headers={"Urgency": "high", "TTL": "600"}),
                 android=messaging.AndroidConfig(priority="high", ttl=600),
             )

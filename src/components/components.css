@@ -47,8 +47,12 @@
   min-width: 0;
 }
 .app-header .btn-icon {
-  width: 42px;
-  height: 42px;
+  /* Carré 44 × 44 : .btn impose min-height (48 px), qui rendait le rond ovale. */
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  flex-shrink: 0;
   border-color: var(--gold-light);
   text-decoration: none;
 }
@@ -534,10 +538,6 @@
   font-size: 17px;
   color: var(--ink);
 }
-.app-header .header-role {
-  border-width: 2px;
-  padding: 0;
-}
 .role-card {
   display: flex;
   align-items: center;
@@ -620,6 +620,7 @@
 /* ── Roue « Réglages » (en-tête) : point d'état en ligne en bas à droite ── */
 .settings-btn {
   position: relative;
+  border-width: 2px;
   color: var(--gold-accent);
 }
 .settings-btn svg {
@@ -744,12 +745,18 @@
   font-size: 14px;
 }
 .set-profile {
-  justify-content: flex-start;
+  display: flex;
+  align-items: center;
   gap: 12px;
+  min-height: 64px;
+  padding: 8px 12px;
+  border: 2px solid var(--gold-light);
+  border-radius: var(--radius);
+  color: var(--ink);
   text-decoration: none;
 }
-.set-profile .set-sub {
-  margin-left: auto;
+.set-profile .set-label {
+  min-width: 0;
 }
 .switch {
   position: relative;

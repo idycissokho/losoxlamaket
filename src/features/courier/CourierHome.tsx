@@ -38,7 +38,7 @@ import {
   IconTrash,
 } from '../../components/icons'
 import { listItem, spring } from '../../motion/variants'
-import { useNavigate } from 'react-router'
+import { useNavigate, useSearchParams } from 'react-router'
 import './courier.css'
 import { RoleCard } from '../../components/RoleBadge'
 import { notifyLocal, VIBRATE } from '../../lib/notify'
@@ -88,6 +88,7 @@ export function CourierHome() {
 
 /** Accueil coursier, rangé comme Wave : carte du jour (gains + Disponible), En cours, Courses, Récent. */
 function CourierActive({ uid, available }: { uid: string; available: boolean }) {
+  useTakeFromNotification()
   const { value: active } = useMyActiveCourses(uid)
   const hidden = useHidden(uid)
   const { value: allOpen, ready, now } = useFreshOpenCourses(true)
@@ -240,6 +241,40 @@ function CourierActive({ uid, available }: { uid: string; available: boolean }) 
   )
 }
 
+/** Pourquoi « Prendre » a échoué : déjà prise par un autre, plafond d'argent, ou autre erreur. */
+function claimErrorKey(e: unknown) {
+  const code = e instanceof FirebaseError ? e.code : ''
+  const msg = e instanceof Error ? e.message : ''
+  return code === 'functions/already-exists'
+    ? p('deja_prise')
+    : code === 'functions/failed-precondition' && /Montant/.test(msg)
+      ? p('plafond')
+      : p('erreur')
+}
+
+/** Bouton « Prendre » de la notification : l'appli s'ouvre sur /?prendre=<id> et prend la course aussitôt. */
+function useTakeFromNotification() {
+  const [params, setParams] = useSearchParams()
+  const nav = useNavigate()
+  const id = params.get('prendre')
+  const done = useRef<string | null>(null)
+  useEffect(() => {
+    if (!id || done.current === id) return
+    done.current = id
+    setParams({}, { replace: true })
+    claimCourse({ courseId: id })
+      .then(() => {
+        void playSound('success')
+        nav(`/livraison/${id}`)
+      })
+      .catch((e) => {
+        // Déjà prise par un autre coursier : rien à signaler, l'accueil montre les courses encore libres.
+        if (e instanceof FirebaseError && e.code === 'functions/already-exists') return
+        void announce([claimErrorKey(e)], { alarm: 'error' })
+      })
+  }, [id, nav, setParams])
+}
+
 function OpenCourseCard({ course: o, age }: { course: OpenCourse; age: number }) {
   const { user } = useSession()
   const nav = useNavigate()
@@ -254,15 +289,7 @@ function OpenCourseCard({ course: o, age }: { course: OpenCourse; age: number })
       // La course se traite sur sa page ; finie, on revient à l'accueil.
       nav(`/livraison/${o.id}`)
     } catch (e) {
-      const code = e instanceof FirebaseError ? e.code : ''
-      const msg = e instanceof Error ? e.message : ''
-      const key =
-        code === 'functions/already-exists'
-          ? p('deja_prise')
-          : code === 'functions/failed-precondition' && /Montant/.test(msg)
-            ? p('plafond')
-            : p('erreur')
-      void announce([key], { alarm: 'error' })
+      void announce([claimErrorKey(e)], { alarm: 'error' })
       setBusy(false)
     }
   }

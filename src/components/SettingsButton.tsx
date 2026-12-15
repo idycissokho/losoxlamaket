@@ -9,10 +9,11 @@ import { announce, isVoiceOn, setVoiceOn, unlockAudio } from '../lib/audio'
 import { p } from '../lib/phrases'
 import { canToggle, isOnline, setOnline, useNetwork } from '../lib/presence'
 import { enablePush, pushState, sendPushTest, type PushState } from '../lib/push'
-import { playSound, unlockSounds } from '../lib/sounds'
+import { isSoundOn, playSound, setSoundOn, unlockSounds } from '../lib/sounds'
+import { VOICE_ENABLED } from '../lib/features'
 import { BottomSheet } from './BottomSheet'
 import { InstallButton } from './InstallButton'
-import { IconBell, IconCheck, IconClose, IconGear, IconUser } from './icons'
+import { IconBell, IconCheck, IconChevron, IconClose, IconGear, IconSpeaker, IconSpeakerOff, IconUser } from './icons'
 import { RoleDot } from './RoleBadge'
 import { ROLE_META } from './roleMeta'
 import { spring } from '../motion/variants'
@@ -28,6 +29,8 @@ export function SettingsButton() {
       <motion.button
         type="button"
         className={`btn btn-icon settings-btn ${profile ? state : ''}`}
+        // Le rôle reste visible sur chaque écran : bordure de la roue à la couleur du métier.
+        style={profile ? { borderColor: ROLE_META[profile.role].color } : undefined}
         aria-label={profile ? `Réglages · ${!network ? 'Pas de réseau' : on ? 'En ligne' : 'Hors ligne'}` : 'Réglages'}
         whileTap={{ scale: 0.92 }}
         transition={spring}
@@ -53,19 +56,27 @@ function SettingsPanel({ onClose }: { onClose: () => void }) {
       <h2 className="settings-title">
         <IconGear size={24} className="gold-text" /> Réglages
       </h2>
-      <ul className="set-list">
-        {user && profile && <OnlineRow />}
-        {user && <AlarmRow />}
-        <VoiceRow />
-      </ul>
-      <InstallButton />
+      {/* Le profil en haut des réglages (plus de rond du profil dans l'en-tête). */}
       {profile && (
-        <Link to="/profil" className="btn btn-wide set-profile" onClick={onClose}>
-          <RoleDot role={profile.role} size={30} />
-          <span>Profil</span>
-          <span className="set-sub">{ROLE_META[profile.role].label}</span>
+        <Link to="/profil" className="set-profile" onClick={onClose} style={{ borderColor: ROLE_META[profile.role].color }}>
+          <RoleDot role={profile.role} size={44} />
+          <span className="set-label">
+            {profile.name}
+            <span className="set-sub">
+              {ROLE_META[profile.role].label}
+              {profile.place ? ` · Place ${profile.place}` : ''}
+            </span>
+          </span>
+          <IconChevron size={22} className="gold-text" />
         </Link>
       )}
+      <ul className="set-list">
+        {user && profile && <OnlineRow />}
+        <SoundRow />
+        {user && <AlarmRow />}
+        {VOICE_ENABLED && <VoiceRow />}
+      </ul>
+      <InstallButton />
       {!profile && (
         <Link to="/connexion" className="btn btn-wide set-profile" onClick={onClose}>
           <IconUser size={26} className="gold-text" />
@@ -175,6 +186,26 @@ function AlarmRow() {
         {state === 'denied' ? <IconClose size={20} /> : state === 'default' ? <IconBell size={20} /> : <IconCheck size={20} />}
         {state === 'default' ? 'Activer' : 'Tester'}
       </motion.button>
+    </li>
+  )
+}
+
+/** Son des alarmes et des bips ; coupé, le téléphone vibre encore. */
+function SoundRow() {
+  const [sound, setSound] = useState(isSoundOn())
+  return (
+    <li className={`set-row ${sound ? 'is-on' : 'is-off'}`}>
+      <span className="set-ico">{sound ? <IconSpeaker size={24} /> : <IconSpeakerOff size={24} />}</span>
+      <span className="set-label">{sound ? 'Son' : 'Son coupé'}</span>
+      <Switch
+        on={sound}
+        label="Son"
+        onChange={() => {
+          setSoundOn(!sound)
+          setSound(!sound)
+          if (!sound) void playSound('success')
+        }}
+      />
     </li>
   )
 }

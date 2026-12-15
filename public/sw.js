@@ -1,6 +1,6 @@
 // Service worker PièceVite : coquille de l'appli + enregistrements wolof en cache
 // pour fonctionner avec une connexion faible (CLAUDE.md §6 bis).
-const VERSION = 'pv-v4'
+const VERSION = 'pv-v5'
 const SHELL = `${VERSION}-shell`
 const AUDIO = `${VERSION}-audio`
 
@@ -72,6 +72,14 @@ self.addEventListener('push', (e) => {
       return [200, 100, 200]
     }
   })()
+  // Boutons sous la notification (« Prendre », « Répondre »…), envoyés par le serveur.
+  const actions = (() => {
+    try {
+      return JSON.parse(payload.actions || '[]').slice(0, 2)
+    } catch {
+      return []
+    }
+  })()
   // Ce qui demande d'agir tout de suite reste à l'écran jusqu'au toucher (le téléphone sonne avec le son
   // des notifications ; le web ne permet pas de choisir un son personnalisé).
   const urgent = ['newRequest', 'course', 'chooseDelivery', 'deliverNow', 'courierUnavailable', 'noCourier', 'offer'].includes(payload.kind)
@@ -82,17 +90,22 @@ self.addEventListener('push', (e) => {
       badge: '/icons/icon-192.png',
       tag: payload.tag,
       renotify: true,
+      timestamp: Date.now(),
+      actions,
       requireInteraction: urgent,
       silent: false,
       vibrate,
-      data: { url: payload.url || '/' },
+      data: { url: payload.url || '/', courseId: payload.courseId || '' },
     }),
   )
 })
 
 self.addEventListener('notificationclick', (e) => {
   e.notification.close()
-  const url = new URL(e.notification.data?.url || '/', self.location.origin).href
+  const data = e.notification.data || {}
+  // « Prendre » (coursier) : l'appli s'ouvre et prend la course d'elle-même (/?prendre=…).
+  const path = e.action === 'take' && data.courseId ? `/?prendre=${encodeURIComponent(data.courseId)}` : data.url || '/'
+  const url = new URL(path, self.location.origin).href
   e.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((wins) => {
       const win = wins.find((w) => w.url.startsWith(self.location.origin))

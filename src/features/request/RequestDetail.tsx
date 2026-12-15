@@ -27,6 +27,7 @@ import {
   IconPlay,
 } from '../../components/icons'
 import { BottomSheet } from '../../components/BottomSheet'
+import { VOICE_ENABLED } from '../../lib/features'
 import { cascade, listItem, spring } from '../../motion/variants'
 import { CourierTrack } from './CourierTrack'
 import { DeliveryStatus } from './DeliveryStatus'
@@ -157,10 +158,10 @@ export function RequestDetail() {
 
         {request.courseId && <RequestTrace courseId={request.courseId} />}
 
-        {(request.photoUrl || request.voiceNoteUrl) && (
+        {(request.photoUrl || (VOICE_ENABLED && request.voiceNoteUrl)) && (
           <div className="attachments">
             {request.photoUrl && <img src={request.photoUrl} alt="" className="attachment-photo" />}
-            {request.voiceNoteUrl && (
+            {VOICE_ENABLED && request.voiceNoteUrl && (
               <button
                 type="button"
                 className="btn btn-icon"
@@ -307,7 +308,7 @@ function OffersSection({ request, offers }: { request: PartRequest; offers: Offe
                   </div>
                 </dl>
                 <AudioHint segments={offerVoice(o, fee)} auto={false} />
-                {o.voiceNoteUrl && (
+                {VOICE_ENABLED && o.voiceNoteUrl && (
                   <div className="offer-buttons">
                     <button
                       type="button"

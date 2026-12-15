@@ -25,7 +25,8 @@ export function eventText(e: DashEvent, req: RequestHint): { text: string; tone:
   const what = req ? [PART_LABELS[req.partId ?? ''] ?? req.partId, req.modelName].filter(Boolean).join(' ') : ''
   const on = what ? ` · ${what}` : ''
   if (!e.ok) {
-    if (e.kind === 'testLogin') return { text: `connexion refusée (${String(d.phone ?? '')})`, tone: 'no' }
+    if (e.kind === 'pinLogin' || e.kind === 'testLogin') return { text: `code faux ou bloqué (${String(d.phone ?? '')})`, tone: 'no' }
+    if (e.kind === 'pinRegister') return { text: `création du code refusée (${String(d.phone ?? '')})`, tone: 'no' }
     return { text: `${e.kind} : ${ERR_FR[e.error ?? ''] ?? e.error ?? 'erreur'}${on}`, tone: 'no' }
   }
   switch (e.kind) {
@@ -67,7 +68,14 @@ export function eventText(e: DashEvent, req: RequestHint): { text: string; tone:
     case 'confirmIdentification':
       return { text: "a confirmé l'identification", tone: 'muted' }
     case 'testLogin':
+    case 'pinLogin':
       return { text: `s’est connecté${d.phone ? ` (${String(d.phone)})` : ''}`, tone: 'muted' }
+    case 'pinRegister':
+      return { text: `a créé son code secret${d.phone ? ` (${String(d.phone)})` : ''}`, tone: 'gold' }
+    case 'adminWipe':
+      return { text: 'a tout effacé (utilisateurs et données)', tone: 'no' }
+    case 'adminResetPin':
+      return { text: 'a effacé le code secret d’un utilisateur', tone: 'gold' }
     case 'pushTest':
       return { text: "a activé l'alarme", tone: 'muted' }
     case 'courseTick':

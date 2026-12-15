@@ -93,8 +93,13 @@ def test_parse_image():
 def test_messages():
     assert money(15500) == "15 500 F"
     m = build_message("offer", {"requestId": "r1", "sellerName": "Fall", "price": 15000, "place": "32"})
-    assert m["url"] == "/demandes/r1" and "Fall" in m["title"]
-    assert build_message("newRequest", {"partId": "screen", "modelName": "iPhone XR", "place": "14", "requestId": "r"})["title"] == "🔔 Écran · iPhone XR"
+    assert m["url"] == "/demandes/r1" and "Fall" in m["body"] and money(15000) in m["title"]
+    n = build_message(
+        "newRequest", {"partId": "screen", "modelName": "iPhone XR", "place": "14", "requestId": "r", "repairerName": "Idy", "quality": "original"}
+    )
+    assert n["title"] == "🔔 Nouvelle demande : Écran · iPhone XR"
+    assert "🔧 Idy · Place 14" in n["body"] and "Original" in n["body"] and n["url"] == "/vente/r"
+    assert n["actions"][0]["action"] == "open"
 
 
 def test_stats():
@@ -148,8 +153,30 @@ def test_tick_action():
 
 def test_delivery_messages():
     assert build_message("chooseDelivery", {"partId": "screen", "modelName": "iPhone XR", "courseId": "c"})["url"] == "/"
+    assert build_message("chooseDelivery", {"partId": "screen", "modelName": "iPhone XR", "courseId": "c", "requestId": "r"})["url"] == "/vente/r"
     assert build_message("sellerDelivering", {"requestId": "r", "sellerName": "Fall", "place": "14", "courseId": "c"})["url"] == "/demandes/r"
-    assert "14" in build_message("noCourier", {"place": "14", "courseId": "c"})["body"]
+    assert "iPhone XR" in build_message("noCourier", {"place": "14", "courseId": "c", "modelName": "iPhone XR"})["body"]
+
+
+def test_course_message_match_style():
+    m = build_message(
+        "course",
+        {
+            "courseId": "c1",
+            "fee": 200,
+            "place": "52",
+            "dropoff": "14",
+            "sellerName": "Fall",
+            "repairerName": "Idy",
+            "partId": "screen",
+            "modelName": "iPhone XR",
+            "amount": 8200,
+        },
+    )
+    assert m["title"] == "🛵 Nouvelle course · +200 F"
+    assert m["body"].splitlines()[0] == "🏪 Fall · Place 52 ➜ 🔧 Idy · Place 14"
+    assert money(8200) in m["body"] and m["courseId"] == "c1"
+    assert [a["action"] for a in m["actions"]] == ["take", "open"]
 
 
 def test_is_present():
@@ -162,8 +189,8 @@ def test_is_present():
 
 
 def test_choose_delivery_message_no_courier():
-    assert build_message("chooseDelivery", {"courseId": "c", "partId": "screen", "modelName": "iPhone XR", "noCourier": True})["body"] == "🛵 ✕ → 🏃"
-    assert build_message("chooseDelivery", {"courseId": "c", "partId": "screen", "modelName": "iPhone XR"})["body"] == "🛵 …"
+    assert "Aucun coursier" in build_message("chooseDelivery", {"courseId": "c", "partId": "screen", "modelName": "iPhone XR", "noCourier": True})["body"]
+    assert "On cherche un coursier" in build_message("chooseDelivery", {"courseId": "c", "partId": "screen", "modelName": "iPhone XR"})["body"]
 
 
 def test_tick_expire_after_timeout():
@@ -180,8 +207,8 @@ def test_course_push_is_detailed():
     from app.logic.messages import build_message
 
     m = build_message("course", {"courseId": "c1", "fee": 500, "place": "52", "dropoff": "12", "partId": "battery", "modelName": "iPhone XS Max"})
-    assert m["title"] == "🛵 Course +500 F · Batterie iPhone XS Max"
-    assert m["body"] == "🏪 52 → 🔧 12"
+    assert m["title"] == "🛵 Nouvelle course · +500 F"
+    assert m["body"].splitlines()[:2] == ["🏪 Place 52 ➜ 🔧 Place 12", "📦 Batterie · iPhone XS Max"]
     assert m["tag"] == "course-c1"
 
 
@@ -194,3 +221,16 @@ def test_admin_login_requires_listed_email_and_password():
     assert not is_admin_login({**ok, "email": "autre@mail.com"}, {"boss@mail.com"})
     assert not is_admin_login({"email": "boss@mail.com", "firebase": {"sign_in_provider": "phone"}}, {"boss@mail.com"})
     assert not is_admin_login({"firebase": {"sign_in_provider": "password"}}, {"boss@mail.com"})
+
+
+def test_pin_hash_and_verify():
+    from app.logic.pin import hash_pin, is_valid_phone, is_valid_pin, verify_pin
+
+    assert is_valid_pin("0427") and not is_valid_pin("123") and not is_valid_pin("12345") and not is_valid_pin("12a4") and not is_valid_pin(1234)
+    assert is_valid_phone("+221771234567") and not is_valid_phone("771234567") and not is_valid_phone("+22177123456")
+    stored = hash_pin("0427")
+    assert "0427" not in str(stored)  # jamais en clair
+    assert verify_pin("0427", stored)
+    assert not verify_pin("0428", stored)
+    assert not verify_pin("0427", {})
+    assert hash_pin("0427")["salt"] != stored["salt"]  # sel différent à chaque fois

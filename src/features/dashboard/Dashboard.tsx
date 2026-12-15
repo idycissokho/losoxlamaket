@@ -14,6 +14,7 @@ import { Transactions } from './Transactions'
 import { Users } from './Users'
 import { Couriers } from './Couriers'
 import { Settings } from './Settings'
+import { VOICE_ENABLED } from '../../lib/features'
 import './dashboard.css'
 
 export const WINDOW_DAYS = 30
@@ -89,10 +90,12 @@ export function Dashboard() {
               </NavLink>
             ))}
             <span className="db-nav-sep" />
-            <Link to="/admin/voix" className="db-link">
-              <IconMic size={20} />
-              <span>Voix</span>
-            </Link>
+            {VOICE_ENABLED && (
+              <Link to="/admin/voix" className="db-link">
+                <IconMic size={20} />
+                <span>Voix</span>
+              </Link>
+            )}
             <Link to="/admin/catalogue" className="db-link">
               <IconPhone size={20} />
               <span>Catalogue</span>

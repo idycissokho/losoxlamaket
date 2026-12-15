@@ -11,6 +11,34 @@ import { FeedList } from './Live'
 import { RoleTag, Stage } from './Status'
 import { Drawer } from './Transactions'
 import { buildTx } from './tx'
+import { callable } from '../../lib/api'
+
+const resetPinFn = callable<{ uid: string }, { ok: boolean }>('adminResetPin')
+
+/** Code oublié : efface le code ; à la prochaine connexion, l'utilisateur en choisit un nouveau. */
+function ResetPin({ uid }: { uid: string }) {
+  const [state, setState] = useState<'idle' | 'busy' | 'done' | 'error'>('idle')
+  if (state === 'done') return <span>Effacé : il en choisira un nouveau à la prochaine connexion</span>
+  return (
+    <button
+      type="button"
+      className="db-btn"
+      disabled={state === 'busy'}
+      onClick={async () => {
+        if (!window.confirm('Effacer le code secret ? L’utilisateur en choisira un nouveau à sa prochaine connexion.')) return
+        setState('busy')
+        try {
+          await resetPinFn({ uid })
+          setState('done')
+        } catch {
+          setState('error')
+        }
+      }}
+    >
+      {state === 'error' ? 'Échec, réessayer' : 'Effacer le code (oublié)'}
+    </button>
+  )
+}
 
 const ROLES = ['all', 'repairer', 'seller', 'courier', 'admin'] as const
 
@@ -183,6 +211,14 @@ function UserDrawer({ user: u, onClose }: { user: Person; onClose: () => void })
         <dd>
           <a href={`tel:${u.phone}`}>{u.phone}</a>
         </dd>
+        {u.role !== 'admin' && (
+          <>
+            <dt>Code secret</dt>
+            <dd>
+              <ResetPin uid={u.id} />
+            </dd>
+          </>
+        )}
         <dt>Présence</dt>
         <dd>
           <span className={`db-presence${on ? ' is-on' : ''}`}>{on ? 'en ligne' : `hors ligne · vu ${ago(msOf(u.lastSeen), now)}`}</span>

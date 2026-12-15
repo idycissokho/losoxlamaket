@@ -73,6 +73,16 @@ def set_courier_status(request: Request, data: dict) -> dict:
     return {"ok": True}
 
 
+@callable_("adminResetPin")
+def admin_reset_pin(request: Request, data: dict) -> dict:
+    """Code oublié : l'admin efface le code secret ; à la prochaine connexion, l'utilisateur en choisit un
+    nouveau (son compte, son profil et son historique restent)."""
+    _require_admin(require_uid(request))
+    target = require_id(data.get("uid"), "uid")
+    db.document(f"pins/{target}").delete()
+    return {"ok": True}
+
+
 @callable_("pilotStats")
 def pilot_stats(request: Request, data: dict) -> dict:
     _require_admin(require_uid(request))

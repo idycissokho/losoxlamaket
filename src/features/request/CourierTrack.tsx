@@ -29,11 +29,11 @@ export function CourierTrack({ request, onRated }: { request: PartRequest; onRat
     const url = `/demandes/${request.id}`
     if (request.status === 'course_prise' && request.courierUid) {
       void announce([p('vient'), { name: request.courierUid }], { alarm: 'course' })
-      notifyLocal({ title: '🛵 →', body: request.modelName, tag, url })
+      notifyLocal({ title: '🛵 Le coursier a pris la course', body: request.modelName, tag, url })
     }
     if (request.status === 'livree') {
       void announce([p('livree')], { alarm: 'delivered' })
-      notifyLocal({ title: '✅ 📦', body: request.modelName, tag, url })
+      notifyLocal({ title: '📦 Pièce récupérée : le coursier arrive', body: request.modelName, tag, url })
     }
   }, [request.status, request.courierUid, request.id, request.courseId, request.modelName])
 
