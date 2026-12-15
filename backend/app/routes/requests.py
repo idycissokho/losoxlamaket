@@ -248,6 +248,42 @@ def accept_offer(request: Request, data: dict) -> dict:
     return result
 
 
+def _expire_one(d, now: int, minutes: int, batch) -> str | None:
+    """Une demande « envoyee » : offre disponible perdue → « offres_recues » ; trop vieille sans offre →
+    « expiree ». Renvoie ce qui a été fait (None : rien)."""
+    offers = [o.to_dict() or {} for o in d.reference.collection("offers").stream()]
+    if any(o.get("available") is True for o in offers):
+        update = {"status": "offres_recues", "updatedAt": SERVER_TIMESTAMP}
+        if not (d.to_dict() or {}).get("firstOfferAt"):
+            update["firstOfferAt"] = SERVER_TIMESTAMP
+        batch.update(d.reference, update)
+        return "recovered"
+    created = ms(d.get("createdAt"))
+    if created is not None and is_expired("envoyee", created, now, minutes):
+        batch.update(d.reference, {"status": "expiree", "updatedAt": SERVER_TIMESTAMP})
+        record_system("auto_request_expired", requestId=d.id)
+        return "expired"
+    return None
+
+
+@callable_("checkRequest")
+def check_request(request: Request, data: dict) -> dict:
+    """Appelé par l'appli du réparateur quand sa demande attend depuis 3 min : l'expire tout de suite,
+    sans attendre la tâche planifiée (toutes les 10 min)."""
+    uid = require_uid(request)
+    request_id = require_id(data.get("requestId"), "requestId")
+    d = db.document(f"requests/{request_id}").get()
+    if not d.exists or d.get("repairerUid") != uid:
+        raise ApiError("permission-denied", "Ce n’est pas votre demande.")
+    if d.get("status") != "envoyee":
+        return {"status": d.get("status")}
+    batch = db.batch()
+    done = _expire_one(d, int(time.time() * 1000), config.REQUEST_EXPIRY_MINUTES, batch)
+    if done:
+        batch.commit()
+    return {"status": {"expired": "expiree", "recovered": "offres_recues"}.get(done or "", "envoyee")}
+
+
 def expire_requests() -> dict:
     """Tâche planifiée. Rattrape les offres dont l'appel offerCreated s'est perdu (API endormie,
     réseau faible) : la demande passe en « offres_recues ». Sinon, sans offre depuis
@@ -259,19 +295,9 @@ def expire_requests() -> dict:
     q = db.collection("requests").where(filter=FieldFilter("status", "==", "envoyee")).limit(400)
     batch, expired, recovered = db.batch(), 0, 0
     for d in q.stream():
-        offers = [o.to_dict() or {} for o in d.reference.collection("offers").stream()]
-        if any(o.get("available") is True for o in offers):
-            update = {"status": "offres_recues", "updatedAt": SERVER_TIMESTAMP}
-            if not (d.to_dict() or {}).get("firstOfferAt"):
-                update["firstOfferAt"] = SERVER_TIMESTAMP
-            batch.update(d.reference, update)
-            recovered += 1
-            continue
-        created = ms(d.get("createdAt"))
-        if created is not None and is_expired("envoyee", created, now, minutes):
-            batch.update(d.reference, {"status": "expiree", "updatedAt": SERVER_TIMESTAMP})
-            record_system("auto_request_expired", requestId=d.id)
-            expired += 1
+        done = _expire_one(d, now, minutes, batch)
+        expired += done == "expired"
+        recovered += done == "recovered"
     if expired or recovered:
         batch.commit()
     log.info("[requests] %d expirée(s), %d rattrapée(s)", expired, recovered)

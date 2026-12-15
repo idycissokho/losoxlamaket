@@ -4,7 +4,7 @@ import { motion } from 'motion/react'
 import { useSession } from '../../app/session'
 import { p } from '../../lib/phrases'
 import { isToday } from '../../lib/courses'
-import { ACTIVE, useMyRequests } from '../../lib/requests'
+import { ACTIVE, useExpireWatch, useMyRequests } from '../../lib/requests'
 import { Header } from '../../components/Header'
 import { NotifyButton } from '../../components/NotifyButton'
 import { IconCheck, IconHistory, IconHourglass, IconPhone, IconSearch } from '../../components/icons'
@@ -18,6 +18,7 @@ export function RepairerHome() {
   const { user } = useSession()
   const { requests } = useMyRequests(user?.uid)
   const active = requests.filter((r) => ACTIVE.includes(r.status))
+  useExpireWatch(active)
   const recent = requests.filter((r) => !ACTIVE.includes(r.status)).slice(0, 3)
   const doneToday = requests.filter((r) => (r.status === 'livree' || r.status === 'cloturee') && isToday(r.updatedAt))
   const paid = doneToday.reduce((s, r) => s + (r.amountToCollect ?? 0), 0)

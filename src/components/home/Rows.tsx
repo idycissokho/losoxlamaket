@@ -1,20 +1,57 @@
 // Lignes d'historique, comme les transactions Wave : icône de la pièce, modèle, trajet, heure,
 // montant (vert = gagné, brun = payé) et pastille de statut. Toucher → tout le détail.
 import { Link } from 'react-router'
+import { useSession } from '../../app/session'
 import type { Course } from '../../lib/courses'
+import { hideItem, setHiddenLocal } from '../../lib/hidden'
+import { playSound } from '../../lib/sounds'
 import { courseAmount, fmtTime } from '../../lib/courseSteps'
 import { PART_LABELS } from '../../lib/parts'
-import type { PartRequest, RequestStatus } from '../../lib/requests'
+import { CANCELLABLE, cancelRequest, type PartRequest, type RequestStatus } from '../../lib/requests'
 import type { Role } from '../../lib/types'
 import { CourseStatusPill } from '../CourseTimeline'
 import { PartIcon } from '../PartIcon'
-import { IconCheck, IconCourier, IconHourglass, IconSeller } from '../icons'
+import { IconCheck, IconCourier, IconHourglass, IconSeller, IconTrash } from '../icons'
+import { RowMenu, type RowAction } from '../RowMenu'
 import { StatusPill } from '../StatusPill'
 
 const money = (n: number | null | undefined) => (n ?? 0).toLocaleString('fr-FR')
 
+/** Une course finie pour ce rôle : on peut la retirer de ses écrans (jamais une course en cours). */
+function courseFinished(c: Course, role: Role): boolean {
+  if (c.paymentStatus === 'handed_to_seller' || c.status === 'cloturee') return true
+  // Le coursier a fini à la livraison ; le boutiquier attend encore son argent.
+  return role !== 'seller' && c.status === 'livree'
+}
+
+/** « Supprimer » : retire la ligne de mes écrans (pas chez les autres). */
+function useDeleteAction(id: string, kind: 'request' | 'course', label = 'Supprimer', before?: () => Promise<void>): RowAction[] {
+  const { user } = useSession()
+  if (!user) return []
+  return [
+    {
+      label,
+      danger: true,
+      icon: <IconTrash size={20} />,
+      run: async () => {
+        // La ligne part tout de suite ; si l'annulation échoue, elle revient.
+        setHiddenLocal(user.uid, id, true)
+        try {
+          await before?.()
+        } catch (e) {
+          setHiddenLocal(user.uid, id, false)
+          throw e
+        }
+        await hideItem(user.uid, id, kind)
+        void playSound('tap')
+      },
+    },
+  ]
+}
+
 export function CourseRow({ course: c, role, to }: { course: Course; role: Role; to?: string }) {
   const { value, sign } = courseAmount(c, role)
+  const del = useDeleteAction(c.id, 'course')
   return (
     <Link to={to ?? `/courses/${c.id}`} className="tx-row">
       <span className="tx-icon">
@@ -32,7 +69,10 @@ export function CourseRow({ course: c, role, to }: { course: Course; role: Role;
           {sign}
           {money(value)} F
         </b>
-        <CourseStatusPill status={c.status} />
+        <span className="tx-pill-row">
+          <CourseStatusPill status={c.status} />
+          {courseFinished(c, role) && <RowMenu actions={del} />}
+        </span>
       </span>
     </Link>
   )
@@ -81,6 +121,13 @@ export function RequestRow({
   to?: string
   noAmount?: boolean
 }) {
+  const { user } = useSession()
+  // Menu ⋯ du réparateur : demande encore ouverte → l'annuler et la retirer ; finie → la retirer.
+  // Pendant la livraison (prix accepté → livrée), pas de suppression.
+  const mine = user?.uid === r.repairerUid
+  const open = CANCELLABLE.includes(r.status)
+  const finished = ['livree', 'cloturee', 'annulee', 'expiree'].includes(r.status)
+  const del = useDeleteAction(r.id, 'request', open ? 'Annuler et supprimer' : 'Supprimer', open ? () => cancelRequest(r.id) : undefined)
   return (
     <Link to={to ?? `/demandes/${r.id}`} className={`tx-row${steps ? ' has-steps' : ''}`}>
       <span className="tx-icon">
@@ -93,7 +140,10 @@ export function RequestRow({
       </span>
       <span className="tx-side">
         {r.amountToCollect && !noAmount ? <b className="tx-amount is-out">−{money(r.amountToCollect)} F</b> : null}
-        <StatusPill status={r.status} />
+        <span className="tx-pill-row">
+          <StatusPill status={r.status} />
+          {mine && (open || finished) && <RowMenu actions={del} />}
+        </span>
       </span>
       {steps && <RequestSteps status={r.status} />}
     </Link>

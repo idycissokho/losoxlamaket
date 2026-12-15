@@ -26,7 +26,17 @@ import { AlarmGate } from '../../components/AlarmGate'
 import { AudioHint } from '../../components/AudioHint'
 import { Header } from '../../components/Header'
 import { PartIcon } from '../../components/PartIcon'
-import { IconBell, IconCheck, IconClose, IconCourier, IconHistory, IconHourglass, IconPlace, IconSearch } from '../../components/icons'
+import {
+  IconBell,
+  IconCheck,
+  IconClose,
+  IconCourier,
+  IconHistory,
+  IconHourglass,
+  IconPlace,
+  IconSearch,
+  IconTrash,
+} from '../../components/icons'
 import { listItem, spring } from '../../motion/variants'
 import { useNavigate } from 'react-router'
 import './courier.css'
@@ -35,6 +45,8 @@ import { notifyLocal, VIBRATE } from '../../lib/notify'
 import { DayCard } from '../../components/home/DayCard'
 import { Section } from '../../components/home/Section'
 import { Services, scrollToId } from '../../components/home/Services'
+import { hideItem, useHidden } from '../../lib/hidden'
+import { RowMenu } from '../../components/RowMenu'
 import { CourseRow } from '../../components/home/Rows'
 
 export function CourierHome() {
@@ -77,11 +89,13 @@ export function CourierHome() {
 /** Accueil coursier, rangé comme Wave : carte du jour (gains + Disponible), En cours, Courses, Récent. */
 function CourierActive({ uid, available }: { uid: string; available: boolean }) {
   const { value: active } = useMyActiveCourses(uid)
-  const { value: open, ready, now } = useFreshOpenCourses(true)
+  const hidden = useHidden(uid)
+  const { value: allOpen, ready, now } = useFreshOpenCourses(true)
+  const open = hidden.size ? allOpen.filter((o) => !hidden.has(o.id)) : allOpen
   const { value: history } = useCourierHistory(uid)
   const today = history.filter((h) => isToday(h.deliveredAt) && (h.status === 'livree' || h.status === 'cloturee'))
   const earned = today.reduce((s, h) => s + (h.fee ?? 0), 0)
-  const recent = history.filter((h) => h.status === 'livree' || h.status === 'cloturee').slice(0, 3)
+  const recent = history.filter((h) => (h.status === 'livree' || h.status === 'cloturee') && !hidden.has(h.id)).slice(0, 3)
 
   // Nouvelle course : alarme puis « Am na yóbbu bu bees. Demal ci Boutique Fall, bërëb ñett ñaar ».
   const seen = useRef<Set<string> | null>(null)
@@ -227,6 +241,7 @@ function CourierActive({ uid, available }: { uid: string; available: boolean }) 
 }
 
 function OpenCourseCard({ course: o, age }: { course: OpenCourse; age: number }) {
+  const { user } = useSession()
   const nav = useNavigate()
   const [busy, setBusy] = useState(false)
   const voice: Segment[] = [p('course'), p('demci'), { name: o.sellerUid }, p('bereb'), { digits: o.pickupPlace }]
@@ -253,6 +268,23 @@ function OpenCourseCard({ course: o, age }: { course: OpenCourse; age: number })
   }
   return (
     <div className="card open-course alarm-pulse">
+      {/* Menu ⋯ : retirer cette course de mon écran (les autres coursiers la voient toujours). */}
+      <span className="oc-menu">
+        <RowMenu
+          actions={
+            user
+              ? [
+                  {
+                    label: 'Supprimer',
+                    danger: true,
+                    icon: <IconTrash size={20} />,
+                    run: () => hideItem(user.uid, o.id, 'course'),
+                  },
+                ]
+              : []
+          }
+        />
+      </span>
       {/* Temps restant : la barre se vide en 2 min, puis la course disparaît. */}
       <span className="oc-timer" aria-hidden="true">
         <span style={{ animationDuration: `${OPEN_COURSE_TTL_S}s`, animationDelay: `-${Math.max(0, age)}s` }} />

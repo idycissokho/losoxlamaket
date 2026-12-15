@@ -55,6 +55,14 @@ service cloud.firestore {
     }
 
     // Jetons FCM d'un appareil (notifications push, phase 7).
+    // Lignes masquées par l'utilisateur (menu ⋯ « Supprimer ») : à lui seul.
+    match /users/{uid}/hidden/{id} {
+      allow read, delete: if signedIn() && request.auth.uid == uid;
+      allow create, update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['kind', 'at'])
+        && request.resource.data.kind in ['request', 'course']
+        && request.resource.data.at == request.time;
+    }
     match /users/{uid}/tokens/{token} {
       allow read, delete: if signedIn() && request.auth.uid == uid;
       allow create, update: if signedIn() && request.auth.uid == uid

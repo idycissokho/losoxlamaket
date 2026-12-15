@@ -227,3 +227,12 @@
   width: 26px;
   height: 26px;
 }
+.oc-menu {
+  position: absolute;
+  top: 2px;
+  right: 8px;
+  z-index: 1;
+}
+.open-course .oc-timer {
+  margin-right: 30px;
+}

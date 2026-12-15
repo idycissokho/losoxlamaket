@@ -13,7 +13,8 @@ import {
   where,
   type Timestamp,
 } from 'firebase/firestore'
-import { notifyServer, uploadMedia } from './api'
+import { callable, notifyServer, uploadMedia } from './api'
+import { useHidden } from './hidden'
 import { db } from './firebase'
 import type { Quality } from './offers'
 import type { Recording } from './recorder'
@@ -117,7 +118,10 @@ export function useMyRequests(uid: string | undefined): { requests: PartRequest[
       (err) => console.error('[requests] liste', err),
     )
   }, [uid])
-  return { requests: state.uid === uid ? state.requests : [], loading: state.uid !== uid }
+  // Lignes « supprimées » (menu ⋯) : retirées de ses écrans.
+  const hidden = useHidden(uid)
+  const list = state.uid === uid ? state.requests : []
+  return { requests: hidden.size ? list.filter((r) => !hidden.has(r.id)) : list, loading: state.uid !== uid }
 }
 
 export function useRequest(id: string | undefined): { request: PartRequest | null; loading: boolean } {
@@ -134,4 +138,26 @@ export function useRequest(id: string | undefined): { request: PartRequest | nul
     )
   }, [id])
   return { request: state.id === id ? state.request : null, loading: state.id !== id }
+}
+
+/** Sans réponse au bout de 3 min, la demande expire (décision du porteur, déc. 2026). */
+export const REQUEST_EXPIRY_MS = 3 * 60_000
+const checkRequest = callable<{ requestId: string }, { status: string }>('checkRequest')
+
+/** Le réparateur n'attend pas la tâche planifiée : à 3 min, l'appli demande au serveur d'expirer
+ *  ses demandes toujours sans offre (le statut « Expirée » arrive alors en direct). */
+export function useExpireWatch(requests: Pick<PartRequest, 'id' | 'status' | 'createdAt'>[]) {
+  const sig = requests
+    .filter((r) => r.status === 'envoyee' && r.createdAt)
+    .map((r) => `${r.id}:${r.createdAt!.toMillis()}`)
+    .join(',')
+  useEffect(() => {
+    if (!sig) return
+    const timers = sig.split(',').map((item) => {
+      const [id, created] = item.split(':')
+      const wait = Math.max(0, Number(created) + REQUEST_EXPIRY_MS + 2_000 - Date.now())
+      return setTimeout(() => void checkRequest({ requestId: id }).catch((e) => console.warn('[requests] expiration', e)), wait)
+    })
+    return () => timers.forEach(clearTimeout)
+  }, [sig])
 }
