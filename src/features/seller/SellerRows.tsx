@@ -1,13 +1,14 @@
-// Ligne d'une demande sur l'accueil boutiquier (comme une ligne Wave) : toucher → page de traitement /vente/:id.
+// Demande sur l'accueil boutiquier : sans réponse → grande carte d'alerte ; déjà chiffrée → ligne (comme Wave).
+// Toucher → page de traitement /vente/:id.
 import { useEffect } from 'react'
 import { Link } from 'react-router'
 import { useSession } from '../../app/session'
 import { fmtTime } from '../../lib/courseSteps'
-import { useMyOffer } from '../../lib/offers'
+import { REQUEST_TTL_MIN, useMyOffer } from '../../lib/offers'
 import { PART_LABELS } from '../../lib/parts'
 import type { PartRequest } from '../../lib/requests'
 import { PartIcon } from '../../components/PartIcon'
-import { IconBell, IconHourglass } from '../../components/icons'
+import { IconBell, IconHourglass, IconPlace, IconRepairer } from '../../components/icons'
 
 export type Answer = 'none' | 'priced' | 'no'
 
@@ -26,8 +27,10 @@ export function SellerRequestRow({
   useEffect(() => {
     if (answer) onAnswer(r.id, answer)
   }, [answer, r.id, onAnswer])
+  // Pas encore répondu : grande carte d'alerte, bien visible (décision du porteur, déc. 2026).
+  if (answer === 'none') return <NewRequestCard request={r} fresh={fresh} />
   return (
-    <Link to={`/vente/${r.id}`} className={`tx-row${fresh ? ' alarm-pulse' : ''}${answer === 'none' ? ' is-new' : ''}`}>
+    <Link to={`/vente/${r.id}`} className={`tx-row${fresh ? ' alarm-pulse' : ''}`}>
       <span className="tx-icon">
         <PartIcon part={r.partId} size={28} />
       </span>
@@ -52,6 +55,50 @@ export function SellerRequestRow({
           </span>
         )}
       </span>
+    </Link>
+  )
+}
+
+const QUALITY_LABEL: Record<string, string> = { original: 'Original', copie: 'Copie', any: 'Peu importe' }
+
+/** Demande sans réponse : bandeau « Nouvelle demande » (cloche qui bouge), pièce en grand, réparateur + place,
+ *  barre de temps qui se vide en 20 min (la demande quitte ensuite l'accueil), bouton « Répondre ». */
+function NewRequestCard({ request: r, fresh }: { request: PartRequest; fresh: boolean }) {
+  const age = r.createdAt ? Math.max(0, (Date.now() - r.createdAt.toMillis()) / 1000) : 0
+  return (
+    <Link
+      to={`/vente/${r.id}`}
+      className={`card new-req${fresh ? ' alarm-pulse' : ''}`}
+      aria-label={`Nouvelle demande : ${r.modelName}, ${PART_LABELS[r.partId] ?? r.partId}`}
+    >
+      <span className="nr-head">
+        <span className="nr-tag">
+          <IconBell size={18} className="nr-bell" /> Nouvelle demande
+        </span>
+        <span className="nr-time">{fmtTime(r.createdAt, false)}</span>
+      </span>
+      <span className="oc-timer nr-timer" aria-hidden="true">
+        <span style={{ animationDuration: `${REQUEST_TTL_MIN * 60}s`, animationDelay: `-${age}s` }} />
+      </span>
+      <span className="nr-body">
+        <span className="nr-part">
+          <PartIcon part={r.partId} size={40} />
+        </span>
+        <span className="nr-what">
+          <b>{r.modelName}</b>
+          <span className="nr-part-name">
+            {PART_LABELS[r.partId] ?? r.partId}
+            {r.quality && <em className="nr-quality">{QUALITY_LABEL[r.quality] ?? r.quality}</em>}
+          </span>
+          <span className="nr-from">
+            <IconRepairer size={16} /> {r.repairerName}
+            <span className="nr-place">
+              <IconPlace size={14} /> {r.repairerPlace}
+            </span>
+          </span>
+        </span>
+      </span>
+      <span className="btn btn-primary nr-btn">Répondre ›</span>
     </Link>
   )
 }
