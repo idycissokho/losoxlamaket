@@ -15,6 +15,7 @@ Règles :
 - Si ce n'est pas un téléphone ou si tu ne reconnais aucun modèle de la liste, renvoie une liste vide.
 - "part" : la pièce visiblement abîmée parmi [{", ".join(part_ids)}], ou null si rien n'est visible.
 - "clues" : 2 à 4 indices visibles très courts, en français (ex. « bloc caméra carré à 2 objectifs », « encoche large »).
+- "guess" : la marque et le modèle exacts que tu reconnais, MÊME s'ils ne sont pas dans la liste (ex. {{"brand": "Nokia", "name": "Nokia G21", "year": 2022}}) ; null si ce n'est pas un téléphone ou si tu ne vois rien.
 
 Modèles du catalogue :
 {rows}"""
@@ -34,6 +35,11 @@ RESPONSE_SCHEMA = {
         },
         "part": {"type": ["string", "null"]},
         "clues": {"type": "array", "items": {"type": "string"}, "maxItems": 4},
+        "guess": {
+            "type": ["object", "null"],
+            "properties": {"brand": {"type": "string"}, "name": {"type": "string"}, "year": {"type": ["integer", "null"]}},
+            "required": ["brand", "name"],
+        },
     },
     "required": ["candidates", "part", "clues"],
 }

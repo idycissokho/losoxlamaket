@@ -12,6 +12,10 @@ GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "")
 # « auto » : le plus récent modèle Flash disponible pour la clé (les anciens sont retirés par Google).
 GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "auto")
 
+# Photos analysées par l'IA, par jour : par utilisateur (ou par téléphone sans compte), et par IP sans compte.
+IDENTIFY_PER_DAY = int(os.environ.get("IDENTIFY_PER_DAY", "2"))
+IDENTIFY_PER_IP_PER_DAY = int(os.environ.get("IDENTIFY_PER_IP_PER_DAY", "40"))
+
 DEFAULT_COURSE_FEE = int(os.environ.get("DEFAULT_COURSE_FEE", "200"))
 NEW_COURIER_CAP = int(os.environ.get("NEW_COURIER_CAP", "50000"))
 # Sans aucune offre au bout de 3 min, la demande expire (décision du porteur, déc. 2026).

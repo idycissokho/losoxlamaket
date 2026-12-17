@@ -12,74 +12,88 @@ from ..logic.prompt import RESPONSE_SCHEMA
 
 log = logging.getLogger("piecevite.gemini")
 
-_FLASH = re.compile(r"^(?:models/)?gemini-(\d+)(?:\.(\d+))?-flash$")
-_resolved: str | None = None
-RETRIES = 2
+_FLASH = re.compile(r"^(?:models/)?gemini-(\d+)(?:\.(\d+))?-flash(-lite)?$")
+# Modèles à essayer, dans l'ordre (mémorisé : on reprend au dernier qui a répondu).
+_chain: list[str] | None = None
+MAX_MODELS = 4
 
 
-def pick_flash_model(names: list[str]) -> str | None:
-    """Le plus récent « gemini-X.Y-flash » stable (ni lite, ni preview, ni live/audio/image)."""
-    best: tuple[int, int, str] | None = None
+def rank_flash_models(names: list[str]) -> list[str]:
+    """Modèles Flash stables (ni preview, ni live/audio/image), du plus récent au plus ancien ;
+    les « lite » (plus légers, plus souvent libres sur l'offre gratuite) viennent en renfort après."""
+    full: list[tuple[int, int, str]] = []
+    lite: list[tuple[int, int, str]] = []
     for raw in names:
         m = _FLASH.match(raw)
         if m:
-            cand = (int(m[1]), int(m[2] or 0), raw.removeprefix("models/"))
-            best = max(best, cand) if best else cand
-    return best[2] if best else None
+            (lite if m[3] else full).append((int(m[1]), int(m[2] or 0), raw.removeprefix("models/")))
+    full.sort(reverse=True)
+    lite.sort(reverse=True)
+    return [x[2] for x in full[:2]] + [x[2] for x in lite[:2]] + [x[2] for x in full[2:]]
 
 
-def _resolve_model(client, force: bool = False) -> str:
-    """GEMINI_MODEL si fourni, sinon (ou s'il a disparu) le meilleur modèle Flash disponible pour la clé."""
-    global _resolved
-    if _resolved and not force:
-        return _resolved
-    if config.GEMINI_MODEL and config.GEMINI_MODEL != "auto" and not force:
-        _resolved = config.GEMINI_MODEL
-        return _resolved
-    names = [m.name for m in client.models.list() if "generateContent" in (getattr(m, "supported_actions", None) or ["generateContent"])]
-    chosen = pick_flash_model(names)
-    if not chosen:
+def pick_flash_model(names: list[str]) -> str | None:
+    """Le plus récent « gemini-X.Y-flash » stable."""
+    return next((n for n in rank_flash_models(names) if not n.endswith("-lite")), None)
+
+
+def _model_chain(client) -> list[str]:
+    """GEMINI_MODEL (si fourni) puis les meilleurs Flash disponibles pour la clé."""
+    global _chain
+    if _chain:
+        return _chain
+    try:
+        names = [m.name for m in client.models.list() if "generateContent" in (getattr(m, "supported_actions", None) or ["generateContent"])]
+    except Exception:
+        log.exception("[identify] liste des modèles indisponible")
+        names = []
+    ranked = rank_flash_models(names)
+    if config.GEMINI_MODEL and config.GEMINI_MODEL != "auto":
+        ranked = [config.GEMINI_MODEL] + [n for n in ranked if n != config.GEMINI_MODEL]
+    if not ranked:
         raise ApiError("unavailable", "Aucun modèle de vision disponible.")
-    log.info("[identify] modèle Gemini choisi : %s", chosen)
-    _resolved = chosen
-    return chosen
+    log.info("[identify] modèles Gemini : %s", ", ".join(ranked[:MAX_MODELS]))
+    _chain = ranked
+    return ranked
 
 
 def current_model() -> str:
-    return _resolved or config.GEMINI_MODEL
+    return _chain[0] if _chain else config.GEMINI_MODEL
 
 
 def call_gemini(image_b64: str, mime: str, prompt: str) -> dict:
+    """Essaie chaque modèle de la liste : un modèle surchargé (503), limité (429) ou retiré (404) passe la main au suivant."""
+    global _chain
     from google import genai
     from google.genai import errors as genai_errors
     from google.genai import types
 
     client = genai.Client(api_key=config.GEMINI_API_KEY)
     gen_config = types.GenerateContentConfig(response_mime_type="application/json", response_json_schema=RESPONSE_SCHEMA, temperature=0.2)
-    _lost = False
     contents = [types.Part.from_bytes(data=base64.b64decode(image_b64), mime_type=mime), prompt]
-    try:
-        for attempt in range(RETRIES + 1):
-            try:
-                res = client.models.generate_content(model=_resolve_model(client, force=attempt > 0 and _lost), contents=contents, config=gen_config)
-                return json.loads(res.text or "{}")
-            except genai_errors.APIError as e:
-                retryable = e.code in (429, 500, 503, 504) or (e.code == 404 and attempt == 0)
-                if not retryable or attempt == RETRIES:
-                    raise
-                # 404 : modèle retiré, on en cherche un autre. 503/429 : Google surchargé, on patiente un peu.
-                _lost = e.code == 404
-                log.warning("[identify] Gemini %s, nouvel essai %d", e.code, attempt + 1)
-                if not _lost:
-                    time.sleep(1.5 * (attempt + 1))
-        raise AssertionError("unreachable")
-    except genai_errors.APIError as e:
-        # Code et statut Google seulement (ex. « 404 NOT_FOUND ») : jamais la clé, utile pour diagnostiquer.
-        log.exception("[identify] Gemini %s %s", e.code, e.status)
-        raise ApiError("unavailable", f"Analyse impossible, réessayez. ({e.code} {e.status})") from e
-    except (ValueError, TypeError) as e:
-        log.exception("[identify] Gemini réponse illisible")
-        raise ApiError("unavailable", f"Analyse impossible, réessayez. ({type(e).__name__})") from e
+    chain = _model_chain(client)
+    last: genai_errors.APIError | None = None
+    for i, model in enumerate(chain[:MAX_MODELS]):
+        try:
+            res = client.models.generate_content(model=model, contents=contents, config=gen_config)
+            if i > 0:  # le suivant a répondu : on commence par lui la prochaine fois
+                _chain = [model] + [n for n in chain if n != model]
+            return json.loads(res.text or "{}")
+        except genai_errors.APIError as e:
+            last = e
+            if e.code not in (404, 429, 500, 503, 504):
+                break
+            log.warning("[identify] %s : Gemini %s %s, modèle suivant", model, e.code, e.status)
+            if e.code == 404:
+                _chain = None
+            time.sleep(0.6)
+        except (ValueError, TypeError) as e:
+            log.exception("[identify] %s : réponse illisible", model)
+            raise ApiError("unavailable", f"Analyse impossible, réessayez. ({type(e).__name__})") from e
+    # Code et statut Google seulement (ex. « 503 UNAVAILABLE ») : jamais la clé, utile pour diagnostiquer.
+    code = f"{last.code} {last.status}" if last else "?"
+    log.error("[identify] Gemini indisponible (%s)", code)
+    raise ApiError("unavailable", f"Analyse impossible, réessayez. ({code})")
 
 
 def mock_response(ids: list[str]) -> dict:
@@ -96,4 +110,5 @@ def mock_response(ids: list[str]) -> dict:
         ],
         "part": "back_glass",
         "clues": ["Un seul objectif en haut à gauche", "Bords en aluminium", "Pas de capteur au dos"],
+        "guess": {"brand": "Apple", "name": "iPhone XR", "year": 2018},
     }

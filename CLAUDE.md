@@ -90,6 +90,8 @@ Chaque statut a **une couleur + une icône + un son** (voir §7).
 **Identifier un téléphone par photo (fonction phare, visible dès l'écran d'accueil)**
 - [ ] Gros bouton appareil photo sur l'accueil, accessible **même sans compte** (client, visiteur).
 - [ ] Une photo (dos de préférence) → l'agent IA répond en quelques secondes : marque, modèle probable, 2 autres possibilités, année de sortie, indices visibles (bloc caméra, forme), pièces fréquemment remplacées pour ce modèle.
+- [ ] **Comme la recherche Google par image** *(décision du porteur, déc. 2026)* : dès la photo, un seul écran donne tout (photo prise ➜ photo du modèle, marque, nom en gros, « Sorti en », « Sûr / Probable / Pas sûr » avec %, pièce abîmée, « Ou peut-être » à toucher, pièces souvent changées, ce que l'IA a vu) ; réparateur : « Commander une pièce ». Un téléphone hors catalogue est quand même nommé (« Pas encore dans le catalogue »). IA gratuite : Gemini (offre gratuite), le serveur passe au modèle suivant si l'un est surchargé.
+- [ ] **2 photos par jour** *(décision du porteur, déc. 2026)* : par compte, ou par téléphone sans compte (plafond large par IP), remis à zéro à minuit ; seule une analyse réussie compte ; « Encore N photo(s) aujourd'hui » affiché, puis écran « Revenez demain » + « Chercher par nom ». Admins illimités. Réglable sur Render : `IDENTIFY_PER_DAY`.
 - [ ] Affichage visuel : silhouette du modèle + nom en gros + barre de confiance ; lecture audio du résultat.
 - [ ] Pour un réparateur connecté : bouton « Demander une pièce pour ce modèle » qui pré-remplit la demande.
 - [ ] Voir §9 pour l'implémentation.

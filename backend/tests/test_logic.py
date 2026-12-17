@@ -130,6 +130,10 @@ def test_pick_flash_model():
         "models/gemini-3.6-pro",
     ]
     assert pick_flash_model(names) == "gemini-3.6-flash"
+    from app.services.gemini import rank_flash_models
+
+    # Surchargé ? on passe au Flash précédent, puis aux « lite » (plus libres sur l'offre gratuite).
+    assert rank_flash_models(names) == ["gemini-3.6-flash", "gemini-3.5-flash", "gemini-3.5-flash-lite", "gemini-2.5-flash"]
     assert pick_flash_model(["models/gemini-3-flash"]) == "gemini-3-flash"
     assert pick_flash_model(["models/gemini-3.6-pro"]) is None
 
@@ -252,3 +256,15 @@ def test_part_names_from_catalog():
         assert messages.part("screen") == "Écran"
     finally:
         messages._part_names = None
+
+
+def test_guess_outside_catalog():
+    r = normalize_result(
+        {"candidates": [], "part": None, "clues": ["bloc rond"], "guess": {"brand": "Nokia", "name": "  Nokia   G21 ", "year": 2022}},
+        MODELS,
+        PARTS,
+    )
+    assert r["guess"] == {"brand": "Nokia", "name": "Nokia G21", "year": 2022}
+    assert r["unknown"] is False and r["candidates"] == []
+    r = normalize_result({"candidates": [], "guess": {"brand": "X", "name": "", "year": 1990}}, MODELS, PARTS)
+    assert r["guess"] is None and r["unknown"] is True

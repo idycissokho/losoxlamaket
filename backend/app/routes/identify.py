@@ -11,10 +11,41 @@ from ..errors import ApiError
 from ..firebase import SERVER_TIMESTAMP, db, log
 from ..logic.normalize import normalize_result, parse_image
 from ..logic.prompt import build_prompt
+from ..services import quota
 from ..services.catalog import load_catalog
 from ..services.gemini import call_gemini, current_model, mock_response
-from ..services.rate_limit import enforce_rate_limit
 from . import callable_
+
+_DEVICE = re.compile(r"[A-Za-z0-9-]{16,64}")
+LIMIT_MESSAGE = f"{config.IDENTIFY_PER_DAY} photos par jour. Revenez demain."
+
+
+def _who(request: Request, data: dict) -> dict:
+    """Qui est compté : le compte, sinon le téléphone (et l'IP en garde-fou). Les admins ne sont pas limités."""
+    uid = optional_uid(request)
+    if uid:
+        role = (db.document(f"users/{uid}").get().to_dict() or {}).get("role")
+        return {"uid": uid, "admin": role == "admin", "scope": "photo-user", "key": uid, "ip": None}
+    device = data.get("deviceId")
+    ip = client_ip(request)
+    key = device if isinstance(device, str) and _DEVICE.fullmatch(device) else f"ip:{ip}"
+    return {"uid": None, "admin": False, "scope": "photo-device", "key": key, "ip": ip}
+
+
+def _remaining(who: dict) -> int | None:
+    if who["admin"]:
+        return None
+    left = config.IDENTIFY_PER_DAY - quota.used(who["scope"], who["key"])
+    if who["ip"]:
+        left = min(left, config.IDENTIFY_PER_IP_PER_DAY - quota.used("photo-ip", who["ip"]))
+    return max(0, left)
+
+
+@callable_("identifyQuota")
+def identify_quota(request: Request, data: dict) -> dict:
+    """Photos qui restent aujourd'hui (null : illimité), pour l'afficher avant d'ouvrir l'appareil photo."""
+    who = _who(request, data if isinstance(data, dict) else {})
+    return {"remaining": _remaining(who), "perDay": config.IDENTIFY_PER_DAY}
 
 
 @callable_("identifyPhone")
@@ -22,11 +53,10 @@ def identify_phone(request: Request, data: dict) -> dict:
     image = parse_image(data)
     if not image:
         raise ApiError("invalid-argument", "Image manquante ou trop lourde (≤ 150 Ko).")
-    uid = optional_uid(request)
-    if uid:
-        enforce_rate_limit("identify", uid, 60, 3_600_000)
-    else:
-        enforce_rate_limit("identify-ip", client_ip(request), 15, 3_600_000)
+    who = _who(request, data)
+    uid = who["uid"]
+    if _remaining(who) == 0:
+        raise ApiError("resource-exhausted", LIMIT_MESSAGE)
 
     catalog = load_catalog()
     models, parts = catalog["models"], catalog["parts"]
@@ -43,6 +73,11 @@ def identify_phone(request: Request, data: dict) -> dict:
         raise ApiError("unavailable", "Service indisponible.")
 
     result = normalize_result(raw, models, parts)
+    # Seule une analyse réussie compte (Google indisponible : la photo n'est pas perdue pour l'utilisateur).
+    if not who["admin"]:
+        quota.consume(who["scope"], who["key"])
+        if who["ip"]:
+            quota.consume("photo-ip", who["ip"])
     ref = db.collection("identifications").document()
     ref.set(
         {
@@ -50,12 +85,13 @@ def identify_phone(request: Request, data: dict) -> dict:
             "candidates": [{"modelId": c["modelId"], "confidence": c["confidence"]} for c in result["candidates"]],
             "part": result["part"],
             "unknown": result["unknown"],
+            "guess": result["guess"],
             "model": "mock" if mock else current_model(),
             "chosenModelId": None,
             "createdAt": SERVER_TIMESTAMP,
         }
     )
-    return {**result, "identificationId": ref.id, **({"mock": True} if mock else {})}
+    return {**result, "identificationId": ref.id, "remaining": _remaining(who), **({"mock": True} if mock else {})}
 
 
 @callable_("confirmIdentification")

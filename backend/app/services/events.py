@@ -5,7 +5,7 @@ Une écriture par action ; jamais bloquante : une erreur de journal n'empêche p
 from ..firebase import SERVER_TIMESTAMP, db, log
 
 # Appels qui ne racontent rien (lectures, réveils) : pas journalisés.
-SKIP = {"phoneStatus", "pilotStats"}
+SKIP = {"phoneStatus", "pilotStats", "identifyQuota"}
 LOGINS = ("pinLogin", "pinRegister")  # le code secret n'est jamais journalisé, seulement le numéro
 IDS = ("requestId", "courseId", "offerId")
 
