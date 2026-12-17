@@ -18,8 +18,8 @@ _chain: list[str] | None = None
 MAX_MODELS = 4
 # Un essai par modèle (la bibliothèque en ferait 5 avec des attentes croissantes : plus de 2 min en tout) ;
 # l'appli abandonne au bout de 50 s, le serveur s'arrête avant.
-CALL_TIMEOUT_MS = 20_000
-BUDGET_S = 38
+CALL_TIMEOUT_MS = 15_000
+BUDGET_S = 40
 
 
 def rank_flash_models(names: list[str]) -> list[str]:
