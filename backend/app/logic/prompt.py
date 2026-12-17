@@ -6,7 +6,10 @@ from .normalize import CatalogModel
 def build_prompt(models: list[CatalogModel], part_ids: list[str]) -> str:
     rows = "\n".join(f"{m.id} | {m.name} ({m.brandId}{f', {m.releaseYear}' if m.releaseYear else ''})" for m in models)
     return f"""Tu es un expert en réparation de téléphones dans un marché de Dakar.
-On te montre la photo d'un téléphone (souvent le dos). Identifie la marque et le modèle.
+On te montre la photo d'un téléphone : le dos OU l'avant (écran), prise en main au marché, parfois floue, abîmée ou dans une coque.
+Identifie la marque et le modèle avec ce qui est visible, sans demander d'autre photo ni les réglages du téléphone :
+- dos : bloc caméra (forme, nombre et place des objectifs, flash), logo ou inscriptions, couleur, matière ;
+- avant : encoche, trou de caméra (centre, coin), goutte d'eau, bords autour de l'écran, menton, bouton d'accueil, écran allumé (interface, fond d'écran de la marque).
 
 Règles :
 - Choisis UNIQUEMENT des identifiants de la liste ci-dessous (colonne de gauche).

@@ -1,5 +1,6 @@
 // Identifier un téléphone par photo (fonction phare, accessible sans compte) — CLAUDE.md §5.1, §9.
-// Comme la recherche Google par image : dès la photo prise, tout est affiché d'un coup (marque, modèle,
+// Comme la recherche Google par image : une photo du dos ou de l'avant suffit (jamais besoin d'aller dans les
+// réglages du téléphone) ; dès la photo prise, tout est affiché d'un coup (marque, modèle,
 // photo, année, sûr ou pas, autres possibilités, pièce abîmée, pièces souvent changées). L'IA propose :
 // toucher une autre possibilité la met en avant. 2 photos par jour et par utilisateur (décision du porteur, déc. 2026).
 import { useEffect, useRef, useState } from 'react'
@@ -143,19 +144,18 @@ function Tips({ onPick, remaining }: { onPick: (f: 'camera' | 'gallery') => void
           <span className="tip-badge ok">
             <IconCheck size={18} />
           </span>
-          <span className="label">Photo du dos</span>
+          <span className="label">Dos</span>
         </motion.div>
-        <motion.div className="tip card" variants={listItem}>
-          <div className="tip-settings" aria-hidden="true">
-            <span />
-            <span />
-            <span className="is-on" />
-            <span />
-          </div>
+        <motion.div className="tip card is-best" variants={listItem}>
+          <svg className="tip-front" width="56" height="110" viewBox="0 0 56 110" aria-hidden="true">
+            <rect x="2" y="2" width="52" height="106" rx="10" />
+            <rect className="tip-screen" x="7" y="7" width="42" height="96" rx="6" />
+            <circle cx="28" cy="14" r="3" />
+          </svg>
           <span className="tip-badge ok">
             <IconCheck size={18} />
           </span>
-          <span className="label">Réglages → Infos</span>
+          <span className="label">Devant</span>
         </motion.div>
       </motion.div>
       <motion.button

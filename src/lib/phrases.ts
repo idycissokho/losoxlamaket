@@ -85,7 +85,7 @@ export const PHRASES = {
   hors_ligne: { wo: 'Internet amul', fr: 'Pas de connexion', validated: false },
 
   // ── Identification par photo (§9) ─────────────────────────────────────
-  conseil_photo: { wo: 'Jëlal ginnaaw telefon bi, ba kamera yi gënn', fr: 'Photographiez le dos', validated: false },
+  conseil_photo: { wo: 'Jëlal ginnaaw telefon bi, ba kamera yi gënn', fr: 'Photographiez le dos ou l’avant', validated: false },
   analyse: { wo: 'Maa ngi xool, xaaral tuuti', fr: 'Analyse en cours', validated: false },
   resultat: { wo: 'Telefon bii, mu ngi mel ni', fr: 'Ce téléphone ressemble à', validated: false },
   pas_sur: { wo: 'Wóoluma ko bu baax. Tannal bu baax bi', fr: 'Pas sûr : choisissez le bon', validated: false },
