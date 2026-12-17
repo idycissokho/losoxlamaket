@@ -6,8 +6,6 @@ import logging
 import re
 import time
 
-import httpx
-
 from .. import config
 from ..errors import ApiError
 from ..logic.prompt import RESPONSE_SCHEMA
@@ -100,12 +98,12 @@ def call_gemini(image_b64: str, mime: str, prompt: str) -> dict:
             if e.code == 404:
                 _chain = None
             time.sleep(0.6)
-        except httpx.TransportError as e:  # délai dépassé, connexion coupée : modèle suivant
-            log.warning("[identify] %s : %s, modèle suivant", model, type(e).__name__)
-            timed_out = True
         except (ValueError, TypeError) as e:
             log.exception("[identify] %s : réponse illisible", model)
             raise ApiError("unavailable", f"Analyse impossible, réessayez. ({type(e).__name__})") from e
+        except Exception as e:  # noqa: BLE001  délai dépassé, connexion coupée (réseau de la bibliothèque Google) : modèle suivant
+            log.warning("[identify] %s : %s, modèle suivant", model, type(e).__name__)
+            timed_out = True
     # Code et statut Google seulement (ex. « 503 UNAVAILABLE ») : jamais la clé, utile pour diagnostiquer.
     code = f"{last.code} {last.status}" if last else ("délai" if timed_out else "?")
     log.error("[identify] Gemini indisponible (%s)", code)

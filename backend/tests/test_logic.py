@@ -272,7 +272,6 @@ def test_guess_outside_catalog():
 
 def test_gemini_falls_back_when_overloaded(monkeypatch):
     """503 sur le premier modèle, délai dépassé sur le 2e : le 3e répond, et sera essayé en premier ensuite."""
-    import httpx
     from google import genai
     from google.genai import errors as genai_errors
 
@@ -292,7 +291,7 @@ def test_gemini_falls_back_when_overloaded(monkeypatch):
             if model == "gemini-3.6-flash":
                 raise genai_errors.ServerError(503, {"error": {"code": 503, "status": "UNAVAILABLE", "message": "overloaded"}})
             if model == "gemini-3.5-flash":
-                raise httpx.ReadTimeout("lent")
+                raise TimeoutError("lent")
             return type("R", (), {"text": '{"candidates": [], "part": null, "clues": []}'})()
 
     class FakeClient:
