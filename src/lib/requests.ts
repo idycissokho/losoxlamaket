@@ -152,22 +152,23 @@ export function useRequest(id: string | undefined): { request: PartRequest | nul
   return { request: state.id === id ? state.request : null, loading: state.id !== id }
 }
 
-/** Sans réponse au bout de 3 min, la demande expire (décision du porteur, déc. 2026). */
-export const REQUEST_EXPIRY_MS = 3 * 60_000
+/** Sans réponse au bout de 3 min, la demande expire (décision du porteur, déc. 2026) ; 5 min si elle est faite
+ *  aux réparateurs (même source que l'accueil : offers.ts requestTtlMin, et le serveur : config.expiry_minutes). */
+export const requestExpiryMs = (r: Pick<PartRequest, 'audience'>) => (r.audience === 'repairers' ? 5 : 3) * 60_000
 const checkRequest = callable<{ requestId: string }, { status: string }>('checkRequest')
 
 /** Le réparateur n'attend pas la tâche planifiée : à 3 min, l'appli demande au serveur d'expirer
  *  ses demandes toujours sans offre (le statut « Expirée » arrive alors en direct). */
-export function useExpireWatch(requests: Pick<PartRequest, 'id' | 'status' | 'createdAt'>[]) {
+export function useExpireWatch(requests: Pick<PartRequest, 'id' | 'status' | 'createdAt' | 'audience'>[]) {
   const sig = requests
     .filter((r) => r.status === 'envoyee' && r.createdAt)
-    .map((r) => `${r.id}:${r.createdAt!.toMillis()}`)
+    .map((r) => `${r.id}:${r.createdAt!.toMillis() + requestExpiryMs(r)}`)
     .join(',')
   useEffect(() => {
     if (!sig) return
     const timers = sig.split(',').map((item) => {
-      const [id, created] = item.split(':')
-      const wait = Math.max(0, Number(created) + REQUEST_EXPIRY_MS + 2_000 - Date.now())
+      const [id, expiresAt] = item.split(':')
+      const wait = Math.max(0, Number(expiresAt) + 2_000 - Date.now())
       return setTimeout(() => void checkRequest({ requestId: id }).catch((e) => console.warn('[requests] expiration', e)), wait)
     })
     return () => timers.forEach(clearTimeout)

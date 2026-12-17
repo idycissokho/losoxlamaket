@@ -293,7 +293,7 @@ def accept_offer(request: Request, data: dict) -> dict:
     return result
 
 
-def _expire_one(d, now: int, minutes: int, batch) -> str | None:
+def _expire_one(d, now: int, batch) -> str | None:
     """Une demande « envoyee » : offre disponible perdue → « offres_recues » ; trop vieille sans offre →
     « expiree ». Renvoie ce qui a été fait (None : rien)."""
     offers = [o.to_dict() or {} for o in d.reference.collection("offers").stream()]
@@ -304,7 +304,7 @@ def _expire_one(d, now: int, minutes: int, batch) -> str | None:
         batch.update(d.reference, update)
         return "recovered"
     created = ms(d.get("createdAt"))
-    if created is not None and is_expired("envoyee", created, now, minutes):
+    if created is not None and is_expired("envoyee", created, now, config.expiry_minutes(d.to_dict() or {})):
         batch.update(d.reference, {"status": "expiree", "updatedAt": SERVER_TIMESTAMP})
         record_system("auto_request_expired", requestId=d.id)
         return "expired"
@@ -313,7 +313,7 @@ def _expire_one(d, now: int, minutes: int, batch) -> str | None:
 
 @callable_("checkRequest")
 def check_request(request: Request, data: dict) -> dict:
-    """Appelé par l'appli du réparateur quand sa demande attend depuis 3 min : l'expire tout de suite,
+    """Appelé par l'appli du réparateur quand sa demande attend depuis 3 min (5 aux réparateurs) : l'expire tout de suite,
     sans attendre la tâche planifiée (toutes les 10 min)."""
     uid = require_uid(request)
     request_id = require_id(data.get("requestId"), "requestId")
@@ -323,7 +323,7 @@ def check_request(request: Request, data: dict) -> dict:
     if d.get("status") != "envoyee":
         return {"status": d.get("status")}
     batch = db.batch()
-    done = _expire_one(d, int(time.time() * 1000), config.REQUEST_EXPIRY_MINUTES, batch)
+    done = _expire_one(d, int(time.time() * 1000), batch)
     if done:
         batch.commit()
     return {"status": {"expired": "expiree", "recovered": "offres_recues"}.get(done or "", "envoyee")}
@@ -335,12 +335,11 @@ def expire_requests() -> dict:
     REQUEST_EXPIRY_MINUTES, elle passe en « expiree »."""
     from google.cloud.firestore_v1.base_query import FieldFilter
 
-    minutes = config.REQUEST_EXPIRY_MINUTES
     now = int(time.time() * 1000)
     q = db.collection("requests").where(filter=FieldFilter("status", "==", "envoyee")).limit(400)
     batch, expired, recovered = db.batch(), 0, 0
     for d in q.stream():
-        done = _expire_one(d, now, minutes, batch)
+        done = _expire_one(d, now, batch)
         expired += done == "expired"
         recovered += done == "recovered"
     if expired or recovered:

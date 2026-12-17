@@ -20,6 +20,14 @@ DEFAULT_COURSE_FEE = int(os.environ.get("DEFAULT_COURSE_FEE", "200"))
 NEW_COURIER_CAP = int(os.environ.get("NEW_COURIER_CAP", "50000"))
 # Sans aucune offre au bout de 3 min, la demande expire (décision du porteur, déc. 2026).
 REQUEST_EXPIRY_MINUTES = int(os.environ.get("REQUEST_EXPIRY_MINUTES", "3"))
+# Demande aux réparateurs : 5 min (décision du porteur, déc. 2026), le temps de fouiller ses téléphones démontés.
+PEER_REQUEST_EXPIRY_MINUTES = int(os.environ.get("PEER_REQUEST_EXPIRY_MINUTES", "5"))
+
+
+def expiry_minutes(request: dict) -> int:
+    """Délai avant expiration d'une demande sans offre : 5 min aux réparateurs, 3 min aux boutiquiers."""
+    return PEER_REQUEST_EXPIRY_MINUTES if request.get("audience") == "repairers" else REQUEST_EXPIRY_MINUTES
+
 
 # Tableau de bord : seules ces adresses e-mail (séparées par des virgules) ouvrent l'admin, avec un mot de
 # passe (décision du porteur, déc. 2026 : pas de numéro de téléphone pour l'admin). Comptes créés dans la

@@ -4,7 +4,7 @@ import { useEffect } from 'react'
 import { Link } from 'react-router'
 import { useSession } from '../../app/session'
 import { fmtTime } from '../../lib/courseSteps'
-import { REQUEST_TTL_MIN, useMyOffer } from '../../lib/offers'
+import { requestTtlMin, useMyOffer } from '../../lib/offers'
 import { partLabel } from '../../lib/parts'
 import type { PartRequest } from '../../lib/requests'
 import { PartIcon } from '../../components/PartIcon'
@@ -101,7 +101,7 @@ function NewRequestCard({ request: r, fresh, menu }: { request: PartRequest; fre
         </span>
       </span>
       <span className="oc-timer nr-timer" aria-hidden="true">
-        <span style={{ animationDuration: `${REQUEST_TTL_MIN * 60}s`, animationDelay: `-${age}s` }} />
+        <span style={{ animationDuration: `${requestTtlMin(r) * 60}s`, animationDelay: `-${age}s` }} />
       </span>
       <span className="nr-body">
         <span className="nr-part">

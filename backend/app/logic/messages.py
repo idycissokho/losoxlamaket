@@ -109,7 +109,7 @@ def build_message(kind: str, d: dict) -> dict:
             _lines(
                 _who("🔧", d.get("repairerName"), d.get("place")),
                 f"★ Qualité : {quality}" if quality else "",
-                "⏱ Répondez vite : 3 minutes",
+                f"⏱ Répondez vite : {5 if peers else 3} minutes",
             ),
             f"/vente/{d.get('requestId')}",
             f"req-{d.get('requestId')}",

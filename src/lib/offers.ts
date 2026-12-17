@@ -104,6 +104,10 @@ const OPEN: PartRequest['status'][] = ['envoyee', 'offres_recues']
 /** Une demande reste 3 min sur l'accueil des boutiquiers (décision du porteur, déc. 2026) ; sans aucune offre,
  *  le serveur la passe « expiree » au même délai (REQUEST_EXPIRY_MINUTES). */
 export const REQUEST_TTL_MIN = 3
+/** Demande aux réparateurs : 5 min (décision du porteur, déc. 2026), le temps de chercher dans ses téléphones démontés. */
+export const PEER_REQUEST_TTL_MIN = 5
+/** Minutes pendant lesquelles une demande reste ouverte (et sur l'accueil de ceux qui peuvent répondre). */
+export const requestTtlMin = (r: Pick<PartRequest, 'audience'>) => (r.audience === 'repairers' ? PEER_REQUEST_TTL_MIN : REQUEST_TTL_MIN)
 
 /**
  * Demandes ouvertes des marques vendues (+ « autre »). Une requête `==` par marque :
@@ -150,13 +154,13 @@ export function useSellerInbox(brands: string[] | undefined): { requests: PartRe
     return () => clearInterval(t)
   }, [])
   const hidden = useHidden(auth.currentUser?.uid)
-  const recent = requests.filter((r) => !hidden.has(r.id) && (!r.createdAt || now - r.createdAt.toMillis() < REQUEST_TTL_MIN * 60_000))
+  const recent = requests.filter((r) => !hidden.has(r.id) && (!r.createdAt || now - r.createdAt.toMillis() < requestTtlMin(r) * 60_000))
   return { requests: recent, ready: Object.keys(lists).length > 0, isNew }
 }
 
 /**
  * Réparateur : les demandes que ses collègues adressent aux réparateurs (décision du porteur, déc. 2026),
- * toutes marques, sauf les siennes. Mêmes règles que les boutiquiers : 3 min sur l'accueil, « Supprimer ».
+ * toutes marques, sauf les siennes. Mêmes règles que les boutiquiers, mais 5 min sur l'accueil ; « Supprimer ».
  */
 export function useRepairerInbox(uid: string | undefined): { requests: PartRequest[]; ready: boolean; isNew: (id: string) => boolean } {
   const [state, setState] = useState<{ uid?: string; list: PartRequest[] }>({ list: [] })
@@ -185,7 +189,7 @@ export function useRepairerInbox(uid: string | undefined): { requests: PartReque
   const hidden = useHidden(uid)
   const ready = state.uid === uid && !!uid
   const list = ready ? state.list : []
-  const recent = list.filter((r) => !hidden.has(r.id) && (!r.createdAt || now - r.createdAt.toMillis() < REQUEST_TTL_MIN * 60_000))
+  const recent = list.filter((r) => !hidden.has(r.id) && (!r.createdAt || now - r.createdAt.toMillis() < requestTtlMin(r) * 60_000))
   return { requests: recent, ready, isNew }
 }
 

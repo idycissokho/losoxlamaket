@@ -346,3 +346,13 @@ def test_repairer_to_repairer_messages():
     n = build_message("noStock", {**base, "sellerName": None, "fromRepairer": True})
     assert "un réparateur" in n["title"] and "autres réparateurs" in n["body"]
     assert build_message("newRequest", {**base, "partName": None})["title"].startswith("🔔 Nouvelle demande : Pièce · iPhone 16")
+
+
+def test_peer_requests_wait_five_minutes():
+    from app import config
+
+    assert config.expiry_minutes({"audience": "repairers"}) == 5
+    assert config.expiry_minutes({"audience": "sellers"}) == 3 and config.expiry_minutes({}) == 3
+    m = build_message("newRequest", {"requestId": "r", "partId": "screen", "audience": "repairers"})
+    assert "5 minutes" in m["body"]
+    assert "3 minutes" in build_message("newRequest", {"requestId": "r", "partId": "screen"})["body"]
