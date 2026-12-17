@@ -70,13 +70,16 @@ def _text(v: Any, n: int) -> str:
     return re.sub(r"\s+", " ", v).strip()[:n] if isinstance(v, str) else ""
 
 
+_VAGUE = re.compile(r"inconnu|unknown|g[ée]n[ée]rique|generic|non identifi|ind[ée]termin", re.IGNORECASE)
+
+
 def _guess(raw: Any) -> dict | None:
     """Ce que l'IA voit, même hors catalogue (marque, modèle, année) ; nettoyé, jamais de texte long."""
     if not isinstance(raw, dict):
         return None
     brand, name = _text(raw.get("brand"), 24), _text(raw.get("name"), 40)
-    if not name:
-        return None
+    if not name or _VAGUE.search(f"{brand} {name}"):
+        return None  # « Inconnue », « générique » : mieux vaut « Pas reconnu » qu'un nom vide de sens
     year = raw.get("year")
     year = year if isinstance(year, int) and not isinstance(year, bool) and 2000 <= year <= 2035 else None
     conf = raw.get("confidence")

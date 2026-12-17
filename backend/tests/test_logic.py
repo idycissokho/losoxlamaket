@@ -321,3 +321,9 @@ def test_guess_confidence_and_facts():
     assert r["guess"]["confidence"] == 0.2
     assert r["facts"][0] == {"label": "Écran", "value": "6,6 pouces"} and len(r["facts"]) == 4
     assert normalize_result({"candidates": [], "facts": [{"label": "A", "value": "b"}]}, MODELS, PARTS)["facts"] == []
+
+
+def test_vague_guess_is_unknown():
+    g = {"brand": "Inconnue", "name": "Téléphone Android générique", "year": None, "confidence": 0.1}
+    r = normalize_result({"candidates": [], "guess": g, "facts": [{"label": "Écran", "value": "6 pouces"}]}, MODELS, PARTS)
+    assert r["guess"] is None and r["facts"] == [] and r["unknown"] is True
