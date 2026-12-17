@@ -264,7 +264,7 @@ def test_guess_outside_catalog():
         MODELS,
         PARTS,
     )
-    assert r["guess"] == {"brand": "Nokia", "name": "Nokia G21", "year": 2022}
+    assert r["guess"] == {"brand": "Nokia", "name": "Nokia G21", "year": 2022, "confidence": 0.5}
     assert r["unknown"] is False and r["candidates"] == []
     r = normalize_result({"candidates": [], "guess": {"brand": "X", "name": "", "year": 1990}}, MODELS, PARTS)
     assert r["guess"] is None and r["unknown"] is True
@@ -306,3 +306,18 @@ def test_gemini_falls_back_when_overloaded(monkeypatch):
     assert gemini.call_gemini("aGVsbG8=", "image/jpeg", "p") == {"candidates": [], "part": None, "clues": []}
     assert calls == ["gemini-3.6-flash", "gemini-3.5-flash", "gemini-3.5-flash-lite"]
     assert gemini.current_model() == "gemini-3.5-flash-lite"
+
+
+def test_guess_confidence_and_facts():
+    r = normalize_result(
+        {
+            "candidates": [],
+            "guess": {"brand": "itel", "name": "itel A", "confidence": 0.2},
+            "facts": [{"label": "Écran", "value": "6,6 pouces"}, {"label": "", "value": "x"}, "bad", *[{"label": "A", "value": "b"}] * 5],
+        },
+        MODELS,
+        PARTS,
+    )
+    assert r["guess"]["confidence"] == 0.2
+    assert r["facts"][0] == {"label": "Écran", "value": "6,6 pouces"} and len(r["facts"]) == 4
+    assert normalize_result({"candidates": [], "facts": [{"label": "A", "value": "b"}]}, MODELS, PARTS)["facts"] == []

@@ -124,5 +124,11 @@ def mock_response(ids: list[str]) -> dict:
         ],
         "part": "back_glass",
         "clues": ["Un seul objectif en haut à gauche", "Bords en aluminium", "Pas de capteur au dos"],
-        "guess": {"brand": "Apple", "name": "iPhone XR", "year": 2018},
+        "guess": {"brand": "Apple", "name": "iPhone XR", "year": 2018, "confidence": 0.72},
+        "facts": [
+            {"label": "Écran", "value": "6,1 pouces LCD"},
+            {"label": "Batterie", "value": "2 942 mAh"},
+            {"label": "Puce", "value": "A12 Bionic"},
+            {"label": "Charge", "value": "Lightning"},
+        ],
     }

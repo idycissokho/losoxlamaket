@@ -15,6 +15,13 @@ export interface Guess {
   brand: string
   name: string
   year: number | null
+  confidence: number
+}
+
+/** Fiche courte « selon l'IA » (écran, batterie, puce, charge…). */
+export interface Fact {
+  label: string
+  value: string
 }
 
 export interface IdentifyResponse {
@@ -24,6 +31,7 @@ export interface IdentifyResponse {
   clues: string[]
   commonParts: string[]
   guess: Guess | null
+  facts: Fact[]
   unknown: boolean
   /** Photos qui restent aujourd'hui ; null : illimité (admin). */
   remaining: number | null

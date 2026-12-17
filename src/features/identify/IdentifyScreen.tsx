@@ -262,6 +262,8 @@ function Result({ preview, data, onRetry }: { preview: string; data: IdentifyRes
   const name = main?.name ?? data.guess!.name
   const year = main?.releaseYear ?? data.guess?.year
   const brandName = main ? (brand?.name ?? '') : (data.guess?.brand ?? '')
+  // La fiche décrit ce que l'IA a reconnu : on la cache si l'utilisateur met en avant une autre possibilité.
+  const showFacts = data.facts.length > 0 && (!main || main.modelId === data.candidates[0]?.modelId)
 
   return (
     <motion.main className="screen id-result" variants={screen} initial="initial" animate="animate" exit="exit">
@@ -287,8 +289,9 @@ function Result({ preview, data, onRetry }: { preview: string; data: IdentifyRes
         <h1 className="id-name">{name}</h1>
         <div className="id-facts">
           {year && <span className="id-year">Sorti en {year}</span>}
-          {main ? <SurePill value={main.confidence} /> : <span className="id-sure tone-muted">Pas encore dans le catalogue</span>}
+          {main ? <SurePill value={main.confidence} /> : <SurePill value={data.guess!.confidence} />}
         </div>
+        {!main && <span className="id-out">Pas encore dans le catalogue</span>}
       </motion.section>
 
       {data.part && (
@@ -315,6 +318,20 @@ function Result({ preview, data, onRetry }: { preview: string; data: IdentifyRes
         </button>
         <Remaining n={data.remaining} />
       </div>
+
+      {showFacts && (
+        <section className="card id-facts-card">
+          <h2 className="id-sub">Fiche · selon l’IA</h2>
+          <dl className="id-fiche">
+            {data.facts.map((f) => (
+              <div key={f.label}>
+                <dt>{f.label}</dt>
+                <dd>{f.value}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      )}
 
       {others.length > 0 && (
         <section>

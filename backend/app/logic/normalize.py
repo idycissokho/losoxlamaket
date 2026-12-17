@@ -52,6 +52,7 @@ def normalize_result(raw: Any, models: dict[str, CatalogModel], part_ids: set[st
     clues = [s.strip()[:80] for s in (obj.get("clues") if isinstance(obj.get("clues"), list) else []) if isinstance(s, str) and s.strip()][:4]
 
     guess = _guess(obj.get("guess"))
+    facts = _facts(obj.get("facts")) if guess else []
     best = models.get(top[0]["modelId"]) if top else None
     common = best.commonParts if best and best.commonParts else DEFAULT_COMMON_PARTS
     return {
@@ -60,6 +61,7 @@ def normalize_result(raw: Any, models: dict[str, CatalogModel], part_ids: set[st
         "clues": clues,
         "commonParts": [p for p in common if p in part_ids],
         "guess": guess,
+        "facts": facts,
         "unknown": len(top) == 0 and guess is None,
     }
 
@@ -77,7 +79,20 @@ def _guess(raw: Any) -> dict | None:
         return None
     year = raw.get("year")
     year = year if isinstance(year, int) and not isinstance(year, bool) and 2000 <= year <= 2035 else None
-    return {"brand": brand, "name": name, "year": year}
+    conf = raw.get("confidence")
+    conf = conf if isinstance(conf, (int, float)) and not isinstance(conf, bool) and math.isfinite(conf) else 0.5
+    return {"brand": brand, "name": name, "year": year, "confidence": round(min(1, max(0, conf)) * 100) / 100}
+
+
+def _facts(raw: Any) -> list[dict]:
+    """Fiche courte « selon l'IA » (écran, batterie, puce…) : 4 lignes au plus, textes courts."""
+    out = []
+    for f in raw if isinstance(raw, list) else []:
+        if isinstance(f, dict):
+            label, value = _text(f.get("label"), 16), _text(f.get("value"), 32)
+            if label and value:
+                out.append({"label": label, "value": value})
+    return out[:4]
 
 
 _B64 = re.compile(r"^[A-Za-z0-9+/]+=*$")
