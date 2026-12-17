@@ -268,3 +268,42 @@ def test_guess_outside_catalog():
     assert r["unknown"] is False and r["candidates"] == []
     r = normalize_result({"candidates": [], "guess": {"brand": "X", "name": "", "year": 1990}}, MODELS, PARTS)
     assert r["guess"] is None and r["unknown"] is True
+
+
+def test_gemini_falls_back_when_overloaded(monkeypatch):
+    """503 sur le premier modèle, délai dépassé sur le 2e : le 3e répond, et sera essayé en premier ensuite."""
+    import httpx
+    from google import genai
+    from google.genai import errors as genai_errors
+
+    from app.services import gemini
+
+    calls: list[str] = []
+
+    class FakeModels:
+        def list(self):
+            return [
+                type("M", (), {"name": f"models/{n}", "supported_actions": ["generateContent"]})
+                for n in ("gemini-3.6-flash", "gemini-3.5-flash", "gemini-3.5-flash-lite")
+            ]
+
+        def generate_content(self, model, contents, config):
+            calls.append(model)
+            if model == "gemini-3.6-flash":
+                raise genai_errors.ServerError(503, {"error": {"code": 503, "status": "UNAVAILABLE", "message": "overloaded"}})
+            if model == "gemini-3.5-flash":
+                raise httpx.ReadTimeout("lent")
+            return type("R", (), {"text": '{"candidates": [], "part": null, "clues": []}'})()
+
+    class FakeClient:
+        def __init__(self, **kw):
+            assert kw["http_options"].retry_options.attempts == 1
+            self.models = FakeModels()
+
+    monkeypatch.setattr(genai, "Client", FakeClient)
+    monkeypatch.setattr(gemini.time, "sleep", lambda s: None)
+    monkeypatch.setattr(gemini, "_chain", None)
+    monkeypatch.setattr(gemini.config, "GEMINI_API_KEY", "x")
+    assert gemini.call_gemini("aGVsbG8=", "image/jpeg", "p") == {"candidates": [], "part": None, "clues": []}
+    assert calls == ["gemini-3.6-flash", "gemini-3.5-flash", "gemini-3.5-flash-lite"]
+    assert gemini.current_model() == "gemini-3.5-flash-lite"
