@@ -6,7 +6,7 @@ import { useSession } from '../../app/session'
 import { announce } from '../../lib/audio'
 import { useBrands } from '../../lib/catalog'
 import { useSellerAccepted, useSellerInbox } from '../../lib/offers'
-import { PART_LABELS } from '../../lib/parts'
+import { partLabel } from '../../lib/parts'
 import { p } from '../../lib/phrases'
 import { playSound } from '../../lib/sounds'
 import { AlarmGate } from '../../components/AlarmGate'
@@ -60,7 +60,7 @@ export function SellerHome() {
       const r = added[0]
       void announce(newRequestAnnouncement(r), { alarm: 'newRequest' })
       notifyLocal({
-        title: `🔔 ${PART_LABELS[r.partId] ?? r.partId} · ${r.modelName}`,
+        title: `🔔 ${partLabel(r.partId)} · ${r.modelName}`,
         body: `📍 Place ${r.repairerPlace}`,
         tag: `req-${r.id}`,
         url: '/',
@@ -86,7 +86,7 @@ export function SellerHome() {
     const r = added[0]
     if (!r) return
     // « Waajal pees bi » (préparez la pièce) + pièce ; sans coursier actif : « Amul coursier…, yaa koy yóbbu ».
-    const part = { tech: PART_LABELS[r.partId] ?? r.partId }
+    const part = { tech: partLabel(r.partId) }
     void announce(r.noCourier ? [p('prepare'), part, p('aucun_coursier')] : [p('prepare'), part], { alarm: 'course' })
     notifyLocal({
       title: `✅ ${part.tech} · ${r.modelName}`,

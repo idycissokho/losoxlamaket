@@ -23,11 +23,12 @@ import { AdminLogin } from '../features/dashboard/AdminLogin'
 import { SearchPage } from '../features/search/SearchPage'
 import { VoiceAdmin } from '../features/admin/VoiceAdmin'
 import { StatsPage } from '../features/admin/StatsPage'
-import { CatalogAdmin } from '../features/admin/CatalogAdmin'
 import { HistoryPage } from '../features/history/HistoryPage'
 import { CourseDetail } from '../features/history/CourseDetail'
+import { watchPartNames } from '../lib/parts'
 
 export default function App() {
+  useEffect(() => watchPartNames(), [])
   const [splash, setSplash] = useState(() => !sessionStorage.getItem(SPLASH_KEY))
   const done = useCallback(() => setSplash(false), [])
   return (
@@ -140,14 +141,6 @@ function AppRoutes() {
         element={
           <RoleOnly role="admin">
             <StatsPage />
-          </RoleOnly>
-        }
-      />
-      <Route
-        path="/admin/catalogue"
-        element={
-          <RoleOnly role="admin">
-            <CatalogAdmin />
           </RoleOnly>
         }
       />

@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { motion } from 'motion/react'
 import { announce } from '../../lib/audio'
 import { releaseCourse, useUser, type Course } from '../../lib/courses'
-import { PART_LABELS } from '../../lib/parts'
+import { partLabel } from '../../lib/parts'
 import { p } from '../../lib/phrases'
 import { AudioHint } from '../../components/AudioHint'
 import { CodeEntry } from '../../components/CodeEntry'
@@ -68,7 +68,7 @@ export function ActiveCourse({ course, onDelivered }: { course: Course; onDelive
       <div className="card course-part">
         <PartIcon part={course.partId} size={36} />
         <span>
-          <b>{course.modelName}</b> · {PART_LABELS[course.partId] ?? course.partId}
+          <b>{course.modelName}</b> · {partLabel(course.partId)}
         </span>
       </div>
 

@@ -90,9 +90,6 @@ export function Settings() {
                 Voix wolof
               </Link>
             )}
-            <Link to="/admin/catalogue" className="db-btn">
-              Catalogue
-            </Link>
             <Link to="/admin/stats" className="db-btn">
               Indicateurs du pilote
             </Link>

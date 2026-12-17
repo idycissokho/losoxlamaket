@@ -2,7 +2,7 @@
 // Lisible par le boutiquier, le réparateur et le coursier de cette course (règles Firestore).
 import { useParams } from 'react-router'
 import { useCourse } from '../../lib/courses'
-import { PART_LABELS } from '../../lib/parts'
+import { partLabel } from '../../lib/parts'
 import { p } from '../../lib/phrases'
 import { AudioHint } from '../../components/AudioHint'
 import { CourseStatusPill, CourseTimeline } from '../../components/CourseTimeline'
@@ -44,7 +44,7 @@ export function CourseDetail() {
           <div className="history-info">
             <b className="detail-model">{c.modelName}</b>
             <span className="label">
-              {PART_LABELS[c.partId] ?? c.partId}
+              {partLabel(c.partId)}
               {c.quality && ` · ${c.quality === 'original' ? '★ Original' : '☆ Copie'}`}
             </span>
             <span className="history-date">{fmtTime(c.createdAt)}</span>

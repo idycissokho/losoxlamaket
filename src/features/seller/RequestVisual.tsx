@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { createPortal } from 'react-dom'
 import { AnimatePresence, motion } from 'motion/react'
 import { useModel } from '../../lib/catalog'
-import { PART_LABELS } from '../../lib/parts'
+import { partLabel } from '../../lib/parts'
 import type { PartRequest } from '../../lib/requests'
 import { ModelPhoto } from '../../components/ModelPhoto'
 import { PartPhoto } from '../../components/PartPhoto'
@@ -44,7 +44,7 @@ export function RequestVisual({ request: r, partPhoto }: { request: PartRequest;
       <div className="rv-info">
         <div className="rv-names">
           <b className="rv-model-name">{r.modelName}</b>
-          <span className="rv-part-name">{PART_LABELS[r.partId] ?? r.partId}</span>
+          <span className="rv-part-name">{partLabel(r.partId)}</span>
           {q && (
             <span className={`rv-quality is-${r.quality}`}>
               <span aria-hidden="true">{q.icon}</span> {q.label}

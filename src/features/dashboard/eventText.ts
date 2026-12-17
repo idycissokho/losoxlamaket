@@ -1,5 +1,5 @@
 // Le journal en phrases : « Awa Fall (Boutiquier, place 12) a proposé 8 000 F, original, je livre ».
-import { PART_LABELS } from '../../lib/parts'
+import { partLabel } from '../../lib/parts'
 import type { DashEvent } from './data'
 import { money } from './data'
 
@@ -22,7 +22,7 @@ export type RequestHint = { partId?: string; modelName?: string } | undefined
 
 export function eventText(e: DashEvent, req: RequestHint): { text: string; tone: Tone } {
   const d = (e.detail ?? {}) as Record<string, unknown>
-  const what = req ? [PART_LABELS[req.partId ?? ''] ?? req.partId, req.modelName].filter(Boolean).join(' ') : ''
+  const what = req ? [partLabel(req.partId), req.modelName].filter(Boolean).join(' ') : ''
   const on = what ? ` · ${what}` : ''
   if (!e.ok) {
     if (e.kind === 'pinLogin' || e.kind === 'testLogin') return { text: `code faux ou bloqué (${String(d.phone ?? '')})`, tone: 'no' }

@@ -19,6 +19,10 @@ def _doc_id(path: str) -> str:
     return path.replace("/", "~")
 
 
+def _is_admin(uid: str) -> bool:
+    return (db.document(f"users/{uid}").get().to_dict() or {}).get("role") == "admin"
+
+
 def _rule(path: str, uid: str, ctype: str) -> int:
     """Taille maximale autorisée pour ce chemin et cet utilisateur, sinon refus."""
     img, audio = ctype.startswith("image/"), ctype.startswith("audio/")
@@ -37,8 +41,11 @@ def _rule(path: str, uid: str, ctype: str) -> int:
     elif m := re.fullmatch(rf"offers/({_SEG})/({_SEG})", path):
         if m[1] == uid and audio:
             return 400 * KB
-    elif re.fullmatch(rf"audio/wo/{_SEG}", path) and (db.document(f"users/{uid}").get().to_dict() or {}).get("role") == "admin" and audio:
+    elif re.fullmatch(rf"audio/wo/{_SEG}", path) and audio and _is_admin(uid):
         return 120 * KB
+    elif re.fullmatch(rf"catalog/(models|parts)/{_SEG}", path) and ctype in ("image/webp", "image/jpeg") and _is_admin(uid):
+        # Photos du catalogue (tableau de bord) : gardées par « Tout effacer », qui ne touche pas aux fichiers des admins.
+        return 200 * KB
     raise ApiError("permission-denied", "Envoi refusé.")
 
 

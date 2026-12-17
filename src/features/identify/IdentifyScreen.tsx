@@ -12,7 +12,7 @@ import { playSound } from '../../lib/sounds'
 import { AudioHint } from '../../components/AudioHint'
 import { Header } from '../../components/Header'
 import { PartIcon } from '../../components/PartIcon'
-import { PART_LABELS } from '../../lib/parts'
+import { partLabel } from '../../lib/parts'
 import { PhoneSilhouette } from '../../components/PhoneSilhouette'
 import { IconBolt, IconCamera, IconCheck, IconGallery } from '../../components/icons'
 import { cascade, easeOut, listItem, screen, spring } from '../../motion/variants'
@@ -275,7 +275,7 @@ function Result({ preview, data, onRetry }: { preview: string; data: IdentifyRes
           {data.commonParts.map((part) => (
             <div key={part} className={`part-chip${part === data.part ? ' is-damaged' : ''}`}>
               <PartIcon part={part} size={34} />
-              <span>{PART_LABELS[part] ?? part}</span>
+              <span>{partLabel(part)}</span>
             </div>
           ))}
         </section>

@@ -35,6 +35,8 @@ export interface Model {
   /** Photo du dos, détourée (WebP), ex. « /phones/apple-iphone-xr.webp ». Absente : silhouette SVG. */
   photo?: string | null
   aliases?: string[]
+  /** Pièces souvent changées sur ce modèle (choisies dans le tableau de bord). */
+  commonParts?: string[]
 }
 
 export interface Part {
@@ -43,6 +45,8 @@ export interface Part {
   order: number
   /** Photo de la pièce, détourée (WebP). Absente : icône dessinée. */
   photo?: string | null
+  /** Retirée par l'admin : plus proposée, mais son nom reste pour les anciennes demandes. */
+  hidden?: boolean
 }
 
 /** Modèles d'une marque, les plus demandés en premier (§7.2). */
@@ -60,16 +64,18 @@ export function useModels(brandId: string | null): { models: Model[]; loading: b
   return { models: ready ? state.models : [], loading: !!brandId && !ready }
 }
 
-export function useParts(): Part[] {
+/** Pièces proposées aux réparateurs ; `all` : aussi celles retirées (tableau de bord). */
+export function useParts(opts: { all?: boolean } = {}): Part[] {
+  const all = !!opts.all
   const [parts, setParts] = useState<Part[]>([])
   useEffect(
     () =>
       onSnapshot(
         query(collection(db, 'parts'), orderBy('order')),
-        (snap) => setParts(snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<Part, 'id'>) }))),
+        (snap) => setParts(snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<Part, 'id'>) })).filter((pt) => all || !pt.hidden)),
         (err) => console.error('[catalog] pièces', err),
       ),
-    [],
+    [all],
   )
   return parts
 }

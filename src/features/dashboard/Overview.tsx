@@ -2,7 +2,7 @@
 // pièces et modèles les plus demandés, ce qui bloque.
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router'
-import { PART_LABELS } from '../../lib/parts'
+import { partLabel } from '../../lib/parts'
 import { PartIcon } from '../../components/PartIcon'
 import { Bars, Ranking } from './charts'
 import { Loading, PageHead, useDash } from './Dashboard'
@@ -134,7 +134,7 @@ export function Overview() {
                   <PartIcon part={x.req.partId} size={26} />
                   <span>
                     <b>
-                      {PART_LABELS[x.req.partId] ?? x.req.partId} {x.req.modelName}
+                      {partLabel(x.req.partId)} {x.req.modelName}
                     </b>
                     <small>
                       {x.req.repairerName} · {x.course?.sellerName ?? '—'}
@@ -174,9 +174,7 @@ export function Overview() {
       <section className="db-grid-3">
         <div className="db-card">
           <h2>Pièces demandées · 30 j</h2>
-          <Ranking
-            rows={parts.slice(0, 6).map(([k, v]) => ({ label: PART_LABELS[k] ?? k, value: v, icon: <PartIcon part={k} size={20} /> }))}
-          />
+          <Ranking rows={parts.slice(0, 6).map(([k, v]) => ({ label: partLabel(k), value: v, icon: <PartIcon part={k} size={20} /> }))} />
         </div>
         <div className="db-card">
           <h2>Modèles · 30 j</h2>

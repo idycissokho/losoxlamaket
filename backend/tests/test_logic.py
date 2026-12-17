@@ -234,3 +234,21 @@ def test_pin_hash_and_verify():
     assert not verify_pin("0428", stored)
     assert not verify_pin("0427", {})
     assert hash_pin("0427")["salt"] != stored["salt"]  # sel différent à chaque fois
+
+
+def test_part_names_from_catalog():
+    from app.logic import messages
+
+    try:
+        messages.use_part_names(lambda: {"lens": "Lentille caméra", "screen": "Écran OLED"})
+        assert messages.part("lens") == "Lentille caméra"
+        assert messages.part("screen") == "Écran OLED"
+        assert messages.part("battery") == "Batterie"
+
+        def broken() -> dict[str, str]:
+            raise RuntimeError("hors ligne")
+
+        messages.use_part_names(broken)
+        assert messages.part("screen") == "Écran"
+    finally:
+        messages._part_names = None
