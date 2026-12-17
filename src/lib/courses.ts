@@ -11,6 +11,8 @@ import { useHidden } from './hidden'
 export type CourseStatus = 'a_choisir' | 'ouverte' | 'sans_coursier' | 'prise' | 'piece_recuperee' | 'livree' | 'cloturee'
 export type CourseMode = 'courier' | 'seller' | null
 
+import type { Audience } from './requests'
+
 export interface Course {
   id: string
   requestId: string
@@ -23,6 +25,10 @@ export interface Course {
   pickupPlace: string
   dropoffPlace: string
   partId: string
+  /** « Autre pièce » : nom tapé par le réparateur. */
+  partName?: string | null
+  /** « repairers » : pièce vendue par un réparateur (demande aux réparateurs). */
+  audience?: Audience
   modelName: string
   status: CourseStatus
   /** Qui livre : un coursier, ou le boutiquier lui-même. */
@@ -59,6 +65,7 @@ export interface OpenCourse {
   dropoffPlace?: string
   modelName?: string
   partId: string
+  partName?: string | null
   fee: number
   amountToCollect: number
   createdAt: Timestamp | null

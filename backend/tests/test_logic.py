@@ -334,3 +334,15 @@ def test_direct_actions_on_notifications():
     assert [a["action"] for a in m["actions"]] == ["nostock", "open"] and m["requestId"] == "r1"
     m = build_message("offer", {"requestId": "r1", "offerId": "s1", "price": 8200, "sellerName": "Fall", "place": "52", "delivery": "courier"})
     assert [a["action"] for a in m["actions"]] == ["accept", "open"] and m["offerId"] == "s1"
+
+
+def test_repairer_to_repairer_messages():
+    base = {"requestId": "r1", "partId": "other", "partName": "Sensor Face ID", "modelName": "iPhone 16", "repairerName": "Idy", "place": "14"}
+    m = build_message("newRequest", {**base, "audience": "repairers"})
+    assert m["title"] == "🔧 Un réparateur cherche : Sensor Face ID · iPhone 16"
+    assert build_message("newRequest", base)["title"].startswith("🔔 Nouvelle demande : Sensor Face ID")
+    o = build_message("offer", {**base, "price": 15000, "sellerName": "Moussa", "delivery": "seller", "fromRepairer": True})
+    assert "🔧 Moussa · Place 14" in o["body"] and "Le réparateur apporte" in o["body"]
+    n = build_message("noStock", {**base, "sellerName": None, "fromRepairer": True})
+    assert "un réparateur" in n["title"] and "autres réparateurs" in n["body"]
+    assert build_message("newRequest", {**base, "partName": None})["title"].startswith("🔔 Nouvelle demande : Pièce · iPhone 16")

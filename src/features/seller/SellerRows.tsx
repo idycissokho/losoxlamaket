@@ -54,7 +54,7 @@ export function SellerRequestRow({
       <span className="tx-main">
         <b className="tx-title">{r.modelName}</b>
         <span className="tx-sub">
-          {partLabel(r.partId)} · 🔧 {r.repairerPlace}
+          {partLabel(r.partId, r.partName)} · 🔧 {r.repairerPlace}
         </span>
         <span className="tx-time">{fmtTime(r.createdAt, false)}</span>
       </span>
@@ -89,7 +89,7 @@ function NewRequestCard({ request: r, fresh, menu }: { request: PartRequest; fre
     <Link
       to={`/vente/${r.id}`}
       className={`card new-req${fresh ? ' alarm-pulse' : ''}`}
-      aria-label={`Nouvelle demande : ${r.modelName}, ${partLabel(r.partId)}`}
+      aria-label={`Nouvelle demande : ${r.modelName}, ${partLabel(r.partId, r.partName)}`}
     >
       <span className="nr-head">
         <span className="nr-tag">
@@ -110,7 +110,7 @@ function NewRequestCard({ request: r, fresh, menu }: { request: PartRequest; fre
         <span className="nr-what">
           <b>{r.modelName}</b>
           <span className="nr-part-name">
-            {partLabel(r.partId)}
+            {partLabel(r.partId, r.partName)}
             {r.quality && <em className="nr-quality">{QUALITY_LABEL[r.quality] ?? r.quality}</em>}
           </span>
           <span className="nr-from">

@@ -19,6 +19,12 @@ import { db } from './firebase'
 import type { Quality } from './offers'
 import type { Recording } from './recorder'
 
+/** À qui part la demande : les boutiquiers (défaut) ou les autres réparateurs (décision du porteur, déc. 2026). */
+export type Audience = 'sellers' | 'repairers'
+
+/** Pièce hors catalogue : le réparateur tape son nom (`partName`). */
+export const OTHER_PART = 'other'
+
 /** Qualité voulue par le réparateur : « any » = les deux conviennent (choix par défaut). */
 export type WantedQuality = Quality | 'any'
 
@@ -43,6 +49,8 @@ export interface PartRequest {
   modelId: string | null
   modelName: string
   partId: string
+  partName?: string | null
+  audience?: Audience
   quality?: WantedQuality
   photoUrl: string | null
   voiceNoteUrl: string | null
@@ -69,6 +77,8 @@ export interface NewRequest {
   modelId: string | null
   modelName: string
   partId: string
+  partName: string | null
+  audience: Audience
   quality: WantedQuality
   photo: Blob | null
   voice: Recording | null
@@ -89,6 +99,8 @@ export async function createRequest(r: NewRequest): Promise<string> {
     modelId: r.modelId,
     modelName: r.modelName,
     partId: r.partId,
+    partName: r.partId === OTHER_PART ? (r.partName ?? '').trim().slice(0, 40) : null,
+    audience: r.audience,
     quality: r.quality,
     photoUrl,
     voiceNoteUrl,

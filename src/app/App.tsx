@@ -99,7 +99,8 @@ function AppRoutes() {
       <Route
         path="/vente/:id"
         element={
-          <RoleOnly role="seller">
+          // Le réparateur aussi : il vend une pièce à un collègue (décision du porteur, déc. 2026).
+          <RoleOnly role={['seller', 'repairer']}>
             <SellerDeal />
           </RoleOnly>
         }
@@ -198,10 +199,10 @@ function Member({ children }: { children: ReactNode }) {
   return user && profile ? children : <Navigate to="/" replace />
 }
 
-function RoleOnly({ role, children }: { role: Role; children: ReactNode }) {
+function RoleOnly({ role, children }: { role: Role | Role[]; children: ReactNode }) {
   const { loading, profile } = useSession()
   if (loading) return <Loading />
-  if (profile?.role === role) return children
+  if (profile && (Array.isArray(role) ? role.includes(profile.role) : profile.role === role)) return children
   // Pages admin (voix, catalogue…) : sans être admin, on passe par la connexion e-mail + mot de passe.
   return <Navigate to={role === 'admin' ? '/admin' : '/'} replace />
 }

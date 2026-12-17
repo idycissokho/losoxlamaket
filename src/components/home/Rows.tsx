@@ -60,7 +60,7 @@ export function CourseRow({ course: c, role, to }: { course: Course; role: Role;
       <span className="tx-main">
         <b className="tx-title">{c.modelName}</b>
         <span className="tx-sub">
-          {partLabel(c.partId)} · 🏪 {c.pickupPlace} → 🔧 {c.dropoffPlace}
+          {partLabel(c.partId, c.partName)} · {c.audience === 'repairers' ? '🔧' : '🏪'} {c.pickupPlace} → 🔧 {c.dropoffPlace}
         </span>
         <span className="tx-time">{fmtTime(c.createdAt, false)}</span>
       </span>
@@ -135,7 +135,7 @@ export function RequestRow({
       </span>
       <span className="tx-main">
         <b className="tx-title">{r.modelName}</b>
-        <span className="tx-sub">{partLabel(r.partId)}</span>
+        <span className="tx-sub">{partLabel(r.partId, r.partName)}</span>
         <span className="tx-time">{fmtTime(r.createdAt, false)}</span>
       </span>
       <span className="tx-side">

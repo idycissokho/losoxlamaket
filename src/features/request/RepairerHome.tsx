@@ -1,5 +1,6 @@
 // Accueil réparateur, comme Orange Money : carte du jour (payé aujourd'hui, carré Photo), services
 // (Commander en or → arène des marques, Rechercher, Historique), demandes en cours avec leur étape, Récent.
+import { useCallback, useState } from 'react'
 import { motion } from 'motion/react'
 import { useSession } from '../../app/session'
 import { p } from '../../lib/phrases'
@@ -7,7 +8,11 @@ import { isToday } from '../../lib/courses'
 import { ACTIVE, useExpireWatch, useMyRequests } from '../../lib/requests'
 import { Header } from '../../components/Header'
 import { NotifyButton } from '../../components/NotifyButton'
-import { IconCheck, IconHistory, IconHourglass, IconPhone, IconSearch } from '../../components/icons'
+import { IconCheck, IconHistory, IconHourglass, IconPhone, IconRepairer, IconSearch } from '../../components/icons'
+import { useRepairerInbox, useSellerAccepted } from '../../lib/offers'
+import { InboxList, useAcceptedAlerts, useNewRequestAlerts } from '../seller/inboxAlerts'
+import type { Answer } from '../seller/SellerRows'
+import '../seller/seller.css'
 import { listItem } from '../../motion/variants'
 import { DayCard } from '../../components/home/DayCard'
 import { Section } from '../../components/home/Section'
@@ -15,8 +20,19 @@ import { RequestRow } from '../../components/home/Rows'
 import { Services } from '../../components/home/Services'
 
 export function RepairerHome() {
-  const { user } = useSession()
+  const { user, profile } = useSession()
   const { requests } = useMyRequests(user?.uid)
+  // Demandes de ses collègues (décision du porteur, déc. 2026) : même alarme et même carte que le boutiquier.
+  const offline = profile?.online === false
+  const peers = useRepairerInbox(user?.uid)
+  const [answers, setAnswers] = useState<Record<string, Answer>>({})
+  const onAnswer = useCallback((id: string, a: Answer) => setAnswers((s) => (s[id] === a ? s : { ...s, [id]: a })), [])
+  const rank = (id: string) => (answers[id] === 'priced' ? 1 : 0)
+  const inbox = offline ? [] : peers.requests.filter((r) => answers[r.id] !== 'no').sort((a, b) => rank(a.id) - rank(b.id))
+  const fresh = useNewRequestAlerts(peers.requests, peers.ready, peers.isNew, offline)
+  // Pièces qu'il vend et que le collègue a acceptées : la page de la vente s'ouvre (comme chez le boutiquier).
+  const { list: selling, ready: sellingReady } = useSellerAccepted(user?.uid)
+  useAcceptedAlerts(selling, sellingReady)
   const active = requests.filter((r) => ACTIVE.includes(r.status))
   useExpireWatch(active)
   const recent = requests.filter((r) => !ACTIVE.includes(r.status)).slice(0, 3)
@@ -47,6 +63,31 @@ export function RepairerHome() {
             { label: 'Historique', to: '/historique', icon: <IconHistory size={26} />, tone: 'ok' },
           ]}
         />
+
+        {inbox.length > 0 && (
+          <Section
+            id="collegues"
+            icon={<IconRepairer size={26} />}
+            title="Un réparateur cherche"
+            count={inbox.filter((r) => rank(r.id) === 0).length}
+            tone="move"
+            voice={[p('nouvelle')]}
+          >
+            <InboxList requests={inbox} fresh={fresh} onAnswer={onAnswer} />
+          </Section>
+        )}
+
+        {selling.length > 0 && (
+          <Section icon={<IconCheck size={26} />} title="Mes ventes" count={selling.length} tone="ok" voice={[p('prepare')]}>
+            <ul className="tx-list">
+              {selling.map((r) => (
+                <li key={r.id}>
+                  <RequestRow request={r} to={`/vente/${r.id}`} noAmount />
+                </li>
+              ))}
+            </ul>
+          </Section>
+        )}
 
         {active.length > 0 && (
           <Section icon={<IconHourglass size={26} />} title="En cours" count={active.length} tone="move" voice={[p('en_cours')]}>

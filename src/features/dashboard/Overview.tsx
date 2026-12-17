@@ -134,7 +134,7 @@ export function Overview() {
                   <PartIcon part={x.req.partId} size={26} />
                   <span>
                     <b>
-                      {partLabel(x.req.partId)} {x.req.modelName}
+                      {partLabel(x.req.partId, x.req.partName)} {x.req.modelName}
                     </b>
                     <small>
                       {x.req.repairerName} · {x.course?.sellerName ?? '—'}

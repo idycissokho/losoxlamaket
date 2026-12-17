@@ -4,14 +4,18 @@ import { motion } from 'motion/react'
 import { useOnlineCount } from '../lib/presence'
 import { p } from '../lib/phrases'
 import { AudioHint } from './AudioHint'
-import { IconCourier, IconSeller } from './icons'
+import { IconCourier, IconRepairer, IconSeller } from './icons'
 
-export function OnlineCount({ role, brandId }: { role: 'seller' | 'courier'; brandId?: string | null }) {
+const ICON = { seller: IconSeller, courier: IconCourier, repairer: IconRepairer }
+const LABEL = { seller: 'Boutiquiers en ligne', courier: 'Coursiers en ligne', repairer: 'Réparateurs en ligne' }
+const NONE = { seller: 'aucun_boutiquier', courier: 'aucun_coursier', repairer: 'aucun_reparateur' } as const
+
+export function OnlineCount({ role, brandId }: { role: 'seller' | 'courier' | 'repairer'; brandId?: string | null }) {
   const n = useOnlineCount(role, brandId)
   if (n === null) return null
   const none = n === 0
-  const Icon = role === 'seller' ? IconSeller : IconCourier
-  const label = role === 'seller' ? 'Boutiquiers en ligne' : 'Coursiers en ligne'
+  const Icon = ICON[role]
+  const label = LABEL[role]
   return (
     <div className={`online-count${none ? ' is-none' : ''}`} role="status" aria-label={`${label} : ${n}`}>
       <Icon size={30} />
@@ -30,7 +34,7 @@ export function OnlineCount({ role, brandId }: { role: 'seller' | 'courier'; bra
           ✕
         </span>
       )}
-      {none && <AudioHint segments={[role === 'seller' ? p('aucun_boutiquier') : p('aucun_coursier')]} />}
+      {none && <AudioHint segments={[p(NONE[role])]} />}
     </div>
   )
 }

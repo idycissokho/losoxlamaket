@@ -56,7 +56,7 @@ export function Transactions() {
         x.req.repairerName,
         x.req.repairerPlace,
         x.req.modelName,
-        partLabel(x.req.partId),
+        partLabel(x.req.partId, x.req.partName),
         c?.sellerName,
         c?.pickupPlace,
         c?.courierName,
@@ -96,7 +96,7 @@ export function Transactions() {
           dateTime(x.at),
           x.req.repairerName,
           x.req.repairerPlace,
-          partLabel(x.req.partId),
+          partLabel(x.req.partId, x.req.partName),
           x.req.modelName,
           c?.sellerName,
           c?.pickupPlace,
@@ -174,8 +174,11 @@ export function Transactions() {
                       <span className="db-part">
                         <PartIcon part={x.req.partId} size={22} />
                         <span>
-                          <b>{partLabel(x.req.partId)}</b>
-                          <small>{x.req.modelName}</small>
+                          <b>{partLabel(x.req.partId, x.req.partName)}</b>
+                          <small>
+                            {x.req.modelName}
+                            {x.req.audience === 'repairers' && <span className="db-peer"> · 🔧 → 🔧 entre réparateurs</span>}
+                          </small>
                         </span>
                       </span>
                     </td>
@@ -269,9 +272,12 @@ function TxDrawer({ tx, onClose }: { tx: Tx; onClose: () => void }) {
           <PartIcon part={req.partId} size={28} />
           <span>
             <b>
-              {partLabel(req.partId)} · {req.modelName}
+              {partLabel(req.partId, req.partName)} · {req.modelName}
             </b>
-            <small>n° {tx.id.slice(0, 8)}</small>
+            <small>
+              n° {tx.id.slice(0, 8)}
+              {req.audience === 'repairers' && ' · 🔧 → 🔧 entre réparateurs'}
+            </small>
           </span>
         </span>
       }

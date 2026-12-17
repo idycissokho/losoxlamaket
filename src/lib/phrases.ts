@@ -125,6 +125,9 @@ export const PHRASES = {
   en_ligne: { wo: 'Yaa ngi ci ligne', fr: 'En ligne', validated: false },
   pas_en_ligne: { wo: 'Génn nga ci ligne', fr: 'Hors ligne', validated: false },
   aucun_boutiquier: { wo: 'Amul boutiquier bu ci ligne', fr: 'Aucun boutiquier en ligne', validated: false },
+  aucun_reparateur: { wo: 'Amul réparateur bu ci ligne', fr: 'Aucun réparateur en ligne', validated: false },
+  demander_a: { wo: 'Kan nga koy laaj ?', fr: 'Demander à qui ?', validated: false },
+  nom_piece: { wo: 'Bindal turu pees bi', fr: 'Écrivez le nom de la pièce', validated: false },
   aucun_coursier: { wo: 'Amul coursier bu ci ligne, yaa koy yóbbu', fr: 'Aucun coursier actif, livrez vous-même', validated: false },
   // Brouillons à faire valider par un locuteur du marché (§6 bis).
   abandonner: { wo: 'Bàyyi ko, keneen jël ko', fr: 'Laisser la course à un autre', validated: false },

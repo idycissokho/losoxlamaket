@@ -963,3 +963,100 @@
 .receipt.is-unavailable .offer-pill {
   flex: none;
 }
+
+/* « Demander à » : boutiquiers (défaut) OU réparateurs, avec combien sont en ligne (0 en rouge). */
+.audience-pick {
+  display: flex;
+  gap: 10px;
+  align-items: stretch;
+}
+.audience-tile {
+  position: relative;
+  flex: 1;
+  min-height: 84px;
+  border-radius: var(--radius);
+  border: 3px solid var(--gold-light);
+  background: var(--white);
+  color: var(--ink);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  font-weight: 800;
+}
+.audience-tile.is-sellers svg {
+  color: var(--ok);
+}
+.audience-tile.is-repairers svg {
+  color: var(--move);
+}
+.audience-tile.is-selected {
+  border-color: var(--gold);
+  background: var(--gold-soft);
+}
+.audience-check {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--gold);
+  color: var(--on-gold);
+  display: grid;
+  place-items: center;
+}
+.audience-check svg {
+  color: var(--on-gold) !important;
+}
+.audience-label {
+  font-size: 14px;
+}
+.audience-n {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+  color: var(--gold-deep);
+  font-variant-numeric: tabular-nums;
+}
+.audience-n.is-none {
+  color: var(--no);
+}
+
+/* « Autre pièce » : son nom, tapé une fois. */
+.part-name-field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 52px;
+  padding: 0 10px;
+  border-radius: var(--radius);
+  border: 3px solid var(--gold-light);
+  background: var(--white);
+  color: var(--gold-accent);
+}
+.part-name-field.is-missing {
+  border-color: var(--gold);
+}
+.part-name-field input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  font: inherit;
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.part-cell-other .part-cell-photo {
+  color: var(--gold-accent);
+}
+.audience-n .online-dot.is-live {
+  background: var(--ok);
+}
+.audience-n.is-none .online-dot {
+  background: var(--no);
+}

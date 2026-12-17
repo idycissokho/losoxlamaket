@@ -23,6 +23,7 @@ import {
   IconHourglass,
   IconMobilePay,
   IconPlace,
+  IconRepairer,
   IconSeller,
   IconPlay,
 } from '../../components/icons'
@@ -144,7 +145,7 @@ export function RequestDetail() {
           </span>
           <div className="request-info">
             <b className="detail-model">{request.modelName}</b>
-            <span className="label">{partLabel(request.partId)}</span>
+            <span className="label">{partLabel(request.partId, request.partName)}</span>
           </div>
           <StatusPill status={request.status} large />
         </div>
@@ -198,6 +199,9 @@ export function RequestDetail() {
 }
 
 function OffersSection({ request, offers }: { request: PartRequest; offers: Offer[] }) {
+  // Demande aux réparateurs : l'offre vient d'un collègue (icône réparateur), pas d'une boutique.
+  const peer = request.audience === 'repairers'
+  const Vendor = peer ? IconRepairer : IconSeller
   const [accepting, setAccepting] = useState<string | null>(null)
   const [payFor, setPayFor] = useState<Offer | null>(null)
   const fee = useCourseFee()
@@ -239,7 +243,7 @@ function OffersSection({ request, offers }: { request: PartRequest; offers: Offe
         </div>
         {unavailable.length > 0 && <span className="no-count">✕ {unavailable.length}</span>}
         <AudioHint segments={[p('envoyee')]} auto={false} />
-        <OnlineCount role="seller" brandId={request.brandId} />
+        <OnlineCount role={peer ? 'repairer' : 'seller'} brandId={request.brandId} />
       </div>
     )
   }
@@ -260,7 +264,7 @@ function OffersSection({ request, offers }: { request: PartRequest; offers: Offe
   return (
     <section className="offers" aria-label="Offres">
       <div className="section-head">
-        <IconSeller size={26} className="gold-text" />
+        <Vendor size={26} className="gold-text" />
         <h2>Offres</h2>
         <AudioHint segments={[p('choisir_offre')]} auto={false} />
       </div>
@@ -273,7 +277,7 @@ function OffersSection({ request, offers }: { request: PartRequest; offers: Offe
               <div className={`card offer-card receipt${i === 0 ? ' is-best' : ''}`}>
                 <div className="rc-head">
                   <span className="rc-avatar" aria-hidden="true">
-                    <IconSeller size={28} />
+                    <Vendor size={28} />
                   </span>
                   <span className="rc-who">
                     <b className="rc-name">{o.sellerName}</b>
@@ -293,7 +297,7 @@ function OffersSection({ request, offers }: { request: PartRequest; offers: Offe
                       <span className="rc-ico">
                         <PartIcon part={request.partId} size={22} />
                       </span>
-                      {partLabel(request.partId)}
+                      {partLabel(request.partId, request.partName)}
                       <span className={`rc-quality ${o.quality === 'original' ? 'is-original' : ''}`}>
                         {o.quality === 'original' ? '★ Original' : '☆ Copie'}
                       </span>
@@ -304,7 +308,7 @@ function OffersSection({ request, offers }: { request: PartRequest; offers: Offe
                     <div className="rc-line">
                       <dt>
                         <span className="rc-ico is-ok">
-                          <IconSeller size={22} />
+                          <Vendor size={22} />
                         </span>
                         Il apporte
                       </dt>
@@ -395,7 +399,7 @@ function OffersSection({ request, offers }: { request: PartRequest; offers: Offe
               <div className="card offer-card receipt is-unavailable">
                 <div className="rc-head">
                   <span className="rc-avatar" aria-hidden="true">
-                    <IconSeller size={28} />
+                    <Vendor size={28} />
                   </span>
                   <span className="rc-who">
                     <b className="rc-name">{o.sellerName}</b>

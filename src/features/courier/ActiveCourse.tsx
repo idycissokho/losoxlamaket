@@ -68,7 +68,7 @@ export function ActiveCourse({ course, onDelivered }: { course: Course; onDelive
       <div className="card course-part">
         <PartIcon part={course.partId} size={36} />
         <span>
-          <b>{course.modelName}</b> · {partLabel(course.partId)}
+          <b>{course.modelName}</b> · {partLabel(course.partId, course.partName)}
         </span>
       </div>
 

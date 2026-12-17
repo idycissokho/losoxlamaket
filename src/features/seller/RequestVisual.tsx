@@ -44,7 +44,7 @@ export function RequestVisual({ request: r, partPhoto }: { request: PartRequest;
       <div className="rv-info">
         <div className="rv-names">
           <b className="rv-model-name">{r.modelName}</b>
-          <span className="rv-part-name">{partLabel(r.partId)}</span>
+          <span className="rv-part-name">{partLabel(r.partId, r.partName)}</span>
           {q && (
             <span className={`rv-quality is-${r.quality}`}>
               <span aria-hidden="true">{q.icon}</span> {q.label}

@@ -121,7 +121,10 @@ export function useSellerInbox(brands: string[] | undefined): { requests: PartRe
       listenWithRetry(
         query(collection(db, 'requests'), where('brandId', '==', brandId), where('status', 'in', OPEN)),
         (snap) => {
-          const list = snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<PartRequest, 'id'>) }))
+          // Les demandes adressées aux réparateurs ne sont pas pour les boutiquiers.
+          const list = snap.docs
+            .map((d) => ({ id: d.id, ...(d.data() as Omit<PartRequest, 'id'>) }))
+            .filter((r) => r.audience !== 'repairers')
           const b = baseline.current
           if (!b.brands.has(brandId)) {
             b.brands.add(brandId)
@@ -149,6 +152,41 @@ export function useSellerInbox(brands: string[] | undefined): { requests: PartRe
   const hidden = useHidden(auth.currentUser?.uid)
   const recent = requests.filter((r) => !hidden.has(r.id) && (!r.createdAt || now - r.createdAt.toMillis() < REQUEST_TTL_MIN * 60_000))
   return { requests: recent, ready: Object.keys(lists).length > 0, isNew }
+}
+
+/**
+ * Réparateur : les demandes que ses collègues adressent aux réparateurs (décision du porteur, déc. 2026),
+ * toutes marques, sauf les siennes. Mêmes règles que les boutiquiers : 3 min sur l'accueil, « Supprimer ».
+ */
+export function useRepairerInbox(uid: string | undefined): { requests: PartRequest[]; ready: boolean; isNew: (id: string) => boolean } {
+  const [state, setState] = useState<{ uid?: string; list: PartRequest[] }>({ list: [] })
+  const baseline = useRef<{ uid?: string; ids: Set<string> }>({ ids: new Set() })
+  useEffect(() => {
+    if (!uid) return
+    return listenWithRetry(
+      query(collection(db, 'requests'), where('audience', '==', 'repairers'), where('status', 'in', OPEN)),
+      (snap) => {
+        const list = snap.docs
+          .map((d) => ({ id: d.id, ...(d.data() as Omit<PartRequest, 'id'>) }))
+          .filter((r) => r.repairerUid !== uid)
+          .sort((a, b) => (b.createdAt?.toMillis() ?? Number.MAX_SAFE_INTEGER) - (a.createdAt?.toMillis() ?? Number.MAX_SAFE_INTEGER))
+        if (baseline.current.uid !== uid) baseline.current = { uid, ids: new Set(list.map((r) => r.id)) }
+        setState({ uid, list })
+      },
+      '[repairer] demandes des collègues',
+    )
+  }, [uid])
+  const isNew = useCallback((id: string) => !baseline.current.ids.has(id), [])
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 5_000)
+    return () => clearInterval(t)
+  }, [])
+  const hidden = useHidden(uid)
+  const ready = state.uid === uid && !!uid
+  const list = ready ? state.list : []
+  const recent = list.filter((r) => !hidden.has(r.id) && (!r.createdAt || now - r.createdAt.toMillis() < REQUEST_TTL_MIN * 60_000))
+  return { requests: recent, ready, isNew }
 }
 
 /** Mes offres acceptées : pièces à préparer pour le coursier. */

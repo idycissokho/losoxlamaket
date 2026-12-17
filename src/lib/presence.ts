@@ -1,7 +1,7 @@
 // « En ligne / Hors ligne » : présence choisie par l'utilisateur + état du réseau du téléphone.
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { collection, doc, query, serverTimestamp, updateDoc, where } from 'firebase/firestore'
-import { db } from './firebase'
+import { auth, db } from './firebase'
 import { listenWithRetry } from './listen'
 import type { UserProfile } from './types'
 
@@ -23,9 +23,10 @@ export function useNetwork(): boolean {
   )
 }
 
-/** Qui peut se mettre hors ligne : le boutiquier (alertes) et le coursier validé (= « Disponible »). */
+/** Qui peut se mettre hors ligne : le boutiquier et le réparateur (alertes) et le coursier validé (= « Disponible »). */
 export function canToggle(profile: UserProfile): boolean {
-  return profile.role === 'seller' || (profile.role === 'courier' && profile.courier?.status === 'active')
+  // Réparateur : « Hors ligne » = plus de demandes de ses collègues (décision du porteur, déc. 2026).
+  return profile.role === 'seller' || profile.role === 'repairer' || (profile.role === 'courier' && profile.courier?.status === 'active')
 }
 
 /** Présence choisie (sans le réseau). Coursier : « Disponible ». Autres : en ligne sauf `online: false`. */
@@ -77,8 +78,8 @@ type Presence = Pick<UserProfile, 'online' | 'lastSeen' | 'courier'>
  * En temps réel : combien de boutiquiers en ligne pour une marque (« other » : tous),
  * ou de coursiers validés, « Disponible » et l'appli ouverte. null tant que ce n'est pas chargé.
  */
-export function useOnlineCount(role: 'seller' | 'courier', brandId?: string | null): number | null {
-  const key = role === 'courier' ? 'courier' : brandId ? `seller:${brandId}` : ''
+export function useOnlineCount(role: 'seller' | 'courier' | 'repairer', brandId?: string | null): number | null {
+  const key = role === 'courier' ? 'courier' : role === 'repairer' ? 'repairer' : brandId ? `seller:${brandId}` : ''
   const [state, setState] = useState<{ key: string; people: Presence[] } | null>(null)
   const [now, setNow] = useState(() => Date.now())
   useEffect(() => {
@@ -87,10 +88,18 @@ export function useOnlineCount(role: 'seller' | 'courier', brandId?: string | nu
     const q =
       key === 'courier'
         ? query(users, where('role', '==', 'courier'), where('courier.available', '==', true))
-        : key === 'seller:other'
-          ? query(users, where('role', '==', 'seller'))
-          : query(users, where('role', '==', 'seller'), where('brands', 'array-contains', brandId))
-    return listenWithRetry(q, (snap) => setState({ key, people: snap.docs.map((d) => d.data() as Presence) }), `[presence] ${key}`)
+        : key === 'repairer'
+          ? query(users, where('role', '==', 'repairer'))
+          : key === 'seller:other'
+            ? query(users, where('role', '==', 'seller'))
+            : query(users, where('role', '==', 'seller'), where('brands', 'array-contains', brandId))
+    // Les réparateurs : sans soi-même (on ne se demande pas une pièce).
+    const me = auth.currentUser?.uid
+    return listenWithRetry(
+      q,
+      (snap) => setState({ key, people: snap.docs.filter((d) => d.id !== me).map((d) => d.data() as Presence) }),
+      `[presence] ${key}`,
+    )
   }, [key, brandId])
   // Le compte baisse tout seul quand quelqu'un ferme l'appli : on recompte toutes les 30 s.
   useEffect(() => {
@@ -98,5 +107,5 @@ export function useOnlineCount(role: 'seller' | 'courier', brandId?: string | nu
     return () => clearInterval(t)
   }, [])
   if (!state || state.key !== key) return null
-  return state.people.filter((u) => isPresent(u, now) && (role === 'seller' || u.courier?.status === 'active')).length
+  return state.people.filter((u) => isPresent(u, now) && (role !== 'courier' || u.courier?.status === 'active')).length
 }

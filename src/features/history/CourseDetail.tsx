@@ -44,7 +44,7 @@ export function CourseDetail() {
           <div className="history-info">
             <b className="detail-model">{c.modelName}</b>
             <span className="label">
-              {partLabel(c.partId)}
+              {partLabel(c.partId, c.partName)}
               {c.quality && ` · ${c.quality === 'original' ? '★ Original' : '☆ Copie'}`}
             </span>
             <span className="history-date">{fmtTime(c.createdAt)}</span>
