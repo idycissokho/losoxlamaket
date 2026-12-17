@@ -62,25 +62,37 @@ function CourseHistory({ role }: { role: Role }) {
       total={(items: Course[]) =>
         items.filter((c) => c.status === 'livree' || c.status === 'cloturee').reduce((s, c) => s + courseAmount(c, role).value, 0)
       }
-      sign="+"
       row={(c: Course) => <CourseRow course={c} role={role} />}
     />
   )
 }
 
+/** Réparateur : ses achats (−) et, s'il vend à ses collègues, ses ventes (+), mêlés par jour. */
+type RepairerItem = { id: string; at: PartRequest['createdAt']; buy?: PartRequest; sell?: Course }
+const finished = (s: string) => s === 'livree' || s === 'cloturee'
+
 function RepairerHistory() {
   const { user } = useSession()
   const { requests, loading } = useMyRequests(user?.uid)
-  if (loading) return <Loading />
-  if (!requests.length) return <Empty />
+  const { value: sales, ready } = useMyCourses('sellerUid', user?.uid)
+  if (loading || !ready) return <Loading />
+  const items: RepairerItem[] = [
+    ...requests.map((r) => ({ id: `r-${r.id}`, at: r.createdAt, buy: r })),
+    ...sales.map((c) => ({ id: `c-${c.id}`, at: c.createdAt, sell: c })),
+  ].sort((a, b) => (b.at?.toMillis() ?? Number.MAX_SAFE_INTEGER) - (a.at?.toMillis() ?? Number.MAX_SAFE_INTEGER))
+  if (!items.length) return <Empty />
   return (
     <Days
-      groups={groupByDay(requests, (r) => r.createdAt)}
-      total={(items: PartRequest[]) =>
-        items.filter((r) => r.status === 'livree' || r.status === 'cloturee').reduce((s, r) => s + (r.amountToCollect ?? 0), 0)
+      groups={groupByDay(items, (x) => x.at)}
+      // Net du jour : ventes − achats (signe affiché selon le résultat).
+      total={(list: RepairerItem[]) =>
+        list.reduce((s, x) => {
+          if (x.sell && finished(x.sell.status)) return s + x.sell.piecePrice
+          if (x.buy && finished(x.buy.status)) return s - (x.buy.amountToCollect ?? 0)
+          return s
+        }, 0)
       }
-      sign="−"
-      row={(r: PartRequest) => <RequestRow request={r} />}
+      row={(x: RepairerItem) => (x.sell ? <CourseRow course={x.sell} role="seller" /> : <RequestRow request={x.buy!} />)}
     />
   )
 }
@@ -88,26 +100,27 @@ function RepairerHistory() {
 function Days<T extends { id: string }>({
   groups,
   total,
-  sign,
   row,
 }: {
   groups: { key: string; label: string; phrase: 'aujourdhui' | 'hier' | null; items: T[] }[]
   total: (items: T[]) => number
-  sign: '+' | '−'
   row: (x: T) => React.ReactNode
 }) {
   return (
     <motion.div className="history-days" variants={cascade} initial="initial" animate="animate">
       {groups.map((g) => {
-        const t = total(g.items)
+        const net = total(g.items)
+        // Total signé : négatif = dépensé (réparateur qui achète), positif = gagné.
+        const t = Math.abs(net)
+        const shown: '+' | '−' = net < 0 ? '−' : '+'
         return (
           <motion.section key={g.key} className="history-day" variants={listItem}>
             <div className="history-day-head">
               <h2>{g.label}</h2>
               {g.phrase && <AudioHint segments={[p(g.phrase)]} auto={false} />}
               {t > 0 && (
-                <b className={`history-day-total ${sign === '+' ? 'is-in' : 'is-out'}`}>
-                  {sign}
+                <b className={`history-day-total ${shown === '+' ? 'is-in' : 'is-out'}`}>
+                  {shown}
                   {t.toLocaleString('fr-FR')} F
                 </b>
               )}

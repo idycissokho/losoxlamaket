@@ -1,7 +1,7 @@
 // Détail d'une demande : statut en direct, offres reçues, choix d'une offre, code de livraison.
 import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
-import { Link, useNavigate, useParams } from 'react-router'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { useSession } from '../../app/session'
 import { announce, type Segment } from '../../lib/audio'
 import { acceptOffer, offerTotal, useDeliveryCode, useOffers, type Offer } from '../../lib/offers'
@@ -23,6 +23,7 @@ import {
   IconHourglass,
   IconMobilePay,
   IconPlace,
+  IconRepairer,
   IconSeller,
   IconPlay,
 } from '../../components/icons'
@@ -144,7 +145,7 @@ export function RequestDetail() {
           </span>
           <div className="request-info">
             <b className="detail-model">{request.modelName}</b>
-            <span className="label">{partLabel(request.partId)}</span>
+            <span className="label">{partLabel(request.partId, request.partName)}</span>
           </div>
           <StatusPill status={request.status} large />
         </div>
@@ -198,12 +199,36 @@ export function RequestDetail() {
 }
 
 function OffersSection({ request, offers }: { request: PartRequest; offers: Offer[] }) {
+  // Demande aux réparateurs : l'offre vient d'un collègue (icône réparateur), pas d'une boutique.
+  const peer = request.audience === 'repairers'
+  const Vendor = peer ? IconRepairer : IconSeller
   const [accepting, setAccepting] = useState<string | null>(null)
   const [payFor, setPayFor] = useState<Offer | null>(null)
   const fee = useCourseFee()
   const open = request.status === 'offres_recues' || request.status === 'envoyee'
   const available = offers.filter((o) => o.available).sort((a, b) => offerTotal(a, fee) - offerTotal(b, fee))
   const unavailable = offers.filter((o) => !o.available)
+
+  // Bouton « Accepter » de la notification (/demandes/…?accepter=<offre>) : paiement à la livraison,
+  // comme « À la livraison » ici. Seulement si l'offre est encore là et la demande encore ouverte.
+  const [params, setParams] = useSearchParams()
+  const wanted = params.get('accepter')
+  const autoDone = useRef(false)
+  useEffect(() => {
+    if (!wanted || autoDone.current || !offers.length) return
+    autoDone.current = true
+    setParams({}, { replace: true })
+    const o = offers.find((x) => x.id === wanted && x.available)
+    if (!o || !open) return
+    setAccepting(o.id)
+    acceptOffer(request.id, o.id)
+      .then(() => void playSound('success'))
+      .catch((e) => {
+        console.info('[request] acceptation (notification)', e)
+        void announce([p('erreur')], { alarm: 'error' })
+        setAccepting(null)
+      })
+  }, [wanted, offers, open, request.id, setParams])
 
   if (request.status === 'envoyee' && !available.length) {
     return (
@@ -218,7 +243,7 @@ function OffersSection({ request, offers }: { request: PartRequest; offers: Offe
         </div>
         {unavailable.length > 0 && <span className="no-count">✕ {unavailable.length}</span>}
         <AudioHint segments={[p('envoyee')]} auto={false} />
-        <OnlineCount role="seller" brandId={request.brandId} />
+        <OnlineCount role={peer ? 'repairer' : 'seller'} brandId={request.brandId} />
       </div>
     )
   }
@@ -239,7 +264,7 @@ function OffersSection({ request, offers }: { request: PartRequest; offers: Offe
   return (
     <section className="offers" aria-label="Offres">
       <div className="section-head">
-        <IconSeller size={26} className="gold-text" />
+        <Vendor size={26} className="gold-text" />
         <h2>Offres</h2>
         <AudioHint segments={[p('choisir_offre')]} auto={false} />
       </div>
@@ -252,7 +277,7 @@ function OffersSection({ request, offers }: { request: PartRequest; offers: Offe
               <div className={`card offer-card receipt${i === 0 ? ' is-best' : ''}`}>
                 <div className="rc-head">
                   <span className="rc-avatar" aria-hidden="true">
-                    <IconSeller size={28} />
+                    <Vendor size={28} />
                   </span>
                   <span className="rc-who">
                     <b className="rc-name">{o.sellerName}</b>
@@ -272,7 +297,7 @@ function OffersSection({ request, offers }: { request: PartRequest; offers: Offe
                       <span className="rc-ico">
                         <PartIcon part={request.partId} size={22} />
                       </span>
-                      {partLabel(request.partId)}
+                      {partLabel(request.partId, request.partName)}
                       <span className={`rc-quality ${o.quality === 'original' ? 'is-original' : ''}`}>
                         {o.quality === 'original' ? '★ Original' : '☆ Copie'}
                       </span>
@@ -283,7 +308,7 @@ function OffersSection({ request, offers }: { request: PartRequest; offers: Offe
                     <div className="rc-line">
                       <dt>
                         <span className="rc-ico is-ok">
-                          <IconSeller size={22} />
+                          <Vendor size={22} />
                         </span>
                         Il apporte
                       </dt>
@@ -374,7 +399,7 @@ function OffersSection({ request, offers }: { request: PartRequest; offers: Offe
               <div className="card offer-card receipt is-unavailable">
                 <div className="rc-head">
                   <span className="rc-avatar" aria-hidden="true">
-                    <IconSeller size={28} />
+                    <Vendor size={28} />
                   </span>
                   <span className="rc-who">
                     <b className="rc-name">{o.sellerName}</b>

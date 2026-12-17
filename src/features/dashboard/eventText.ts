@@ -18,11 +18,11 @@ const ERR_FR: Record<string, string> = {
 }
 
 /** Ce que la demande liée ajoute à la phrase (« Écran iPhone XR »). */
-export type RequestHint = { partId?: string; modelName?: string } | undefined
+export type RequestHint = { partId?: string; partName?: string | null; modelName?: string } | undefined
 
 export function eventText(e: DashEvent, req: RequestHint): { text: string; tone: Tone } {
   const d = (e.detail ?? {}) as Record<string, unknown>
-  const what = req ? [partLabel(req.partId), req.modelName].filter(Boolean).join(' ') : ''
+  const what = req ? [partLabel(req.partId, req.partName), req.modelName].filter(Boolean).join(' ') : ''
   const on = what ? ` · ${what}` : ''
   if (!e.ok) {
     if (e.kind === 'pinLogin' || e.kind === 'testLogin') return { text: `code faux ou bloqué (${String(d.phone ?? '')})`, tone: 'no' }

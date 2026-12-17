@@ -335,7 +335,7 @@ function OpenCourseCard({ course: o, age }: { course: OpenCourse; age: number })
         </span>
         <span className="oc-what">
           {o.modelName && <b>{o.modelName}</b>}
-          <span className="label">{partLabel(o.partId)}</span>
+          <span className="label">{partLabel(o.partId, o.partName)}</span>
         </span>
         <AudioHint segments={voice} auto={false} />
       </div>

@@ -1,6 +1,6 @@
 // Service worker PièceVite : coquille de l'appli + enregistrements wolof en cache
 // pour fonctionner avec une connexion faible (CLAUDE.md §6 bis).
-const VERSION = 'pv-v5'
+const VERSION = 'pv-v6'
 const SHELL = `${VERSION}-shell`
 const AUDIO = `${VERSION}-audio`
 
@@ -83,7 +83,9 @@ self.addEventListener('push', (e) => {
   // Ce qui demande d'agir tout de suite reste à l'écran jusqu'au toucher (le téléphone sonne avec le son
   // des notifications ; le web ne permet pas de choisir un son personnalisé).
   const urgent = ['newRequest', 'course', 'chooseDelivery', 'deliverNow', 'courierUnavailable', 'noCourier', 'offer'].includes(payload.kind)
-  e.waitUntil(
+  // Appli ouverte devant la personne : elle a déjà l'alarme et l'écran à jour, pas de notification en double
+  // (décision du porteur, déc. 2026). La notification de test passe toujours : elle sert à vérifier.
+  const show = () =>
     self.registration.showNotification(payload.title || 'PièceVite', {
       body: payload.body || '',
       icon: '/icons/icon-192.png',
@@ -95,16 +97,38 @@ self.addEventListener('push', (e) => {
       requireInteraction: urgent,
       silent: false,
       vibrate,
-      data: { url: payload.url || '/', courseId: payload.courseId || '' },
-    }),
+      data: {
+        url: payload.url || '/',
+        courseId: payload.courseId || '',
+        requestId: payload.requestId || '',
+        offerId: payload.offerId || '',
+      },
+    })
+  e.waitUntil(
+    payload.kind === 'pushTest'
+      ? show()
+      : self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((wins) => {
+          const inApp = wins.some((w) => w.url.startsWith(self.location.origin) && w.visibilityState === 'visible' && w.focused)
+          return inApp ? undefined : show()
+        }),
   )
 })
 
 self.addEventListener('notificationclick', (e) => {
   e.notification.close()
   const data = e.notification.data || {}
-  // « Prendre » (coursier) : l'appli s'ouvre et prend la course d'elle-même (/?prendre=…).
-  const path = e.action === 'take' && data.courseId ? `/?prendre=${encodeURIComponent(data.courseId)}` : data.url || '/'
+  // Boutons d'action : l'appli s'ouvre et fait l'action d'elle-même.
+  // « Prendre » (coursier) → /?prendre=… ; « Pas en stock » (boutiquier) → /vente/…?pasenstock=1 ;
+  // « Accepter » (réparateur, paiement à la livraison) → /demandes/…?accepter=<offre>.
+  const enc = encodeURIComponent
+  const path =
+    e.action === 'take' && data.courseId
+      ? `/?prendre=${enc(data.courseId)}`
+      : e.action === 'nostock' && data.requestId
+        ? `/vente/${enc(data.requestId)}?pasenstock=1`
+        : e.action === 'accept' && data.requestId && data.offerId
+          ? `/demandes/${enc(data.requestId)}?accepter=${enc(data.offerId)}`
+          : data.url || '/'
   const url = new URL(path, self.location.origin).href
   e.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((wins) => {

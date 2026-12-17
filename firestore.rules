@@ -74,14 +74,19 @@ service cloud.firestore {
     function isRole(r) { return signedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid)) && me().role == r; }
     function validNewRequest(d) {
       return d.keys().hasOnly(['repairerUid', 'repairerName', 'repairerPlace', 'brandId', 'modelId', 'modelName', 'partId',
-                               'quality', 'photoUrl', 'voiceNoteUrl', 'status', 'createdAt', 'updatedAt'])
+                               'partName', 'audience', 'quality', 'photoUrl', 'voiceNoteUrl', 'status', 'createdAt', 'updatedAt'])
+        // À qui : les boutiquiers (défaut) ou les autres réparateurs (décision du porteur, déc. 2026).
+        && d.get('audience', 'sellers') in ['sellers', 'repairers']
         && d.get('quality', 'any') in ['original', 'copie', 'any']
         && d.repairerUid == request.auth.uid
         && d.status == 'envoyee'
         && d.brandId is string && d.brandId.size() <= 40
         && (d.modelId == null || (d.modelId is string && d.modelId.size() <= 80))
         && d.modelName is string && d.modelName.size() <= 60
-        && d.partId is string && exists(/databases/$(database)/documents/parts/$(d.partId))
+        // « Autre pièce » : hors catalogue, le réparateur tape son nom (ex. sensor d'iPhone 16).
+        && d.partId is string
+        && ((d.partId == 'other' && d.get('partName', null) is string && d.partName.size() > 0 && d.partName.size() <= 40)
+            || (d.get('partName', null) == null && exists(/databases/$(database)/documents/parts/$(d.partId))))
         && d.repairerPlace == me().place
         && d.createdAt == request.time && d.updatedAt == request.time;
     }
@@ -92,6 +97,8 @@ service cloud.firestore {
       allow read: if signedIn() && (
         resource.data.repairerUid == request.auth.uid
         || (isRole('seller') && (resource.data.brandId in me().brands || resource.data.brandId == 'other'))
+        // Demande aux réparateurs : tous les réparateurs la voient (toutes marques).
+        || (isRole('repairer') && resource.data.get('audience', 'sellers') == 'repairers')
         || resource.data.get('acceptedSellerUid', null) == request.auth.uid
         || isAdmin());
       // Le réparateur ne peut qu'annuler, tant qu'aucune offre n'est acceptée. Le reste passe par /functions.
@@ -104,7 +111,12 @@ service cloud.firestore {
 
     // ── Offres des boutiquiers (phase 4) : une offre par boutiquier (id = uid) ──
     function requestDoc(id) { return get(/databases/$(database)/documents/requests/$(id)).data; }
-    function sellerCanSee(r) { return isRole('seller') && (r.brandId in me().brands || r.brandId == 'other'); }
+    // Qui peut chiffrer : un boutiquier de la marque (demande aux boutiquiers), ou un autre réparateur
+    // (demande aux réparateurs) ; jamais le demandeur lui-même.
+    function sellerCanSee(r) {
+      return (isRole('seller') && r.get('audience', 'sellers') == 'sellers' && (r.brandId in me().brands || r.brandId == 'other'))
+        || (isRole('repairer') && r.get('audience', 'sellers') == 'repairers' && r.repairerUid != request.auth.uid);
+    }
     function validOffer(d, requestId) {
       return d.keys().hasOnly(['sellerUid', 'sellerName', 'sellerPlace', 'available', 'price', 'quality', 'voiceNoteUrl', 'createdAt', 'updatedAt', 'delivery'])
         && d.sellerUid == request.auth.uid

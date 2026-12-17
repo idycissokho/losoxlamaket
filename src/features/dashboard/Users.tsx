@@ -257,7 +257,7 @@ function UserDrawer({ user: u, onClose }: { user: Person; onClose: () => void })
               <Link to={`/admin/transactions?id=${x.id}`}>
                 <span>
                   <b>
-                    {partLabel(x.req.partId)} {x.req.modelName}
+                    {partLabel(x.req.partId, x.req.partName)} {x.req.modelName}
                   </b>
                   <small>{dateTime(x.at)}</small>
                 </span>

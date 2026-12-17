@@ -25,9 +25,11 @@ const hidden = new Set<string>()
 /** Pièce retirée par l'admin : plus proposée (son nom reste pour les anciennes demandes). */
 export const isPartHidden = (id: string) => hidden.has(id)
 
-/** Nom d'une pièce pour l'affichage : catalogue, sinon légende par défaut, sinon son identifiant. */
-export function partLabel(id: string | null | undefined): string {
-  if (!id) return 'Pièce'
+/** Nom d'une pièce pour l'affichage : catalogue, sinon légende par défaut, sinon son identifiant.
+ *  `custom` : nom tapé pour une « Autre pièce » (hors catalogue). */
+export function partLabel(id: string | null | undefined, custom?: string | null): string {
+  if (custom?.trim()) return custom.trim()
+  if (!id || id === 'other') return id === 'other' ? 'Autre pièce' : 'Pièce'
   const n = names.get(id)
   if (n && n !== SEED_LONG[id]) return n
   return PART_LABELS[id] || n || id

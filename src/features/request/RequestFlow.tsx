@@ -11,7 +11,8 @@ import { compressImage } from '../../lib/image'
 import { partLabel } from '../../lib/parts'
 import { p, type PhraseKey } from '../../lib/phrases'
 import type { Recording } from '../../lib/recorder'
-import { createRequest, type WantedQuality } from '../../lib/requests'
+import { createRequest, OTHER_PART, type Audience, type WantedQuality } from '../../lib/requests'
+import { useOnlineCount } from '../../lib/presence'
 import { playSound } from '../../lib/sounds'
 import { AudioHint } from '../../components/AudioHint'
 import { BrandBadge, type Brand } from '../../components/BrandBadge'
@@ -21,11 +22,10 @@ import { Header } from '../../components/Header'
 import { PartIcon } from '../../components/PartIcon'
 import { ModelPhoto } from '../../components/ModelPhoto'
 import { VoiceNote } from '../../components/VoiceNote'
-import { IconBack, IconBolt, IconCamera, IconCheck, IconPhone } from '../../components/icons'
+import { IconBack, IconBolt, IconCamera, IconCheck, IconPhone, IconRepairer, IconSeller } from '../../components/icons'
 import { screen, spring } from '../../motion/variants'
 import { ModelCarousel, type CarouselItem } from './ModelCarousel'
 import './request.css'
-import { OnlineCount } from '../../components/OnlineCount'
 
 type Step = 'brand' | 'model' | 'part' | 'send'
 const STEPS: Step[] = ['brand', 'model', 'part', 'send']
@@ -56,6 +56,10 @@ export function RequestFlow() {
   const [photo, setPhoto] = useState<Blob | null>(null)
   const [voice, setVoice] = useState<Recording | null>(null)
   const [quality, setQuality] = useState<WantedQuality>('any')
+  // À qui : les boutiquiers par défaut, ou les autres réparateurs (décision du porteur, déc. 2026).
+  const [audience, setAudience] = useState<Audience>('sellers')
+  // « Autre pièce » (hors catalogue) : son nom, tapé au récapitulatif.
+  const [partName, setPartName] = useState('')
   const [sending, setSending] = useState(false)
   const [sentId, setSentId] = useState<string | null>(null)
 
@@ -101,6 +105,7 @@ export function RequestFlow() {
 
   async function send() {
     if (!user || !profile || !brand || !model || !partId) return
+    if (partId === OTHER_PART && !partName.trim()) return
     setSending(true)
     try {
       const id = await createRequest({
@@ -111,12 +116,14 @@ export function RequestFlow() {
         modelId: model.id,
         modelName: model.name,
         partId,
+        partName: partId === OTHER_PART ? partName : null,
+        audience,
         quality,
         photo,
         voice,
       })
       setSentId(id)
-      void announce([p('envoyee'), { tech: partLabel(partId) }, { tech: model.name }], { alarm: 'success' })
+      void announce([p('envoyee'), { tech: partLabel(partId, partName) }, { tech: model.name }], { alarm: 'success' })
       setTimeout(() => nav(`/demandes/${id}`, { replace: true }), 1100)
     } catch (e) {
       console.error('[request] envoi', e)
@@ -187,6 +194,10 @@ export function RequestFlow() {
                   progress={progress}
                   quality={quality}
                   onQuality={setQuality}
+                  audience={audience}
+                  onAudience={setAudience}
+                  partName={partName}
+                  onPartName={setPartName}
                   photo={photo}
                   onPhoto={setPhoto}
                   voice={voice}
@@ -354,6 +365,26 @@ function PartStep({
             </button>
           )
         })}
+        {/* Pièce absente de l'appli (ex. sensor d'iPhone 16) : on tape son nom au récapitulatif. */}
+        <button
+          type="button"
+          role="listitem"
+          className="part-cell part-cell-other"
+          style={{ ['--i' as string]: Math.min(parts.length, 8) }}
+          onClick={() => onChoose(OTHER_PART)}
+          aria-label="Autre pièce"
+        >
+          {selected === OTHER_PART ? (
+            <motion.span layoutId={`part-${OTHER_PART}`} className="part-cell-photo">
+              <PartPhoto partId={OTHER_PART} size={76} />
+            </motion.span>
+          ) : (
+            <span className="part-cell-photo">
+              <PartPhoto partId={OTHER_PART} size={76} />
+            </span>
+          )}
+          <span className="part-cell-label">Autre pièce</span>
+        </button>
       </div>
     </div>
   )
@@ -379,6 +410,10 @@ function SendStep({
   progress,
   quality,
   onQuality,
+  audience,
+  onAudience,
+  partName: typedName,
+  onPartName,
   photo,
   onPhoto,
   voice,
@@ -393,6 +428,10 @@ function SendStep({
   progress: number
   quality: WantedQuality
   onQuality: (q: WantedQuality) => void
+  audience: Audience
+  onAudience: (a: Audience) => void
+  partName: string
+  onPartName: (v: string) => void
   photo: Blob | null
   onPhoto: (b: Blob | null) => void
   voice: Recording | null
@@ -401,7 +440,9 @@ function SendStep({
   onSend: () => void
 }) {
   const [h] = useState(recapPhotoHeight)
-  const partName = partLabel(partId)
+  const other = partId === OTHER_PART
+  const partName = other ? typedName.trim() || 'Autre pièce' : partLabel(partId)
+  const missingName = other && !typedName.trim()
   return (
     <>
       <StepBar progress={progress} />
@@ -425,6 +466,22 @@ function SendStep({
         <span className="recap-model-name">{model.name}</span>
         <span className="recap-part-name">{partName}</span>
       </div>
+      {other && (
+        <label className={`part-name-field${missingName ? ' is-missing' : ''}`}>
+          <PartIcon part={OTHER_PART} size={26} />
+          <input
+            type="text"
+            value={typedName}
+            maxLength={40}
+            placeholder="Nom de la pièce"
+            aria-label="Nom de la pièce"
+            autoComplete="off"
+            enterKeyHint="done"
+            onChange={(e) => onPartName(e.target.value)}
+          />
+          <AudioHint segments={[p('nom_piece')]} auto={false} />
+        </label>
+      )}
       <div className="recap-quality" role="radiogroup" aria-label="Qualité">
         {QUALITIES.map((q) => (
           <button
@@ -446,15 +503,15 @@ function SendStep({
         ))}
         <AudioHint segments={[p('qualite')]} auto={false} />
       </div>
-      {/* Avant d'envoyer : combien de boutiquiers de la marque sont là (0 → rouge, dit en wolof). */}
-      <OnlineCount role="seller" brandId={brandId} />
+      {/* À qui demander : boutiquiers (défaut) ou réparateurs, avec combien sont en ligne. */}
+      <AudiencePick value={audience} onChange={onAudience} brandId={brandId} />
       <motion.button
         type="button"
         className="btn btn-primary btn-wide send-btn shimmer"
         whileTap={{ scale: 0.95 }}
         transition={spring}
         onClick={onSend}
-        disabled={sending}
+        disabled={sending || missingName}
       >
         {sending ? (
           <span className="dots">
@@ -504,6 +561,49 @@ function PhotoAttach({ value, onChange }: { value: Blob | null; onChange: (b: Bl
         )}
       </motion.button>
       <input ref={input} type="file" accept="image/*" capture="environment" hidden onChange={(e) => onFile(e.target.files?.[0])} />
+    </div>
+  )
+}
+
+/** « Demander à » : deux grandes tuiles, une seule choisie (boutiquiers OU réparateurs, jamais les deux). */
+function AudiencePick({ value, onChange, brandId }: { value: Audience; onChange: (a: Audience) => void; brandId: string | null }) {
+  const sellers = useOnlineCount('seller', brandId)
+  const repairers = useOnlineCount('repairer')
+  const tiles: { id: Audience; label: string; icon: React.ReactNode; n: number | null }[] = [
+    { id: 'sellers', label: 'Boutiquiers', icon: <IconSeller size={30} />, n: sellers },
+    { id: 'repairers', label: 'Réparateurs', icon: <IconRepairer size={30} />, n: repairers },
+  ]
+  return (
+    <div className="audience-pick" role="radiogroup" aria-label="Demander à">
+      {tiles.map((t) => (
+        <motion.button
+          key={t.id}
+          type="button"
+          role="radio"
+          aria-checked={value === t.id}
+          className={`audience-tile is-${t.id}${value === t.id ? ' is-selected' : ''}`}
+          whileTap={{ scale: 0.94 }}
+          transition={spring}
+          onClick={() => {
+            void playSound('tap')
+            onChange(t.id)
+          }}
+        >
+          {value === t.id && (
+            <span className="audience-check" aria-hidden="true">
+              <IconCheck size={14} />
+            </span>
+          )}
+          {t.icon}
+          <span className="audience-label">{t.label}</span>
+          {t.n !== null && (
+            <span className={`audience-n${t.n === 0 ? ' is-none' : ''}`}>
+              <span className={`online-dot${t.n ? ' is-live' : ''}`} aria-hidden="true" /> {t.n}
+            </span>
+          )}
+        </motion.button>
+      ))}
+      <AudioHint segments={[p('demander_a')]} auto={false} />
     </div>
   )
 }

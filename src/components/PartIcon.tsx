@@ -61,6 +61,13 @@ const PATHS: Record<string, ReactNode> = {
       <path d="M8 18 16 6M11 20l6-9" stroke="var(--white)" />
     </>
   ),
+  other: (
+    <>
+      <rect x="4" y="4" width="16" height="16" rx="3" />
+      <path d="M9.6 9.4a2.5 2.5 0 1 1 3.4 2.3c-.6.3-1 .8-1 1.5v.6" />
+      <path d="M12 16.6h.01" />
+    </>
+  ),
   button: (
     <>
       <rect x="6" y="2" width="12" height="20" rx="2.5" />

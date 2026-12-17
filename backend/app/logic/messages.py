@@ -15,6 +15,7 @@ PART = {
     "flex": "Nappe",
     "back_glass": "Vitre arrière",
     "button": "Bouton",
+    "other": "Pièce",
 }
 
 QUALITY = {"original": "Original", "copy": "Copie", "copie": "Copie", "any": "Peu importe"}
@@ -65,8 +66,9 @@ def part(pid: object) -> str:
 
 
 def _what(d: dict) -> str:
-    """« Écran · iPhone XR » (ce qui est connu)."""
-    return " · ".join(x for x in (part(d.get("partId")) if d.get("partId") else "", str(d.get("modelName") or "")) if x)
+    """« Écran · iPhone XR » (ce qui est connu). Pièce hors catalogue (« Autre pièce ») : le nom tapé."""
+    name = str(d.get("partName") or "").strip() or (part(d.get("partId")) if d.get("partId") else "")
+    return " · ".join(x for x in (name, str(d.get("modelName") or "")) if x)
 
 
 def _who(icon: str, name: object, place: object) -> str:
@@ -99,17 +101,21 @@ def build_message(kind: str, d: dict) -> dict:
 
     if kind == "newRequest":
         quality = QUALITY.get(str(d.get("quality") or ""), "")
+        # Demande d'un réparateur à ses collègues (décision du porteur, déc. 2026).
+        peers = d.get("audience") == "repairers"
         return _msg(
             kind,
-            f"🔔 Nouvelle demande : {what}",
+            f"🔧 Un réparateur cherche : {what}" if peers else f"🔔 Nouvelle demande : {what}",
             _lines(
                 _who("🔧", d.get("repairerName"), d.get("place")),
                 f"★ Qualité : {quality}" if quality else "",
-                "⏱ Répondez vite : 3 minutes",
+                f"⏱ Répondez vite : {5 if peers else 3} minutes",
             ),
             f"/vente/{d.get('requestId')}",
             f"req-{d.get('requestId')}",
-            [OPEN("💬 Répondre")],
+            # Comme « Prendre » du coursier : « Pas en stock » répond sans rien taper ; le prix se met dans l'appli.
+            [{"action": "nostock", "title": "❌ Pas en stock"}, OPEN("💬 Répondre")],
+            requestId=str(d.get("requestId") or ""),
         )
     if kind == "offer":
         delivery = d.get("delivery")
@@ -117,20 +123,27 @@ def build_message(kind: str, d: dict) -> dict:
             kind,
             f"✅ Prix reçu : {money(d.get('price'))}",
             _lines(
-                _who("🏪", d.get("sellerName"), d.get("place")),
+                _who("🔧" if d.get("fromRepairer") else "🏪", d.get("sellerName"), d.get("place")),
                 what,
-                "🛵 Livré par un coursier (frais compris)" if delivery == "courier" else "🏃 Le boutiquier apporte la pièce" if delivery == "seller" else "",
+                "🛵 Livré par un coursier (frais compris)"
+                if delivery == "courier"
+                else ("🏃 Le réparateur apporte la pièce" if d.get("fromRepairer") else "🏃 Le boutiquier apporte la pièce")
+                if delivery == "seller"
+                else "",
                 "💵 Paiement à la livraison",
             ),
             request_url,
             f"offer-{d.get('requestId')}",
-            [OPEN("👀 Voir le prix")],
+            # « Accepter » : paiement à la livraison, comme le bouton « À la livraison » de l'appli.
+            [{"action": "accept", "title": "✅ Accepter"}, OPEN("👀 Voir")],
+            requestId=str(d.get("requestId") or ""),
+            offerId=str(d.get("offerId") or ""),
         )
     if kind == "noStock":
         return _msg(
             kind,
-            f"❌ Pas en stock chez {d.get('sellerName') or 'une boutique'}",
-            _lines(what, "Les autres boutiques peuvent encore répondre."),
+            f"❌ Pas en stock chez {d.get('sellerName') or ('un réparateur' if d.get('fromRepairer') else 'une boutique')}",
+            _lines(what, "Les autres réparateurs peuvent encore répondre." if d.get("fromRepairer") else "Les autres boutiques peuvent encore répondre."),
             request_url,
             f"offer-{d.get('requestId')}",
         )

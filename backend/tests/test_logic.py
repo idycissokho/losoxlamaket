@@ -99,7 +99,7 @@ def test_messages():
     )
     assert n["title"] == "🔔 Nouvelle demande : Écran · iPhone XR"
     assert "🔧 Idy · Place 14" in n["body"] and "Original" in n["body"] and n["url"] == "/vente/r"
-    assert n["actions"][0]["action"] == "open"
+    assert n["actions"][1]["action"] == "open"
 
 
 def test_stats():
@@ -327,3 +327,32 @@ def test_vague_guess_is_unknown():
     g = {"brand": "Inconnue", "name": "Téléphone Android générique", "year": None, "confidence": 0.1}
     r = normalize_result({"candidates": [], "guess": g, "facts": [{"label": "Écran", "value": "6 pouces"}]}, MODELS, PARTS)
     assert r["guess"] is None and r["facts"] == [] and r["unknown"] is True
+
+
+def test_direct_actions_on_notifications():
+    m = build_message("newRequest", {"requestId": "r1", "partId": "screen", "modelName": "iPhone XR", "repairerName": "Idy", "place": "14"})
+    assert [a["action"] for a in m["actions"]] == ["nostock", "open"] and m["requestId"] == "r1"
+    m = build_message("offer", {"requestId": "r1", "offerId": "s1", "price": 8200, "sellerName": "Fall", "place": "52", "delivery": "courier"})
+    assert [a["action"] for a in m["actions"]] == ["accept", "open"] and m["offerId"] == "s1"
+
+
+def test_repairer_to_repairer_messages():
+    base = {"requestId": "r1", "partId": "other", "partName": "Sensor Face ID", "modelName": "iPhone 16", "repairerName": "Idy", "place": "14"}
+    m = build_message("newRequest", {**base, "audience": "repairers"})
+    assert m["title"] == "🔧 Un réparateur cherche : Sensor Face ID · iPhone 16"
+    assert build_message("newRequest", base)["title"].startswith("🔔 Nouvelle demande : Sensor Face ID")
+    o = build_message("offer", {**base, "price": 15000, "sellerName": "Moussa", "delivery": "seller", "fromRepairer": True})
+    assert "🔧 Moussa · Place 14" in o["body"] and "Le réparateur apporte" in o["body"]
+    n = build_message("noStock", {**base, "sellerName": None, "fromRepairer": True})
+    assert "un réparateur" in n["title"] and "autres réparateurs" in n["body"]
+    assert build_message("newRequest", {**base, "partName": None})["title"].startswith("🔔 Nouvelle demande : Pièce · iPhone 16")
+
+
+def test_peer_requests_wait_five_minutes():
+    from app import config
+
+    assert config.expiry_minutes({"audience": "repairers"}) == 5
+    assert config.expiry_minutes({"audience": "sellers"}) == 3 and config.expiry_minutes({}) == 3
+    m = build_message("newRequest", {"requestId": "r", "partId": "screen", "audience": "repairers"})
+    assert "5 minutes" in m["body"]
+    assert "3 minutes" in build_message("newRequest", {"requestId": "r", "partId": "screen"})["body"]

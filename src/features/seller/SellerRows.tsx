@@ -4,7 +4,7 @@ import { useEffect } from 'react'
 import { Link } from 'react-router'
 import { useSession } from '../../app/session'
 import { fmtTime } from '../../lib/courseSteps'
-import { REQUEST_TTL_MIN, useMyOffer } from '../../lib/offers'
+import { requestTtlMin, useMyOffer } from '../../lib/offers'
 import { partLabel } from '../../lib/parts'
 import type { PartRequest } from '../../lib/requests'
 import { PartIcon } from '../../components/PartIcon'
@@ -54,7 +54,7 @@ export function SellerRequestRow({
       <span className="tx-main">
         <b className="tx-title">{r.modelName}</b>
         <span className="tx-sub">
-          {partLabel(r.partId)} · 🔧 {r.repairerPlace}
+          {partLabel(r.partId, r.partName)} · 🔧 {r.repairerPlace}
         </span>
         <span className="tx-time">{fmtTime(r.createdAt, false)}</span>
       </span>
@@ -89,7 +89,7 @@ function NewRequestCard({ request: r, fresh, menu }: { request: PartRequest; fre
     <Link
       to={`/vente/${r.id}`}
       className={`card new-req${fresh ? ' alarm-pulse' : ''}`}
-      aria-label={`Nouvelle demande : ${r.modelName}, ${partLabel(r.partId)}`}
+      aria-label={`Nouvelle demande : ${r.modelName}, ${partLabel(r.partId, r.partName)}`}
     >
       <span className="nr-head">
         <span className="nr-tag">
@@ -101,7 +101,7 @@ function NewRequestCard({ request: r, fresh, menu }: { request: PartRequest; fre
         </span>
       </span>
       <span className="oc-timer nr-timer" aria-hidden="true">
-        <span style={{ animationDuration: `${REQUEST_TTL_MIN * 60}s`, animationDelay: `-${age}s` }} />
+        <span style={{ animationDuration: `${requestTtlMin(r) * 60}s`, animationDelay: `-${age}s` }} />
       </span>
       <span className="nr-body">
         <span className="nr-part">
@@ -110,7 +110,7 @@ function NewRequestCard({ request: r, fresh, menu }: { request: PartRequest; fre
         <span className="nr-what">
           <b>{r.modelName}</b>
           <span className="nr-part-name">
-            {partLabel(r.partId)}
+            {partLabel(r.partId, r.partName)}
             {r.quality && <em className="nr-quality">{QUALITY_LABEL[r.quality] ?? r.quality}</em>}
           </span>
           <span className="nr-from">
