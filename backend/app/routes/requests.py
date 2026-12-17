@@ -103,6 +103,7 @@ def offer_created(request: Request, data: dict) -> dict:
             "offer" if o.get("available") else "noStock",
             {
                 "requestId": request_id,
+                "offerId": o.get("sellerUid"),
                 "sellerName": o.get("sellerName"),
                 "price": price,
                 "place": o.get("sellerPlace"),

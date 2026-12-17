@@ -1,12 +1,14 @@
 // Page de traitement d'une vente (/vente/:id) : tout se gère ici, pas sur l'accueil.
 // Demande ouverte → répondre (Dispo + prix, ou Pas en stock), puis retour à l'accueil.
 // Offre acceptée → préparer, choisir qui livre, remettre, encaisser ; vente clôturée → retour à l'accueil.
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { motion } from 'motion/react'
-import { useNavigate, useParams } from 'react-router'
+import { useNavigate, useParams, useSearchParams } from 'react-router'
 import { useSession } from '../../app/session'
 import { announce } from '../../lib/audio'
 import { useParts } from '../../lib/catalog'
+import { sendOffer, useMyOffer } from '../../lib/offers'
+import { playSound } from '../../lib/sounds'
 import { useCourse } from '../../lib/courses'
 import { p } from '../../lib/phrases'
 import { useRequest } from '../../lib/requests'
@@ -35,6 +37,7 @@ export function SellerDeal() {
   const mine = !!r && !!user && r.acceptedSellerUid === user.uid
   const done = course?.status === 'cloturee'
   const gone = !loading && (!r || (!open && !mine))
+  const noStockSent = useNoStockFromNotification(r?.id, open)
 
   // Vente terminée pendant qu'il regarde (ou demande partie ailleurs) : retour à l'accueil.
   const wasDone = useRef<boolean | null>(null)
@@ -61,6 +64,17 @@ export function SellerDeal() {
             <span />
             <span />
           </div>
+        ) : noStockSent ? (
+          <motion.div
+            className="card empty-state"
+            initial={{ opacity: 0, scale: 0.9 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={spring}
+            role="status"
+          >
+            <IconClose size={56} className="no-text" />
+            <b>Pas en stock : envoyé</b>
+          </motion.div>
         ) : gone ? (
           <motion.div
             className="card empty-state"
@@ -94,4 +108,33 @@ export function SellerDeal() {
       </main>
     </>
   )
+}
+
+/** Bouton « Pas en stock » de la notification (/vente/…?pasenstock=1) : la réponse part toute seule,
+ *  sauf s'il a déjà répondu (un prix n'est jamais écrasé), puis retour à l'accueil. */
+function useNoStockFromNotification(requestId: string | undefined, open: boolean): boolean {
+  const [params, setParams] = useSearchParams()
+  const nav = useNavigate()
+  const { user, profile } = useSession()
+  const wanted = params.get('pasenstock') === '1'
+  const mine = useMyOffer(requestId ?? '', wanted && requestId ? user?.uid : undefined)
+  const [sent, setSent] = useState(false)
+  const done = useRef(false)
+  useEffect(() => {
+    if (!wanted || done.current || !requestId || !user || !profile || mine === undefined) return
+    done.current = true
+    setParams({}, { replace: true })
+    if (!open || mine) return // demande partie ailleurs, ou déjà répondue : la page normale s'affiche
+    sendOffer({ requestId, seller: { uid: user.uid, name: profile.name, place: profile.place }, available: false })
+      .then(() => {
+        setSent(true)
+        void playSound('success')
+        setTimeout(() => nav('/', { replace: true }), 1500)
+      })
+      .catch((e) => {
+        console.info('[seller] pas en stock', e)
+        void playSound('error')
+      })
+  }, [wanted, requestId, user, profile, mine, open, setParams, nav])
+  return sent
 }

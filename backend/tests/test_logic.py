@@ -99,7 +99,7 @@ def test_messages():
     )
     assert n["title"] == "🔔 Nouvelle demande : Écran · iPhone XR"
     assert "🔧 Idy · Place 14" in n["body"] and "Original" in n["body"] and n["url"] == "/vente/r"
-    assert n["actions"][0]["action"] == "open"
+    assert n["actions"][1]["action"] == "open"
 
 
 def test_stats():
@@ -327,3 +327,10 @@ def test_vague_guess_is_unknown():
     g = {"brand": "Inconnue", "name": "Téléphone Android générique", "year": None, "confidence": 0.1}
     r = normalize_result({"candidates": [], "guess": g, "facts": [{"label": "Écran", "value": "6 pouces"}]}, MODELS, PARTS)
     assert r["guess"] is None and r["facts"] == [] and r["unknown"] is True
+
+
+def test_direct_actions_on_notifications():
+    m = build_message("newRequest", {"requestId": "r1", "partId": "screen", "modelName": "iPhone XR", "repairerName": "Idy", "place": "14"})
+    assert [a["action"] for a in m["actions"]] == ["nostock", "open"] and m["requestId"] == "r1"
+    m = build_message("offer", {"requestId": "r1", "offerId": "s1", "price": 8200, "sellerName": "Fall", "place": "52", "delivery": "courier"})
+    assert [a["action"] for a in m["actions"]] == ["accept", "open"] and m["offerId"] == "s1"

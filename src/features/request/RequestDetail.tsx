@@ -1,7 +1,7 @@
 // Détail d'une demande : statut en direct, offres reçues, choix d'une offre, code de livraison.
 import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
-import { Link, useNavigate, useParams } from 'react-router'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { useSession } from '../../app/session'
 import { announce, type Segment } from '../../lib/audio'
 import { acceptOffer, offerTotal, useDeliveryCode, useOffers, type Offer } from '../../lib/offers'
@@ -204,6 +204,27 @@ function OffersSection({ request, offers }: { request: PartRequest; offers: Offe
   const open = request.status === 'offres_recues' || request.status === 'envoyee'
   const available = offers.filter((o) => o.available).sort((a, b) => offerTotal(a, fee) - offerTotal(b, fee))
   const unavailable = offers.filter((o) => !o.available)
+
+  // Bouton « Accepter » de la notification (/demandes/…?accepter=<offre>) : paiement à la livraison,
+  // comme « À la livraison » ici. Seulement si l'offre est encore là et la demande encore ouverte.
+  const [params, setParams] = useSearchParams()
+  const wanted = params.get('accepter')
+  const autoDone = useRef(false)
+  useEffect(() => {
+    if (!wanted || autoDone.current || !offers.length) return
+    autoDone.current = true
+    setParams({}, { replace: true })
+    const o = offers.find((x) => x.id === wanted && x.available)
+    if (!o || !open) return
+    setAccepting(o.id)
+    acceptOffer(request.id, o.id)
+      .then(() => void playSound('success'))
+      .catch((e) => {
+        console.info('[request] acceptation (notification)', e)
+        void announce([p('erreur')], { alarm: 'error' })
+        setAccepting(null)
+      })
+  }, [wanted, offers, open, request.id, setParams])
 
   if (request.status === 'envoyee' && !available.length) {
     return (

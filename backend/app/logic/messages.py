@@ -109,7 +109,9 @@ def build_message(kind: str, d: dict) -> dict:
             ),
             f"/vente/{d.get('requestId')}",
             f"req-{d.get('requestId')}",
-            [OPEN("💬 Répondre")],
+            # Comme « Prendre » du coursier : « Pas en stock » répond sans rien taper ; le prix se met dans l'appli.
+            [{"action": "nostock", "title": "❌ Pas en stock"}, OPEN("💬 Répondre")],
+            requestId=str(d.get("requestId") or ""),
         )
     if kind == "offer":
         delivery = d.get("delivery")
@@ -124,7 +126,10 @@ def build_message(kind: str, d: dict) -> dict:
             ),
             request_url,
             f"offer-{d.get('requestId')}",
-            [OPEN("👀 Voir le prix")],
+            # « Accepter » : paiement à la livraison, comme le bouton « À la livraison » de l'appli.
+            [{"action": "accept", "title": "✅ Accepter"}, OPEN("👀 Voir")],
+            requestId=str(d.get("requestId") or ""),
+            offerId=str(d.get("offerId") or ""),
         )
     if kind == "noStock":
         return _msg(
