@@ -380,3 +380,35 @@
   align-items: center;
   justify-content: center;
 }
+.id-out {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--gold-deep);
+}
+.id-facts-card {
+  gap: 6px;
+}
+.id-fiche {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+}
+.id-fiche > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--gold-soft);
+}
+.id-fiche > div:last-child {
+  border-bottom: 0;
+}
+.id-fiche dt {
+  color: var(--ink-soft);
+  font-weight: 600;
+}
+.id-fiche dd {
+  margin: 0;
+  font-weight: 800;
+  text-align: right;
+}
