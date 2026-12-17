@@ -13,15 +13,18 @@ from starlette.concurrency import run_in_threadpool
 from . import config
 from .auth import optional_uid
 from .errors import ApiError
+from .logic.messages import use_part_names
 from .routes import CALLABLES, admin, courses, identify, media, pin_login, requests, wipe  # noqa: F401  (enregistrement des appels)
 from .routes.courses import sweep_courses
 from .routes.requests import expire_requests
+from .services.catalog import part_names
 from .services.events import record
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s %(message)s")
 log = logging.getLogger("piecevite")
 
 app = FastAPI(title="PièceVite API", docs_url="/docs" if config.USE_EMULATORS else None, redoc_url=None)
+use_part_names(part_names)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=config.CORS_ORIGINS,

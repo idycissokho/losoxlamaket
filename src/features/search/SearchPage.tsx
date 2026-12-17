@@ -6,7 +6,7 @@ import { Link } from 'react-router'
 import { AnimatePresence, motion } from 'motion/react'
 import { useSession } from '../../app/session'
 import { useAllModels, useBrands, type Model } from '../../lib/catalog'
-import { PART_LABELS } from '../../lib/parts'
+import { isPartHidden, partLabel } from '../../lib/parts'
 import { playSound } from '../../lib/sounds'
 import { Header } from '../../components/Header'
 import { ModelPhoto } from '../../components/ModelPhoto'
@@ -172,23 +172,25 @@ export function SearchPage() {
               </div>
               <h3 className="search-sub">Pièces souvent changées</h3>
               <ul className="sheet-parts">
-                {COMMON_PARTS.map((id) => {
-                  const inner = (
-                    <>
-                      <PartIcon part={id} size={30} />
-                      <span>{PART_LABELS[id]}</span>
-                    </>
-                  )
-                  return (
-                    <li key={id}>
-                      {profile?.role === 'repairer' ? (
-                        <Link to={`/demande?modelId=${encodeURIComponent(open.id)}&partId=${id}`}>{inner}</Link>
-                      ) : (
-                        <span>{inner}</span>
-                      )}
-                    </li>
-                  )
-                })}
+                {(open.commonParts?.length ? open.commonParts : COMMON_PARTS)
+                  .filter((id) => !isPartHidden(id))
+                  .map((id) => {
+                    const inner = (
+                      <>
+                        <PartIcon part={id} size={30} />
+                        <span>{partLabel(id)}</span>
+                      </>
+                    )
+                    return (
+                      <li key={id}>
+                        {profile?.role === 'repairer' ? (
+                          <Link to={`/demande?modelId=${encodeURIComponent(open.id)}&partId=${id}`}>{inner}</Link>
+                        ) : (
+                          <span>{inner}</span>
+                        )}
+                      </li>
+                    )
+                  })}
               </ul>
               {profile?.role === 'repairer' && (
                 <Link to={`/demande?modelId=${encodeURIComponent(open.id)}`} className="btn btn-primary btn-wide">

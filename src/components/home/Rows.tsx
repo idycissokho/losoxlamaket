@@ -6,7 +6,7 @@ import type { Course } from '../../lib/courses'
 import { hideItem, setHiddenLocal } from '../../lib/hidden'
 import { playSound } from '../../lib/sounds'
 import { courseAmount, fmtTime } from '../../lib/courseSteps'
-import { PART_LABELS } from '../../lib/parts'
+import { partLabel } from '../../lib/parts'
 import { CANCELLABLE, cancelRequest, type PartRequest, type RequestStatus } from '../../lib/requests'
 import type { Role } from '../../lib/types'
 import { CourseStatusPill } from '../CourseTimeline'
@@ -60,7 +60,7 @@ export function CourseRow({ course: c, role, to }: { course: Course; role: Role;
       <span className="tx-main">
         <b className="tx-title">{c.modelName}</b>
         <span className="tx-sub">
-          {PART_LABELS[c.partId] ?? c.partId} · 🏪 {c.pickupPlace} → 🔧 {c.dropoffPlace}
+          {partLabel(c.partId)} · 🏪 {c.pickupPlace} → 🔧 {c.dropoffPlace}
         </span>
         <span className="tx-time">{fmtTime(c.createdAt, false)}</span>
       </span>
@@ -135,7 +135,7 @@ export function RequestRow({
       </span>
       <span className="tx-main">
         <b className="tx-title">{r.modelName}</b>
-        <span className="tx-sub">{PART_LABELS[r.partId] ?? r.partId}</span>
+        <span className="tx-sub">{partLabel(r.partId)}</span>
         <span className="tx-time">{fmtTime(r.createdAt, false)}</span>
       </span>
       <span className="tx-side">

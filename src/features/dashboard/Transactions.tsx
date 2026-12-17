@@ -3,7 +3,7 @@
 import { useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { AnimatePresence, motion } from 'motion/react'
-import { PART_LABELS } from '../../lib/parts'
+import { partLabel } from '../../lib/parts'
 import { useOffers } from '../../lib/offers'
 import { PartIcon } from '../../components/PartIcon'
 import { IconClose } from '../../components/icons'
@@ -56,7 +56,7 @@ export function Transactions() {
         x.req.repairerName,
         x.req.repairerPlace,
         x.req.modelName,
-        PART_LABELS[x.req.partId],
+        partLabel(x.req.partId),
         c?.sellerName,
         c?.pickupPlace,
         c?.courierName,
@@ -96,7 +96,7 @@ export function Transactions() {
           dateTime(x.at),
           x.req.repairerName,
           x.req.repairerPlace,
-          PART_LABELS[x.req.partId] ?? x.req.partId,
+          partLabel(x.req.partId),
           x.req.modelName,
           c?.sellerName,
           c?.pickupPlace,
@@ -174,7 +174,7 @@ export function Transactions() {
                       <span className="db-part">
                         <PartIcon part={x.req.partId} size={22} />
                         <span>
-                          <b>{PART_LABELS[x.req.partId] ?? x.req.partId}</b>
+                          <b>{partLabel(x.req.partId)}</b>
                           <small>{x.req.modelName}</small>
                         </span>
                       </span>
@@ -269,7 +269,7 @@ function TxDrawer({ tx, onClose }: { tx: Tx; onClose: () => void }) {
           <PartIcon part={req.partId} size={28} />
           <span>
             <b>
-              {PART_LABELS[req.partId] ?? req.partId} · {req.modelName}
+              {partLabel(req.partId)} · {req.modelName}
             </b>
             <small>n° {tx.id.slice(0, 8)}</small>
           </span>

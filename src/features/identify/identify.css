@@ -36,24 +36,17 @@
 .tip-badge.ok {
   background: var(--ok);
 }
-.tip-settings {
-  width: 60px;
-  height: 110px;
-  border: 3px solid var(--gold);
-  border-radius: 9px;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 8px;
-  padding: 8px;
+.tip-front rect:first-child {
+  fill: var(--white);
+  stroke: var(--gold);
+  stroke-width: 3;
 }
-.tip-settings span {
-  height: 8px;
-  border-radius: 4px;
-  background: var(--gold-light);
+.tip-front .tip-screen {
+  fill: var(--gold-soft);
+  stroke: none;
 }
-.tip-settings span.is-on {
-  background: var(--gold-deep);
+.tip-front circle {
+  fill: var(--ink);
 }
 
 /* Scan : coins or + ligne qui balaie (transform uniquement) */
@@ -96,65 +89,12 @@
   animation: scan-sweep 1.6s ease-in-out infinite alternate;
 }
 
-.result-card {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  border-color: var(--gold);
-}
-.result-card.is-confirmed {
-  border-color: var(--ok);
-}
-.result-main {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-}
-.result-text {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  min-width: 0;
-}
-.result-name {
-  font-size: 24px;
-  font-weight: 900;
-  line-height: 1.1;
-}
 .result-thumb {
   width: 120px;
   height: 160px;
   object-fit: cover;
   border-radius: var(--radius);
   border: 3px solid var(--gold-light);
-}
-
-.confidence {
-  position: relative;
-  height: 22px;
-  border-radius: 11px;
-  background: var(--gold-soft);
-  overflow: hidden;
-  display: flex;
-  align-items: center;
-}
-.confidence span {
-  position: absolute;
-  inset: 0;
-  transform-origin: left;
-  border-radius: inherit;
-}
-.confidence b {
-  position: relative;
-  margin-left: 8px;
-  font-size: 12px;
-  color: var(--white);
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
-}
-.confidence.is-small {
-  height: 8px;
-  width: 100%;
 }
 
 .clues {
@@ -173,15 +113,6 @@
   align-items: center;
 }
 
-.not-sure {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 10px 14px;
-  border: 2px solid var(--wait);
-  border-radius: var(--radius);
-}
-.not-sure-icon,
 .unknown-mark {
   width: 44px;
   height: 44px;
@@ -194,9 +125,6 @@
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-}
-.not-sure .audio-hint {
-  margin-left: auto;
 }
 .unknown-mark {
   width: 88px;
@@ -223,26 +151,7 @@
 .alt-name {
   font-weight: 800;
   font-size: 14px;
-}
-
-.after-confirm {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 12px;
-}
-.after-confirm .btn {
-  text-decoration: none;
-}
-.check-burst {
-  width: 80px;
-  height: 80px;
-  border-radius: 50%;
-  background: var(--ok);
-  color: var(--white);
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  text-align: center;
 }
 
 .common-parts {
@@ -287,4 +196,187 @@
 }
 .mock-note {
   text-align: center;
+}
+
+/* Résultat, comme la recherche Google par image : tout d'un coup */
+.id-result {
+  gap: 14px;
+}
+.id-result section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.id-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  text-align: center;
+  border-color: var(--gold);
+}
+.id-pics {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+.id-shot {
+  width: 64px;
+  height: 86px;
+  object-fit: cover;
+  border-radius: 12px;
+  border: 2px solid var(--gold-light);
+}
+.id-arrow {
+  color: var(--gold-accent);
+  font-size: 20px;
+}
+.id-brand {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 0 12px;
+  border-radius: 14px;
+  background: var(--brand);
+  color: var(--white);
+  font-weight: 800;
+  font-size: 14px;
+}
+.id-name {
+  margin: 0;
+  font-size: 28px;
+  font-weight: 900;
+  line-height: 1.1;
+}
+.id-facts {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+.id-year {
+  display: inline-flex;
+  align-items: center;
+  min-height: 30px;
+  padding: 0 12px;
+  border-radius: 15px;
+  background: var(--gold-soft);
+  color: var(--gold-deep);
+  font-weight: 800;
+  font-size: 14px;
+}
+.id-sure {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 30px;
+  padding: 0 12px;
+  border-radius: 15px;
+  border: 2px solid currentColor;
+  background: var(--white);
+  font-weight: 800;
+  font-size: 14px;
+  color: var(--ink);
+}
+.id-sure.tone-ok {
+  border-color: var(--ok);
+}
+.id-sure.tone-ok svg {
+  color: var(--ok);
+}
+.id-sure.tone-wait {
+  border-color: var(--wait);
+}
+.id-sure.tone-no {
+  border-color: var(--no);
+}
+.id-sure.tone-muted {
+  border-color: var(--gold-light);
+  color: var(--gold-deep);
+}
+.id-sure b {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--wait);
+  color: var(--ink);
+  font-size: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.id-sure.tone-no b {
+  background: var(--no);
+  color: var(--white);
+}
+.id-damage {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border: 2px solid var(--no);
+  border-radius: var(--radius);
+  color: var(--no);
+  background: var(--white);
+}
+.id-damage span {
+  color: var(--ink);
+}
+.id-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+}
+.id-actions .btn {
+  text-decoration: none;
+}
+.id-sub {
+  margin: 4px 0 0;
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--gold-deep);
+}
+.part-chip {
+  text-decoration: none;
+}
+.id-left {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--gold-deep);
+}
+.id-left.is-zero {
+  color: var(--no);
+}
+.id-message {
+  gap: 14px;
+  text-align: center;
+}
+.id-message .title {
+  margin: 0;
+}
+.id-lead {
+  margin: 0;
+  max-width: 300px;
+  color: var(--ink-soft);
+  font-weight: 600;
+}
+.id-message .btn {
+  text-decoration: none;
+}
+.id-limit-mark {
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  border: 3px solid var(--wait);
+  color: var(--wait);
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }

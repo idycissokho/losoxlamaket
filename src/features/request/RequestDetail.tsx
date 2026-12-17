@@ -6,7 +6,7 @@ import { useSession } from '../../app/session'
 import { announce, type Segment } from '../../lib/audio'
 import { acceptOffer, offerTotal, useDeliveryCode, useOffers, type Offer } from '../../lib/offers'
 import { useCourseFee } from '../../lib/appConfig'
-import { PART_LABELS } from '../../lib/parts'
+import { partLabel } from '../../lib/parts'
 import { p } from '../../lib/phrases'
 import { CANCELLABLE, cancelRequest, useRequest, type PartRequest, type RequestStatus, useExpireWatch } from '../../lib/requests'
 import { playSound } from '../../lib/sounds'
@@ -144,7 +144,7 @@ export function RequestDetail() {
           </span>
           <div className="request-info">
             <b className="detail-model">{request.modelName}</b>
-            <span className="label">{PART_LABELS[request.partId] ?? request.partId}</span>
+            <span className="label">{partLabel(request.partId)}</span>
           </div>
           <StatusPill status={request.status} large />
         </div>
@@ -272,7 +272,7 @@ function OffersSection({ request, offers }: { request: PartRequest; offers: Offe
                       <span className="rc-ico">
                         <PartIcon part={request.partId} size={22} />
                       </span>
-                      {PART_LABELS[request.partId] ?? 'Pièce'}
+                      {partLabel(request.partId)}
                       <span className={`rc-quality ${o.quality === 'original' ? 'is-original' : ''}`}>
                         {o.quality === 'original' ? '★ Original' : '☆ Copie'}
                       </span>

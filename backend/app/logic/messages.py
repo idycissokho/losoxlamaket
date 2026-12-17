@@ -2,6 +2,8 @@
 comme une notification de match, la première ligne dit qui ➜ qui, les suivantes le détail (pièce, prix, délai).
 `actions` : boutons sous la notification (Chrome Android, 2 au plus), lus par public/sw.js."""
 
+from collections.abc import Callable
+
 PART = {
     "screen": "Écran",
     "battery": "Batterie",
@@ -40,8 +42,26 @@ def money(n: float | None) -> str:
     return f"{round(n or 0):,} F".replace(",", "\u202f")
 
 
+# Noms modifiés ou ajoutés dans le tableau de bord (Firestore `parts`), branchés au démarrage par main.py.
+# Les tests n'en ont pas : les noms ci-dessus suffisent.
+_part_names: Callable[[], dict[str, str]] | None = None
+
+
+def use_part_names(provider: Callable[[], dict[str, str]]) -> None:
+    global _part_names
+    _part_names = provider
+
+
 def part(pid: object) -> str:
-    return PART.get(str(pid), str(pid))
+    key = str(pid)
+    if _part_names:
+        try:
+            name = _part_names().get(key)
+        except Exception:  # noqa: BLE001  catalogue injoignable : un nom par défaut vaut mieux qu'une notification perdue
+            name = None
+        if name:
+            return name
+    return PART.get(key, key)
 
 
 def _what(d: dict) -> str:

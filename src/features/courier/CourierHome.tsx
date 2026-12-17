@@ -19,7 +19,7 @@ import {
 } from '../../lib/courses'
 import { autoApproveCouriers } from '../../lib/appConfig'
 import { db } from '../../lib/firebase'
-import { PART_LABELS } from '../../lib/parts'
+import { partLabel } from '../../lib/parts'
 import { p } from '../../lib/phrases'
 import { playSound } from '../../lib/sounds'
 import { AlarmGate } from '../../components/AlarmGate'
@@ -335,7 +335,7 @@ function OpenCourseCard({ course: o, age }: { course: OpenCourse; age: number })
         </span>
         <span className="oc-what">
           {o.modelName && <b>{o.modelName}</b>}
-          <span className="label">{PART_LABELS[o.partId] ?? o.partId}</span>
+          <span className="label">{partLabel(o.partId)}</span>
         </span>
         <AudioHint segments={voice} auto={false} />
       </div>

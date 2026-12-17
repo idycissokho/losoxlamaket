@@ -3,7 +3,7 @@
 import { useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { AnimatePresence } from 'motion/react'
-import { PART_LABELS } from '../../lib/parts'
+import { partLabel } from '../../lib/parts'
 import { Avatar } from '../../components/Avatar'
 import { Loading, PageHead, useDash } from './Dashboard'
 import { ago, dateTime, downloadCsv, isOnline, money, msOf, ROLE_LABEL, useEventsFor, type Person } from './data'
@@ -257,7 +257,7 @@ function UserDrawer({ user: u, onClose }: { user: Person; onClose: () => void })
               <Link to={`/admin/transactions?id=${x.id}`}>
                 <span>
                   <b>
-                    {PART_LABELS[x.req.partId] ?? x.req.partId} {x.req.modelName}
+                    {partLabel(x.req.partId)} {x.req.modelName}
                   </b>
                   <small>{dateTime(x.at)}</small>
                 </span>

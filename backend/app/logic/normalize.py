@@ -51,6 +51,7 @@ def normalize_result(raw: Any, models: dict[str, CatalogModel], part_ids: set[st
     part = obj.get("part") if isinstance(obj.get("part"), str) and obj.get("part") in part_ids else None
     clues = [s.strip()[:80] for s in (obj.get("clues") if isinstance(obj.get("clues"), list) else []) if isinstance(s, str) and s.strip()][:4]
 
+    guess = _guess(obj.get("guess"))
     best = models.get(top[0]["modelId"]) if top else None
     common = best.commonParts if best and best.commonParts else DEFAULT_COMMON_PARTS
     return {
@@ -58,8 +59,25 @@ def normalize_result(raw: Any, models: dict[str, CatalogModel], part_ids: set[st
         "part": part,
         "clues": clues,
         "commonParts": [p for p in common if p in part_ids],
-        "unknown": len(top) == 0,
+        "guess": guess,
+        "unknown": len(top) == 0 and guess is None,
     }
+
+
+def _text(v: Any, n: int) -> str:
+    return re.sub(r"\s+", " ", v).strip()[:n] if isinstance(v, str) else ""
+
+
+def _guess(raw: Any) -> dict | None:
+    """Ce que l'IA voit, même hors catalogue (marque, modèle, année) ; nettoyé, jamais de texte long."""
+    if not isinstance(raw, dict):
+        return None
+    brand, name = _text(raw.get("brand"), 24), _text(raw.get("name"), 40)
+    if not name:
+        return None
+    year = raw.get("year")
+    year = year if isinstance(year, int) and not isinstance(year, bool) and 2000 <= year <= 2035 else None
+    return {"brand": brand, "name": name, "year": year}
 
 
 _B64 = re.compile(r"^[A-Za-z0-9+/]+=*$")

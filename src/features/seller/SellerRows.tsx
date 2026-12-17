@@ -5,7 +5,7 @@ import { Link } from 'react-router'
 import { useSession } from '../../app/session'
 import { fmtTime } from '../../lib/courseSteps'
 import { REQUEST_TTL_MIN, useMyOffer } from '../../lib/offers'
-import { PART_LABELS } from '../../lib/parts'
+import { partLabel } from '../../lib/parts'
 import type { PartRequest } from '../../lib/requests'
 import { PartIcon } from '../../components/PartIcon'
 import { IconBell, IconHourglass, IconPlace, IconRepairer, IconTrash } from '../../components/icons'
@@ -54,7 +54,7 @@ export function SellerRequestRow({
       <span className="tx-main">
         <b className="tx-title">{r.modelName}</b>
         <span className="tx-sub">
-          {PART_LABELS[r.partId] ?? r.partId} · 🔧 {r.repairerPlace}
+          {partLabel(r.partId)} · 🔧 {r.repairerPlace}
         </span>
         <span className="tx-time">{fmtTime(r.createdAt, false)}</span>
       </span>
@@ -89,7 +89,7 @@ function NewRequestCard({ request: r, fresh, menu }: { request: PartRequest; fre
     <Link
       to={`/vente/${r.id}`}
       className={`card new-req${fresh ? ' alarm-pulse' : ''}`}
-      aria-label={`Nouvelle demande : ${r.modelName}, ${PART_LABELS[r.partId] ?? r.partId}`}
+      aria-label={`Nouvelle demande : ${r.modelName}, ${partLabel(r.partId)}`}
     >
       <span className="nr-head">
         <span className="nr-tag">
@@ -110,7 +110,7 @@ function NewRequestCard({ request: r, fresh, menu }: { request: PartRequest; fre
         <span className="nr-what">
           <b>{r.modelName}</b>
           <span className="nr-part-name">
-            {PART_LABELS[r.partId] ?? r.partId}
+            {partLabel(r.partId)}
             {r.quality && <em className="nr-quality">{QUALITY_LABEL[r.quality] ?? r.quality}</em>}
           </span>
           <span className="nr-from">

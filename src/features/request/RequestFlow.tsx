@@ -8,7 +8,7 @@ import { useSession } from '../../app/session'
 import { announce } from '../../lib/audio'
 import { getModel, useBrands, useModels, useParts, type Model, type Part } from '../../lib/catalog'
 import { compressImage } from '../../lib/image'
-import { PART_LABELS } from '../../lib/parts'
+import { partLabel } from '../../lib/parts'
 import { p, type PhraseKey } from '../../lib/phrases'
 import type { Recording } from '../../lib/recorder'
 import { createRequest, type WantedQuality } from '../../lib/requests'
@@ -116,7 +116,7 @@ export function RequestFlow() {
         voice,
       })
       setSentId(id)
-      void announce([p('envoyee'), { tech: PART_LABELS[partId] ?? partId }, { tech: model.name }], { alarm: 'success' })
+      void announce([p('envoyee'), { tech: partLabel(partId) }, { tech: model.name }], { alarm: 'success' })
       setTimeout(() => nav(`/demandes/${id}`, { replace: true }), 1100)
     } catch (e) {
       console.error('[request] envoi', e)
@@ -329,7 +329,7 @@ function PartStep({
       </div>
       <div className="part-grid" role="list">
         {parts.map((pt, i) => {
-          const label = PART_LABELS[pt.id] ?? pt.name
+          const label = partLabel(pt.id)
           return (
             <button
               key={pt.id}
@@ -401,7 +401,7 @@ function SendStep({
   onSend: () => void
 }) {
   const [h] = useState(recapPhotoHeight)
-  const partLabel = PART_LABELS[partId] ?? partId
+  const partName = partLabel(partId)
   return (
     <>
       <StepBar progress={progress} />
@@ -423,7 +423,7 @@ function SendStep({
       </div>
       <div className="recap-names">
         <span className="recap-model-name">{model.name}</span>
-        <span className="recap-part-name">{partLabel}</span>
+        <span className="recap-part-name">{partName}</span>
       </div>
       <div className="recap-quality" role="radiogroup" aria-label="Qualité">
         {QUALITIES.map((q) => (

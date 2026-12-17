@@ -14,6 +14,7 @@ import { Transactions } from './Transactions'
 import { Users } from './Users'
 import { Couriers } from './Couriers'
 import { Settings } from './Settings'
+import { Catalog } from './Catalog'
 import { VOICE_ENABLED } from '../../lib/features'
 import './dashboard.css'
 
@@ -66,6 +67,7 @@ const NAV = [
   { to: '/admin/transactions', label: 'Transactions', Icon: IconHistory },
   { to: '/admin/utilisateurs', label: 'Utilisateurs', Icon: IconUser },
   { to: '/admin/coursiers', label: 'Coursiers', Icon: IconCourier },
+  { to: '/admin/catalogue', label: 'Catalogue', Icon: IconPhone },
   { to: '/admin/reglages', label: 'Réglages', Icon: IconBolt },
 ]
 
@@ -89,17 +91,15 @@ export function Dashboard() {
                 <span>{label}</span>
               </NavLink>
             ))}
-            <span className="db-nav-sep" />
             {VOICE_ENABLED && (
-              <Link to="/admin/voix" className="db-link">
-                <IconMic size={20} />
-                <span>Voix</span>
-              </Link>
+              <>
+                <span className="db-nav-sep" />
+                <Link to="/admin/voix" className="db-link">
+                  <IconMic size={20} />
+                  <span>Voix</span>
+                </Link>
+              </>
             )}
-            <Link to="/admin/catalogue" className="db-link">
-              <IconPhone size={20} />
-              <span>Catalogue</span>
-            </Link>
           </nav>
           <div className="db-me">
             <span>
@@ -118,6 +118,7 @@ export function Dashboard() {
             <Route path="transactions" element={<Transactions />} />
             <Route path="utilisateurs" element={<Users />} />
             <Route path="coursiers" element={<Couriers />} />
+            <Route path="catalogue" element={<Catalog />} />
             <Route path="reglages" element={<Settings />} />
             <Route path="*" element={<Navigate to="/admin" replace />} />
           </Routes>

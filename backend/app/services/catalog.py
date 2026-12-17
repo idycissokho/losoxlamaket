@@ -27,3 +27,21 @@ def load_catalog() -> dict:
     parts = {d.id for d in db.collection("parts").stream()}
     _cache = {"at": time.time(), "models": models, "parts": parts}
     return _cache
+
+
+_names: dict | None = None
+NAMES_TTL_S = 120
+
+
+def part_names() -> dict[str, str]:
+    """Nom de chaque pièce du catalogue (renommée ou ajoutée dans le tableau de bord), relu toutes les 2 min."""
+    global _names
+    if _names and time.time() - _names["at"] < NAMES_TTL_S:
+        return _names["names"]
+    names = {}
+    for d in db.collection("parts").stream():
+        n = (d.to_dict() or {}).get("name")
+        if isinstance(n, str) and n.strip():
+            names[d.id] = n.strip()
+    _names = {"at": time.time(), "names": names}
+    return names

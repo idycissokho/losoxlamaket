@@ -28,7 +28,7 @@ export function SellerDeal() {
   const { user } = useSession()
   const { request: r, loading } = useRequest(id)
   const { value: course } = useCourse(r?.courseId)
-  const parts = useParts()
+  const parts = useParts({ all: true })
   const photo = r ? parts.find((pt) => pt.id === r.partId)?.photo : null
 
   const open = !!r && OPEN.includes(r.status)
