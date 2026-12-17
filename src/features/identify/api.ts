@@ -31,7 +31,7 @@ export interface IdentifyResponse {
 }
 
 const identifyFn = callable<{ image: string; mimeType: string; deviceId: string }, IdentifyResponse>('identifyPhone', {
-  timeoutMs: 45_000,
+  timeoutMs: 50_000,
 })
 const quotaFn = callable<{ deviceId: string }, { remaining: number | null; perDay: number }>('identifyQuota')
 

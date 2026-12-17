@@ -6,6 +6,8 @@ import logging
 import re
 import time
 
+import httpx
+
 from .. import config
 from ..errors import ApiError
 from ..logic.prompt import RESPONSE_SCHEMA
@@ -16,6 +18,10 @@ _FLASH = re.compile(r"^(?:models/)?gemini-(\d+)(?:\.(\d+))?-flash(-lite)?$")
 # Modèles à essayer, dans l'ordre (mémorisé : on reprend au dernier qui a répondu).
 _chain: list[str] | None = None
 MAX_MODELS = 4
+# Un essai par modèle (la bibliothèque en ferait 5 avec des attentes croissantes : plus de 2 min en tout) ;
+# l'appli abandonne au bout de 50 s, le serveur s'arrête avant.
+CALL_TIMEOUT_MS = 20_000
+BUDGET_S = 38
 
 
 def rank_flash_models(names: list[str]) -> list[str]:
@@ -68,12 +74,19 @@ def call_gemini(image_b64: str, mime: str, prompt: str) -> dict:
     from google.genai import errors as genai_errors
     from google.genai import types
 
-    client = genai.Client(api_key=config.GEMINI_API_KEY)
+    client = genai.Client(
+        api_key=config.GEMINI_API_KEY,
+        http_options=types.HttpOptions(timeout=CALL_TIMEOUT_MS, retry_options=types.HttpRetryOptions(attempts=1)),
+    )
+    started = time.monotonic()
     gen_config = types.GenerateContentConfig(response_mime_type="application/json", response_json_schema=RESPONSE_SCHEMA, temperature=0.2)
     contents = [types.Part.from_bytes(data=base64.b64decode(image_b64), mime_type=mime), prompt]
     chain = _model_chain(client)
     last: genai_errors.APIError | None = None
+    timed_out = False
     for i, model in enumerate(chain[:MAX_MODELS]):
+        if i > 0 and time.monotonic() - started > BUDGET_S - CALL_TIMEOUT_MS / 1000:
+            break  # plus le temps d'un essai complet : mieux vaut dire « réessayez » tout de suite
         try:
             res = client.models.generate_content(model=model, contents=contents, config=gen_config)
             if i > 0:  # le suivant a répondu : on commence par lui la prochaine fois
@@ -87,11 +100,14 @@ def call_gemini(image_b64: str, mime: str, prompt: str) -> dict:
             if e.code == 404:
                 _chain = None
             time.sleep(0.6)
+        except httpx.TransportError as e:  # délai dépassé, connexion coupée : modèle suivant
+            log.warning("[identify] %s : %s, modèle suivant", model, type(e).__name__)
+            timed_out = True
         except (ValueError, TypeError) as e:
             log.exception("[identify] %s : réponse illisible", model)
             raise ApiError("unavailable", f"Analyse impossible, réessayez. ({type(e).__name__})") from e
     # Code et statut Google seulement (ex. « 503 UNAVAILABLE ») : jamais la clé, utile pour diagnostiquer.
-    code = f"{last.code} {last.status}" if last else "?"
+    code = f"{last.code} {last.status}" if last else ("délai" if timed_out else "?")
     log.error("[identify] Gemini indisponible (%s)", code)
     raise ApiError("unavailable", f"Analyse impossible, réessayez. ({code})")
 
